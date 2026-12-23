@@ -7,12 +7,13 @@ Tamaphony is a virtual pet simulator with a 126-sprite evolution tree. Raise one
 ## Project files
 
 - `files/tamaphony/lcd-demo.html` — self-contained Play mode and Sprite demo.
+- `files/tamaphony/sfx.js` — procedural bfxr-inspired sound system. Each sprite variant gets its own voice and interaction sound.
 - `files/tamaphony/build_sprites.py` — builds the 126 SVG sprites, evolution chart, manifest and demo sprite options.
 - `files/tamaphony/manifest.json` — sprite list, care rules, named traits and transitions.
 - `files/tamaphony/evolution-chart.svg` — branching growth chart.
 - `files/tamaphony/sprites/` — 16×16 pixel-art sprites.
 - `files/tamaphony/manifest.webmanifest` — app name, colors and icons for installing Tamaphony as an app.
-- `files/tamaphony/sw.js` — service worker that caches the page, icons and all 126 sprites for offline play.
+- `files/tamaphony/sw.js` — service worker that caches the page, sound engine, icons and all 126 sprites for offline play.
 - `files/tamaphony/icons/` — install icons (192 and 512 px, maskable, and Apple touch).
 - `site/` — static site used for the Freebuff deployment. `site/public/` holds the published copy.
 
@@ -23,6 +24,12 @@ The live site is an installable web app (PWA). Open it in a browser that offers 
 Play mode fills the screen and has a **Full screen** button in the header. On a phone, the pet stays on stage while the controls scroll in the panel below it.
 
 For offline support on a local server, use `http://localhost:8000/lcd-demo.html`.
+
+## Sound
+
+Tamaphony makes its own chip sounds with the Web Audio API. There are no sound files. `sfx.js` gives each of the 126 sprite variants its own voice from its name: pitch, pulse width, slide, vibrato, noise and crush. Each interaction shapes that voice into a different sound: petting, feeding, playing, hatching, starting fresh, evolving, getting sick and the angel chime.
+
+Sound starts after the first tap or key press. The speaker button in the header mutes or turns sound back on, and the choice is saved. Sounds also work offline.
 
 ## Run locally
 
@@ -48,3 +55,4 @@ python3 files/tamaphony/build_sprites.py
 - Each stage lasts 12 seconds. Average care sets the grade: good ≥ 65, mixed ≥ 30, poor < 30.
 - Each stage teaches one named trait from its grade. All three grades good leads to the secret Monarch.
 - The pet saves in the browser. Start fresh clears the save and starts a new baby.
+- Tap the pet to hear its call. Feed, Play, eggs and growing each have their own sound, and every sprite variant has its own voice.

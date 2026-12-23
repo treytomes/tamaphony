@@ -64,9 +64,10 @@
     border-radius: 14px;
     box-shadow: inset 0 4px 0 rgba(43, 47, 58, .16), inset 0 0 0 3px rgba(255, 255, 255, .3);
     display: grid; place-items: center;
-    overflow: hidden;
+    overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent;
     transition: background .25s;
   }
+  .lcd:focus-visible { outline: 2px solid #8466d6; outline-offset: 2px; }
   /* faint pixel grid, like a real LCD panel */
   .lcd::after {
     content: ""; position: absolute; inset: 0; pointer-events: none;
@@ -203,14 +204,20 @@
   .brand b { display: block; font-size: 15px; letter-spacing: 1.5px; }
   .brand small { display: block; color: #6b7280; font-size: 10.5px; }
   .topbar-tools { display: flex; align-items: center; gap: 8px; min-width: 0; }
-  .full-btn {
+  .full-btn, .sound-btn {
     display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
     padding: 8px 12px; font: inherit; font-size: 12.5px; font-weight: 700; color: var(--ink);
     background: rgba(255, 252, 244, .8); border: 2px solid var(--line); border-radius: 999px;
   }
-  .full-btn:hover { background: #fff; }
-  .full-btn:focus-visible { outline: 2px solid #8466d6; outline-offset: 2px; }
+  .full-btn:hover, .sound-btn:hover { background: #fff; }
+  .full-btn:focus-visible, .sound-btn:focus-visible { outline: 2px solid #8466d6; outline-offset: 2px; }
   .full-btn svg { width: 16px; height: 16px; display: block; }
+  .sound-btn { width: 38px; height: 38px; padding: 0; justify-content: center; flex: none; }
+  .sound-btn svg { width: 18px; height: 18px; display: block; }
+  .sound-btn .icon-muted { display: none; }
+  .sound-btn.is-off .icon-sound { display: none; }
+  .sound-btn.is-off .icon-muted { display: block; }
+  .sound-btn.is-off { color: #8a8168; background: rgba(255, 252, 244, .55); }
   .full-btn .icon-exit, .full-btn.is-on .icon-enter { display: none; }
   .full-btn.is-on .icon-exit { display: block; }
   .full-btn[hidden] { display: none !important; }
@@ -289,7 +296,11 @@
     padding: clamp(14px, 2vw, 22px) clamp(12px, 1.6vw, 18px) clamp(36px, 4vw, 50px);
     border-width: 4px; border-radius: 16px;
   }
-  .game-pet { width: 60%; display: grid; place-items: center; mix-blend-mode: multiply; }
+  .game-pet {
+    width: 60%; display: grid; place-items: center; mix-blend-mode: multiply;
+    cursor: pointer; border-radius: 16px; -webkit-tap-highlight-color: transparent;
+  }
+  .game-pet:focus-visible { outline: 2px solid #8466d6; outline-offset: 4px; }
   .game-pet img {
     display: block; width: 100%; height: auto; aspect-ratio: 1; image-rendering: pixelated;
     transform-origin: 50% 100%;
@@ -449,6 +460,8 @@
     .topbar-tools { gap: 6px; }
     .full-btn { padding: 7px; }
     .full-btn span { display: none; }
+    .sound-btn { width: 34px; height: 34px; }
+    .sound-btn svg { width: 17px; height: 17px; }
     .switch { padding: 3px; gap: 2px; }
     .switch-btn { padding: 6px 10px; font-size: 12px; }
     #playView { height: calc(100dvh - var(--topbar-h)); }
@@ -516,6 +529,10 @@
     <div><b>TAMAPHONY</b><small>Raise a pet. Watch it grow.</small></div>
   </div>
   <div class="topbar-tools">
+    <button type="button" class="sound-btn" id="soundToggle" aria-label="Mute sound" aria-pressed="true" title="Mute sound">
+      <svg class="icon-sound" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h3l4-3v10l-4-3H2z" fill="currentColor"/><path d="M11 5.4c1.4 1.4 1.4 3.8 0 5.2M13 3.6c2.5 2.5 2.5 6.3 0 8.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <svg class="icon-muted" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h3l4-3v10l-4-3H2z" fill="currentColor"/><path d="M11 5.5l4 5m0-5l-4 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
     <button type="button" class="full-btn" id="tabFull" aria-label="Enter full screen" title="Enter full screen">
       <svg class="icon-enter" viewBox="0 0 16 16" aria-hidden="true"><path d="M9 1h6v6M15 1 9 7M7 15H1V9m0 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <svg class="icon-exit" viewBox="0 0 16 16" aria-hidden="true"><path d="M15 9h-6v6M9 9l6 6M1 7h6V1M7 7 1 1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -541,7 +558,7 @@
       <div class="stage-body">
         <div class="device game-device">
           <div class="lcd game-lcd" id="gameLcd">
-            <div class="game-pet" id="gamePetWrap"><img id="gamePet" src="sprites/baby-ember.svg" alt="Ember" width="16" height="16"></div>
+            <div class="game-pet" id="gamePetWrap" role="button" tabindex="0" aria-label="Pet Ember: tap to hear its sound" title="Tap to hear Ember"><img id="gamePet" src="sprites/baby-ember.svg" alt="Ember" width="16" height="16"></div>
             <div class="gmsg" id="gameMsg" aria-hidden="true"></div>
             <div class="g-meter" aria-hidden="true"><span id="gameCareFill"></span></div>
           </div>
@@ -603,7 +620,7 @@
           <small>Clears the saved pet. The game saves by itself.</small>
         </div>
       </div>
-      <p class="game-tip">Each stage teaches 1 named trait from its average care: good ≥ 65, mixed ≥ 30, poor &lt; 30. All three good → secret Monarch.</p>
+      <p class="game-tip">Tap the pet to hear its call. Each stage teaches 1 named trait from its average care: good ≥ 65, mixed ≥ 30, poor &lt; 30. All three good → secret Monarch.</p>
     </aside>
   </div>
 </section>
@@ -612,7 +629,7 @@
 <div class="wrap">
   <!-- LCD device -->
   <div class="device">
-    <div class="lcd" id="lcd">
+    <div class="lcd" id="lcd" role="button" tabindex="0" aria-label="Hear Dawn Egg" title="Tap to hear Dawn Egg">
       <div class="flipper"><img id="pet" src="sprites/egg-dawn.svg" alt="Dawn Egg" width="16" height="16"></div>
       <div class="meter" aria-hidden="true"><span id="careFill"></span></div>
     </div>
@@ -622,7 +639,7 @@
   <!-- controls -->
   <form class="panel" id="panel" data-mode="growth">
     <h1>LCD SPRITE DEMO</h1>
-    <p class="hint">Pick an egg. Each form has 3 next forms, picked by the average care grade: good, mixed or poor. One egg grows into 3 children, 9 teens and 27 adults. Care drains over time; at 0 the pet is sick.</p>
+    <p class="hint">Pick an egg. Each form has 3 next forms, picked by the average care grade: good, mixed or poor. One egg grows into 3 children, 9 teens and 27 adults. Care drains over time; at 0 the pet is sick. Every sprite has its own sound; tap the screen to hear it.</p>
 
     <label class="row">
       <span>Mode</span>
@@ -881,6 +898,7 @@
 </section>
 </main>
 
+<script src="sfx.js"></script>
 <script>
   const root = document.documentElement;
   const $ = (id) => document.getElementById(id);
@@ -889,6 +907,7 @@
   const flipper = img.parentElement;
   const panel = $("panel");
   const demoView = $("demoView");
+  const Sfx = window.TamaphonySfx;
 
   const LCD_COLORS = { sage: "#a9c096", cloud: "#c3ccd6", amber: "#e7d6a0", peach: "#f0c4b4" };
   const TINTS = {
@@ -924,8 +943,17 @@
   let last = performance.now();
   let shownId = null;     // sprite currently in the <img>, to avoid reloads
   let life = null;        // current pet while in growth mode
+  let sickWarned = false; // true after the sick sound has played
 
-  function newLife(eggId) {
+  function sound(action, id, user) {
+    if (!Sfx) return;
+    const sprite = id || currentSprite();
+    if (user) Sfx.unlock();
+    Sfx.play(sprite, action, user ? { user: true } : undefined);
+  }
+
+  function newLife(eggId, opts) {
+    opts = opts || {};
     life = {
       egg: eggId,
       lineage: EGG_LINEAGE[eggId],
@@ -941,18 +969,22 @@
     };
     care = 80;
     running = true;
+    sickWarned = false;
     $("run").textContent = "Pause decay";
     last = performance.now();
     document.querySelectorAll(".eggbtn").forEach((b) =>
       b.classList.toggle("active", b.dataset.egg === eggId)
     );
     render();
+    if (opts.action) sound(opts.action, eggId, true);
   }
 
   // Move to the next stage and pick one of the 3 next forms from the care grade.
-  function evolve() {
+  function evolve(opts) {
+    opts = opts || {};
     if (!life) return;
     const s = life.stage;
+    const prevStage = s;
     if (s === "egg") {                      // egg → baby is fixed by the egg
       life.stage = "baby";
       life.sprite = EGG_BABY[life.egg];
@@ -979,6 +1011,7 @@
     life.careSum = 0;
     life.careTime = 0;
     life.zeroTime = 0;
+    sound(prevStage === "egg" ? "hatch" : "evolve", life.sprite, !!opts.user);
   }
 
   // Work out which sprite the LCD shows right now.
@@ -999,7 +1032,10 @@
     if (id !== shownId) {
       shownId = id;
       img.src = "sprites/" + id + ".svg";
-      img.alt = NAMES[id] || id;
+      const spriteName = NAMES[id] || id;
+      img.alt = spriteName;
+      lcd.setAttribute("aria-label", "Hear " + spriteName);
+      lcd.title = "Tap to hear " + spriteName;
     }
 
     const shown = Math.ceil(care);
@@ -1105,13 +1141,26 @@
         }
         if (care <= 0) {
           life.zeroTime += dt;              // sick clock runs in every hatched stage
-          if (life.zeroTime >= ANGEL_AFTER) life.stage = "angel";
+          if (life.zeroTime >= ANGEL_AFTER) {
+            life.stage = "angel";
+            sound("angel", "state-angel", false);
+          }
         } else {
           life.zeroTime = 0;
         }
         if ((st === "baby" || st === "child" || st === "teen") && life.timer <= 0) evolve();
         dirty = true;
       }
+    }
+    const nowStage = life ? life.stage : null;
+    const canBeSick = mode === "free" || (nowStage !== "egg" && nowStage !== "angel");
+    if (care <= 0 && canBeSick) {
+      if (!sickWarned) {
+        sickWarned = true;
+        sound("sick", null, false);
+      }
+    } else if (care > 0) {
+      sickWarned = false;
     }
     if (dirty) render();
     requestAnimationFrame(tick);
@@ -1123,26 +1172,46 @@
     panel.dataset.mode = mode;
     if (mode === "growth" && !life) newLife("egg-dawn");
     render();
+    sound("select", null, true);
   });
 
   document.querySelectorAll(".eggbtn").forEach((b) =>
-    b.addEventListener("click", () => newLife(b.dataset.egg))
+    b.addEventListener("click", () => newLife(b.dataset.egg, { action: "hatch" }))
   );
   $("skip").addEventListener("click", () => {
     if (!life || life.stage === "adult" || life.stage === "angel") return;
-    evolve();
+    evolve({ user: true });
     last = performance.now();
     render();
   });
-  $("restart").addEventListener("click", () => newLife(life ? life.egg : "egg-dawn"));
+  $("restart").addEventListener("click", () => newLife(life ? life.egg : "egg-dawn", { action: "fresh" }));
 
   // dragging the Care slider sets care directly (and can revive the pet)
   $("care").addEventListener("input", (e) => {
     care = Number(e.target.value);
+    sickWarned = care <= 0;
     render();
   });
-  $("sprite").addEventListener("input", render);
+  $("care").addEventListener("change", () => {
+    if (care <= 0) {
+      sickWarned = true;
+      sound("sick", null, true);
+    } else {
+      sickWarned = false;
+      sound("pet", null, true);
+    }
+  });
+  $("sprite").addEventListener("input", () => {
+    render();
+    sound("select", null, true);
+  });
   $("decay").addEventListener("input", render);
+  lcd.addEventListener("click", () => sound("pet", null, true));
+  lcd.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    sound("pet", null, true);
+  });
   $("run").addEventListener("click", () => {
     running = !running;
     $("run").textContent = running ? "Pause decay" : "Resume decay";
@@ -1150,8 +1219,10 @@
     render();
   });
   $("feed").addEventListener("click", () => {
+    const voice = currentSprite();
     care = Math.min(100, care + 15);
     render();
+    sound("feed", voice, true);
   });
 
   ["anim", "speed", "size", "color", "tint", "flip"].forEach((id) =>
@@ -1166,7 +1237,32 @@
 
 <script>
 (() => {
+  const Sfx = window.TamaphonySfx;
+  const btn = document.getElementById("soundToggle");
+  if (!Sfx || !btn) return;
+  function renderSoundButton() {
+    const on = Sfx.enabled;
+    btn.classList.toggle("is-off", !on);
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+    btn.setAttribute("aria-label", on ? "Mute sound" : "Turn sound on");
+    btn.title = on ? "Mute sound" : "Turn sound on";
+  }
+  renderSoundButton();
+  btn.addEventListener("click", () => {
+    const on = Sfx.toggle();
+    renderSoundButton();
+    if (on) Sfx.play("egg-dawn", "select", { user: true });
+  });
+  const unlock = () => { if (Sfx.enabled) Sfx.unlock(); };
+  window.addEventListener("pointerdown", unlock, { capture: true, passive: true });
+  window.addEventListener("keydown", unlock, { capture: true });
+})();
+</script>
+
+<script>
+(() => {
   const $ = (id) => document.getElementById(id);
+  const Sfx = window.TamaphonySfx;
   const playView = $("playView");
   const petImg = $("gamePet");
   const petWrap = $("gamePetWrap");
@@ -1217,8 +1313,25 @@
   let lastSave = 0;             // last time the pet was written to browser storage
   let shown = null;             // sprite currently in the game <img>
   let lessonShown = "";         // stage|grade of the lesson banner on screen
+  let sickWarned = false;       // true after the sick sound has played
 
   const shortName = (id) => (NAMES[id] || id).split(" (")[0];
+
+  function displaySpriteId() {
+    if (!g) return "egg-dawn";
+    if (g.stage === "angel") return "state-angel";
+    if (care <= 0) return "state-sick";
+    return g.sprite;
+  }
+
+  // user = true for clicks and keys. Auto events stay silent until unlocked.
+  function sfx(action, user, voiceId) {
+    if (!Sfx) return;
+    const id = voiceId || displaySpriteId();
+    const isUser = user !== false;
+    if (isUser) Sfx.unlock();
+    Sfx.play(id, action, isUser ? { user: true } : undefined);
+  }
 
   const clampNumber = (v, lo, hi, fallback) =>
     typeof v === "number" && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : fallback;
@@ -1321,6 +1434,7 @@
       };
       care = savedCare;
       joy = savedJoy;
+      sickWarned = care <= 0;
       gLast = performance.now();
       lastSave = gLast;
       document.querySelectorAll(".game-egg").forEach((b) =>
@@ -1379,7 +1493,8 @@
     if (lessonShown !== stageKey + "|" + grade) setLesson(stageKey, grade, false);
   }
 
-  function startGame(eggId) {
+  function startGame(eggId, opts) {
+    opts = opts || {};
     const id = GAME_EGGS[eggId] ? eggId : "egg-dawn";
     const info = GAME_EGGS[id];
     g = {
@@ -1397,6 +1512,7 @@
     };
     care = 78;
     joy = 70;
+    sickWarned = false;
     gLast = performance.now();
     lastSave = 0;
     document.querySelectorAll(".game-egg").forEach((b) =>
@@ -1405,6 +1521,7 @@
     saveGame();
     flashGame("Hi!");
     renderGame();
+    if (opts.action) sfx(opts.action, true, g.sprite);
   }
 
   function evolveGame() {
@@ -1433,6 +1550,7 @@
     setLesson(s, grade, true);
     flashGame("Learned: " + TRAITS[s][grade].name);
     popPet();
+    sfx("evolve", false, g.sprite);
   }
 
   function renderGame() {
@@ -1442,8 +1560,11 @@
     const id = st === "angel" ? "state-angel" : sick ? "state-sick" : g.sprite;
     if (id !== shown) {
       shown = id;
+      const shownName = shortName(id);
       petImg.src = "sprites/" + id + ".svg";
-      petImg.alt = shortName(id);
+      petImg.alt = shownName;
+      petWrap.setAttribute("aria-label", "Pet " + shownName + ": tap to hear its sound");
+      petWrap.title = "Tap to hear " + shownName;
     }
     lcd.classList.toggle("sick", sick);
 
@@ -1540,23 +1661,41 @@
 
   function feed() {
     if (!g || g.stage === "angel") return;
+    const voice = displaySpriteId();
+    const wasSick = care <= 0;
     care = Math.min(100, care + FEED_CARE);
     joy = Math.min(100, joy + FEED_JOY);
+    if (wasSick) sickWarned = false;
     saveGame();
     flashGame("Yum!");
     popPet();
     renderGame();
+    sfx("feed", true, voice);
   }
 
   function playWithPet() {
     if (!g || g.stage === "angel") return;
-    if (care <= 0) { flashGame("Too weak..."); return; }
+    if (care <= 0) {
+      flashGame("Too weak...");
+      popPet();
+      sfx("pet", true, "state-sick");
+      return;
+    }
+    const voice = displaySpriteId();
     joy = Math.min(100, joy + PLAY_JOY);
     care = Math.max(0, care - PLAY_CARE_COST);
+    if (care > 0) sickWarned = false;
     saveGame();
     flashGame("Wheee!");
     popPet();
     renderGame();
+    sfx("play", true, voice);
+  }
+
+  function petTap() {
+    if (!g) return;
+    popPet();
+    sfx("pet");
   }
 
   // ---- game clock ----
@@ -1574,15 +1713,21 @@
         if (g.timer <= 0) evolveGame();
       }
       if (care <= 0) {
+        if (!sickWarned) {
+          sickWarned = true;
+          sfx("sick", false, "state-sick");
+        }
         g.zeroTime += dt;
         if (g.zeroTime >= ANGEL_AFTER) {
           g.stage = "angel";
           g.timer = 0;
           flashGame("Oh no...");
           saveGame();
+          sfx("angel", false, "state-angel");
         }
       } else {
         g.zeroTime = 0;
+        sickWarned = false;
       }
     }
     if (g.stage !== "angel" && now - lastSave >= 500) saveGame();
@@ -1644,14 +1789,20 @@
 
   $("gameFeed").addEventListener("click", feed);
   $("gamePlay").addEventListener("click", playWithPet);
+  petWrap.addEventListener("click", petTap);
+  petWrap.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    petTap();
+  });
   $("gameFresh").addEventListener("click", () => {
     clearSavedPet();
-    startGame(g ? g.egg : "egg-dawn");
+    startGame(g ? g.egg : "egg-dawn", { action: "fresh" });
   });
   document.querySelectorAll(".game-egg").forEach((b) =>
     b.addEventListener("click", () => {
       clearSavedPet();
-      startGame(b.dataset.gameEgg);
+      startGame(b.dataset.gameEgg, { action: "hatch" });
     })
   );
 
