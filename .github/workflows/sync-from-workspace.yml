@@ -16,7 +16,7 @@ jobs:
 
       - name: Fetch changed files from the published site
         run: |
-          curl -fsSL "https://tamagotchi-lcd-demo-ajmr75.freebuff.site/_sync/files.tar.gz?cb=3" -o /tmp/files.tar.gz
+          curl -fsSL "https://tamagotchi-lcd-demo-ajmr75.freebuff.site/_sync/files.tar.gz?cb=4" -o /tmp/files.tar.gz
           tar -xzf /tmp/files.tar.gz -C .
 
       - name: Rebuild generated files, sync the published copy and audit
