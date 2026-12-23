@@ -90,8 +90,8 @@
         "teen": 2,
         "adult": 3
       },
-      "tickOrder": ["decay", "growth", "sick", "angel"],
-      "note": "On one game tick, growth is checked before the angel rule. A new stage resets the sick clock. Egg skips decay and sickness. Angel freezes."
+      "tickOrder": ["decay", "mess", "growth", "sick", "angel", "call"],
+      "note": "On one game tick: decay, mess extra Joy drain, growth, sickness, angel, then attention call. Growth is checked before the angel rule. A new stage resets the sick clock. Egg skips decay, mess, sickness and calls. Angel freezes."
     },
     "gauges": {
       "care": {
@@ -142,6 +142,18 @@
     },
     "timers": {
       "sickToAngelSeconds": 8
+    },
+    "mess": {
+      "feedsPerMess": 3,
+      "joyDecayExtraPerSecond": 1,
+      "cleanGesture": "tap the mess icon"
+    },
+    "attentionCall": {
+      "answerJoyGain": 6,
+      "giveUpSeconds": 10,
+      "sulkJoyLoss": 8,
+      "cooldownSeconds": 20,
+      "reasons": ["hungry", "bored"]
     },
     "grades": {
       "scale": ["good", "mixed", "poor"],
@@ -457,7 +469,9 @@
       "then": [
         "priority: egg -> angel -> sick -> adult -> care < gauges.care.warnBelow (HUNGRY) -> joy < gauges.joy.warnBelow (BORED) -> HAPPY",
         "HUNGRY and BORED show only in growing stages; adult shows GROWN UP when not sick",
-        "joy below 30 is only a mood warning; it never causes sickness, angel or a lower grade"
+        "joy below 30 is only a mood warning; it never causes sickness, angel or a lower grade",
+        "when the pet is dirty and not egg, angel or sick, the status adds 'Clean the mess!'",
+        "when a call is active, the HUNGRY or BORED status adds 'Tap the pet to answer.'"
       ],
       "source": "renderGame()"
     },
@@ -483,13 +497,108 @@
         "the Sprite demo view is open"
       ],
       "then": [
-        "it is an unsaved test bench: no localStorage save, no joy gauge",
+        "it is an unsaved test bench: no localStorage save, no joy gauge, no mess and no attention call",
         "growth mode uses stages.*.demoSeconds, starts care at gauges.care.demoStart, and follows R03-R06, R11-R15",
         "growth mode does not decay care during egg; after hatching it decays at the slider rate, default demo.careDecayDefaultPerSecond",
         "Feed adds demo.feed.careGain and is allowed in every stage; Skip stage forces the next transition using the current average or current care",
         "free play lets the player pick any sprite and move the Care slider; care 0 shows sick but never advances to angel"
       ],
       "source": "newLife(), evolve(), tick(), #feed, #skip, #mode"
+    },
+    {
+      "id": "R19-MESS-APPEAR",
+      "scope": "play",
+      "when": [
+        "stage.feedAllowed is true (baby, child, teen or adult)",
+        "the pet is not dirty",
+        "Feed is used and the mess feed counter reaches mess.feedsPerMess (3)"
+      ],
+      "then": [
+        "set dirty := true and reset the mess feed counter to 0",
+        "Feed still adds its normal care and joy",
+        "save, show the mess icon, flash 'Yum! Uh oh...' and play the feed sound",
+        "the mess feed counter does not grow while dirty; a new egg resets dirty and the counter to 0"
+      ],
+      "source": "feed(), startGame(), saveGame(), loadGame(), renderGame()"
+    },
+    {
+      "id": "R20-MESS-DRAIN",
+      "scope": "play",
+      "when": [
+        "the pet is dirty",
+        "stage is baby, child, teen or adult",
+        "Play view is open"
+      ],
+      "then": [
+        "Joy decays at play.joyDecayPerSecond + mess.joyDecayExtraPerSecond (1.3 + 1 = 2.3) per second, floor 0",
+        "this runs in the mess step after decay and before growth",
+        "Care decay, grades, sickness, angel and growth do not change",
+        "Joy 0 from a mess is only a mood warning; it never causes sickness, angel or a lower grade"
+      ],
+      "source": "gameTick(), renderGame()"
+    },
+    {
+      "id": "R21-CLEAN-MESS",
+      "scope": "play",
+      "when": [
+        "the pet is dirty",
+        "stage is not egg or angel",
+        "the player taps the mess icon"
+      ],
+      "then": [
+        "set dirty := false and reset the mess feed counter to 0",
+        "save, hide the mess icon, flash 'Clean!' and play a user sound",
+        "a mess lasts across growth stages until it is cleaned or a new egg starts"
+      ],
+      "source": "cleanMess(), renderGame()"
+    },
+    {
+      "id": "R22-ATTENTION-CALL",
+      "scope": "play",
+      "when": [
+        "stage is baby, child, teen or adult",
+        "care > 0 (not sick)",
+        "no call is active and the call cooldown is 0"
+      ],
+      "then": [
+        "if care < gauges.care.warnBelow (30), start a 'hungry' call",
+        "otherwise, if joy < gauges.joy.warnBelow (30), start a 'bored' call",
+        "set call time := 0, show the call bubble, play the pet voice once and run the call clock",
+        "an active call ends quietly when its trigger clears (care >= 30 for hungry, joy >= 30 for bored), when the pet becomes sick (care <= 0) or an angel, or when a new egg starts",
+        "the pet can call again when the cooldown reaches 0; growth does not reset the call or cooldown",
+        "the cooldown ticks down only while the stage is baby, child, teen or adult"
+      ],
+      "source": "gameTick(), clearCallIfSatisfied(), startGame(), loadGame(), renderGame()"
+    },
+    {
+      "id": "R23-CALL-ANSWER",
+      "scope": "play",
+      "when": [
+        "a hungry or bored call is active",
+        "the player taps the pet"
+      ],
+      "then": [
+        "joy := min(gauges.joy.max, joy + attentionCall.answerJoyGain (6))",
+        "end the call and set call cooldown := attentionCall.cooldownSeconds (20)",
+        "save, flash 'There, there!', pop the pet and play the pet voice",
+        "a tap when no call is active only plays the pet voice"
+      ],
+      "source": "petTap(), renderGame()"
+    },
+    {
+      "id": "R24-CALL-SULK",
+      "scope": "play",
+      "when": [
+        "a hungry or bored call is active",
+        "the call clock reaches attentionCall.giveUpSeconds (10)"
+      ],
+      "then": [
+        "joy := max(gauges.joy.min, joy - attentionCall.sulkJoyLoss (8))",
+        "end the call and set call cooldown := attentionCall.cooldownSeconds (20)",
+        "save and flash 'Hmph.'",
+        "this runs in the call step after angel; a pet that is sick or angel does not sulk"
+      ],
+      "source": "gameTick(), renderGame()"
     }
   ]
 }

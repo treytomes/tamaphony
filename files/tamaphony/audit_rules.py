@@ -72,9 +72,12 @@ def main():
     chart_path = os.path.join(HERE, "evolution-chart.svg")
     sw_path = os.path.join(HERE, "sw.js")
     sfx_path = os.path.join(HERE, "sfx.js")
+    rules_md_path = os.path.join(HERE, "RULES.md")
+    backlog_path = os.path.join(HERE, "BACKLOG.md")
     readme_path = os.path.join(ROOT, "README.md")
 
-    for path in (rules_path, manifest_path, rules_js_path, html_path, chart_path, sw_path, sfx_path, readme_path):
+    for path in (rules_path, manifest_path, rules_js_path, html_path, chart_path, sw_path, sfx_path,
+                 rules_md_path, backlog_path, readme_path):
         check(os.path.isfile(path), f"missing file: {os.path.relpath(path, ROOT)}")
     if ERRORS:
         return report()
@@ -85,6 +88,8 @@ def main():
     chart = read(chart_path)
     sw = read(sw_path)
     sfx = read(sfx_path)
+    rules_md = read(rules_md_path)
+    backlog = read(backlog_path)
     readme = read(readme_path)
     rules_js = read(rules_js_path)
 
@@ -93,6 +98,8 @@ def main():
     progression = facts["progression"]
     grades = facts["grades"]
     gauges = facts["gauges"]
+    mess = facts["mess"]
+    call = facts["attentionCall"]
     lineages = facts["lineages"]
     sprites = manifest["sprites"]
     sprite_ids = {s["id"]: s for s in sprites}
@@ -114,11 +121,26 @@ def main():
                   f"{rid}: {field} must be a non-empty list of strings")
         check(isinstance(rule.get("source"), str) and rule["source"].strip(), f"{rid}: missing source")
     check(rule_ids == sorted(rule_ids), "rules should stay in id order")
+    new_rules = [
+        "R19-MESS-APPEAR", "R20-MESS-DRAIN", "R21-CLEAN-MESS",
+        "R22-ATTENTION-CALL", "R23-CALL-ANSWER", "R24-CALL-SULK",
+    ]
+    check(rule_ids[-len(new_rules):] == new_rules, "rules must end with the mess and attention call rules R19-R24")
+    for rule in rules["rules"]:
+        if rule["id"] in new_rules:
+            check(rule["scope"] == "play", f"{rule['id']}: mess and attention call rules are Play only")
+    for rid in rule_ids:
+        check(rid in rules_md, f"RULES.md rule map is missing {rid}")
+    check("Mess" in backlog and "Attention call" in backlog,
+          "BACKLOG.md must record the done mess and attention call tasks")
+    check(len(re.findall(r"- \[ \] (.+)", backlog)) >= 5,
+          "BACKLOG.md must keep the remaining follow-up ideas as open checkboxes")
 
     # ---- 2. stage and progression facts -----------------------------------
     check(list(stages.keys()) == progression["order"] + ["angel"],
           "stages must be progression.order plus angel")
-    check(progression["tickOrder"] == ["decay", "growth", "sick", "angel"], "tick order must be decay -> growth -> sick -> angel")
+    check(progression["tickOrder"] == ["decay", "mess", "growth", "sick", "angel", "call"],
+          "tick order must be decay -> mess -> growth -> sick -> angel -> call")
     graded = [k for k, v in stages.items() if v["graded"]]
     trait_stages = [k for k, v in stages.items() if v["teachesTrait"]]
     check(graded == progression["gradedStages"], "gradedStages must match stages with graded=true")
@@ -165,6 +187,12 @@ def main():
     check(slider["min"] <= demo["careDecayDefaultPerSecond"] <= slider["max"], "demo decay default must fit its slider")
     check(demo["feed"]["careGain"] > 0, "demo feed gain must be positive")
     check(facts["timers"]["sickToAngelSeconds"] > 0, "sick-to-angel seconds must be positive")
+    check(isinstance(mess["feedsPerMess"], int) and mess["feedsPerMess"] >= 1,
+          "mess.feedsPerMess must be a positive integer")
+    check(mess["joyDecayExtraPerSecond"] > 0, "mess extra Joy decay must be positive")
+    for key in ("answerJoyGain", "giveUpSeconds", "sulkJoyLoss", "cooldownSeconds"):
+        check(isinstance(call.get(key), (int, float)) and call[key] > 0, f"attentionCall.{key} must be positive")
+    check(call.get("reasons") == ["hungry", "bored"], "attention call reasons must be hungry and bored")
     check(facts["save"]["offlineProgress"] is False, "offline progress must be documented as false")
     check(grades["scale"] == ["good", "mixed", "poor"], "grade scale must be good, mixed, poor")
     mins = grades["minimumAverageCare"]
@@ -312,13 +340,22 @@ def main():
         check(bad not in html, f"lcd-demo.html still hardcodes a rule value: {bad}")
 
     g = mins
+    care_warn = gauges["care"]["warnBelow"]
+    joy_warn = gauges["joy"]["warnBelow"]
+    call_text = (
+        f"Care or Joy under {care_warn} → the pet calls; tap the pet to answer."
+        if care_warn == joy_warn else
+        f"Care under {care_warn} or Joy under {joy_warn} → the pet calls; tap the pet to answer."
+    )
     expected_tip = (
         "New pets start as an egg. Egg: " + time_short(stages["egg"]["playSeconds"]) +
         " · Baby: " + time_short(stages["baby"]["playSeconds"]) +
         " · Child: " + time_short(stages["child"]["playSeconds"]) +
         " · Teen: " + time_short(stages["teen"]["playSeconds"]) +
-        ". Tap the pet to hear its call. Each growing stage teaches 1 named trait from its "
-        "time-weighted average care: good ≥ " + str(g["good"]) + ", mixed ≥ " + str(g["mixed"]) +
+        ". Feed " + str(mess["feedsPerMess"]) + " times → mess; tap the mess to clean it. " +
+        call_text +
+        " Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ " +
+        str(g["good"]) + ", mixed ≥ " + str(g["mixed"]) +
         ", poor < " + str(g["mixed"]) + ". All three good → secret Monarch."
     )
     expected_hint = (
@@ -349,6 +386,16 @@ def main():
     check(html.count("R13") >= 2, "both clocks should point at the shared tick priority rule R13")
     check("F.demo.feed.careGain" in html and "paintRuleText" in html and "minimumAverageCare" in html,
           "page must derive actions and copy from rules.js facts")
+    for token in ("F.mess.feedsPerMess", "F.mess.joyDecayExtraPerSecond", "const CALL = F.attentionCall",
+                  "CALL.answerJoyGain", "CALL.giveUpSeconds", "CALL.sulkJoyLoss", "CALL.cooldownSeconds",
+                  'id="gameMess"', 'id="gameCall"', "function cleanMess", "function clearCallIfSatisfied",
+                  "Tap the pet to answer.", "Clean the mess!"):
+        check(token in html, f"lcd-demo.html is missing mess or attention call wiring: {token}")
+    for field, load_expr in (("dirty", "s.dirty === true"), ("feedCount", "s.feedCount"),
+                             ("callReason", "s.callReason"), ("callTime", "s.callTime"),
+                             ("callCooldown", "s.callCooldown")):
+        check(f"{field}: g.{field}" in html, f"saveGame must store {field}")
+        check(load_expr in html, f"loadGame must read {field} with a safe default")
 
     # ---- 8. service worker and docs ---------------------------------------
     core_match = re.search(r"const CORE = \[(.*?)\];", sw, re.S)
@@ -375,6 +422,15 @@ def main():
         f"mixed ≥ {g['mixed']}, poor < {g['mixed']}.",
         f"After {sick_s} consecutive seconds at care 0 → angel (game over).",
         f"time-weighted", "no offline progress",
+        f"Mess: every {mess['feedsPerMess']} Feeds (while the pet is clean) it makes a mess.",
+        f"A dirty pet loses Joy {mess['joyDecayExtraPerSecond']} point per second faster.",
+        f"Attention call: a healthy baby, child, teen or adult calls when Care is under {care_warn}, "
+        f"or else when Joy is under {joy_warn}.",
+        f"Tap the pet within {call['giveUpSeconds']} seconds to answer: +{call['answerJoyGain']} Joy, "
+        f"then a {call['cooldownSeconds']}-second cooldown.",
+        f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
+        f"then the same cooldown.",
+        "`R01` to `R24`", "BACKLOG.md",
     ]
     for token in readme_tokens:
         check(token in readme, f"README is missing or contradicts a rule fact: {token!r}")

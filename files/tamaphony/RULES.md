@@ -5,11 +5,20 @@ Audit date: 2026-12-23
 Tamaphony does not have a full expert system. It has a knowledge base and an audit check, shaped like an expert system:
 
 - **Facts** live in `rules.json`: stages, timers, gauges, actions, grades, lineages, traits, save rules, and demo tools.
-- **Rules** live in the same file as numbered IF-THEN entries (`R01` to `R18`), each with a scope (`play`, `demo`, or `both`) and the function that applies it.
+- **Rules** live in the same file as numbered IF-THEN entries (`R01` to `R24`), each with a scope (`play`, `demo`, or `both`) and the function that applies it.
 - **Runtime:** `build_sprites.py` turns `rules.json` into browser-safe `rules.js`. Both views read their facts from `window.TamaphonyRules`. The gameplay code applies the rules directly; there is no inference engine.
 - **Audit:** `python3 files/tamaphony/audit_rules.py` checks the knowledge base, generated files, 126-sprite tree, page wiring and copy, service worker list, and README. Run `build_sprites.py` first if it reports stale generated files.
 
 ## Audit findings
+
+### Added in this pass (mess and attention call)
+
+1. **Mess is a Play rule set (R19–R21).** Every 3 Feeds while clean makes a mess. A dirty pet loses 1 extra Joy per second. Tap the mess icon to clean it. The mess icon is page UI, not a 127th sprite. A mess lasts across growth stages and resets on clean or a new egg.
+2. **Attention calls are a Play rule set (R22–R24).** When a healthy baby, child, teen or adult has Care under 30, or else Joy under 30, it calls with a bubble and its own voice. Tap the pet within 10 seconds to answer for +6 Joy; if ignored for 10 seconds, it sulks for -8 Joy. Both set a 20-second cooldown. A call ends quietly if the need is met or the pet gets sick. Tapping a pet that is not calling still only plays its voice.
+3. **Joy-only, as before.** Mess and sulks affect only Joy. They never change Care grades, cause sickness or cause an angel. The existing Care balance question is unchanged.
+4. **Tick order now has six steps:** decay → mess → growth → sick → angel → call. Growth still runs before angel and resets the sick clock.
+5. **Save is backward compatible.** The save adds `dirty`, `feedCount`, `callReason`, `callTime` and `callCooldown`. Missing or invalid fields load as clean/default values, so older saves keep working with version 1.
+6. **Sprite demo is unchanged.** It has no joy gauge, so it has no mess and no attention call, and R18 says so.
 
 ### Fixed in this pass
 
@@ -37,6 +46,7 @@ Tamaphony does not have a full expert system. It has a knowledge base and an aud
 3. **No Feed or Play cooldown.** Repeated taps fill gauges immediately and can keep a pet alive indefinitely. No limit exists today.
 4. **Sick clock resets at every new stage.** A starving pet that reaches a new stage gets a fresh 8-second rescue window instead of becoming an angel. This is now an explicit rule (R13); confirm if it is intended.
 5. **A 3-minute teen stage and 2-minute child stage are long for a browser game.** If sessions are shorter, the balance change may also need shorter Play timers or saved offline time.
+6. **Mess and call numbers are a first pass and Joy-only.** Three Feeds per mess, +1 Joy drain, +6/-8 on call answer/sulk, a 10-second call limit and a 20-second cooldown need playtesting. They do not change the Care balance question above.
 
 ## Rule map
 
@@ -60,5 +70,12 @@ Tamaphony does not have a full expert system. It has a knowledge base and an aud
 | R16-MOOD-STATUS | play | Status text renders | Egg → angel → sick → adult → hungry (care < 30) → bored (joy < 30) → happy | `renderGame()` |
 | R17-SAVE | play | State change, view switch, page hide, autosave | Save to `tamaphony-pet-v1` every 500 ms, validate on load, no offline time | save/load |
 | R18-DEMO-BENCH | demo | Demo view open | Unsaved test bench, short timers, no joy, demo Feed/Skip/Free tools | demo script |
+| R19-MESS-APPEAR | play | Feed reaches 3 while clean | Mess icon; dirty true; feed count resets | `feed()`, render |
+| R20-MESS-DRAIN | play | Dirty, hatched, Play open | Extra Joy decay 1/s after decay; Care unchanged | `gameTick()` |
+| R21-CLEAN-MESS | play | Tap mess icon while dirty | Clean, feed count 0, save, sound | `cleanMess()` |
+| R22-ATTENTION-CALL | play | Healthy hatched pet, no call, cooldown 0, Care < 30 or Joy < 30 | Hungry/bored call bubble + voice; quiet end if need met or sick | `gameTick()` |
+| R23-CALL-ANSWER | play | Tap pet during a call | +6 Joy, cooldown 20 s, call ends | `petTap()` |
+| R24-CALL-SULK | play | Call ignored 10 s | -8 Joy, cooldown 20 s, call ends | `gameTick()` |
 
 The exact wording of every rule, condition and effect is in `rules.json`.
+Follow-up rule ideas are tracked in `BACKLOG.md`.
