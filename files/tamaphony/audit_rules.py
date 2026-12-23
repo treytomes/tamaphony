@@ -102,6 +102,7 @@ def main():
     call = facts["attentionCall"]
     stomach = facts["stomach"]
     sleep = facts["sleep"]
+    offline = facts["offline"]
     lineages = facts["lineages"]
     sprites = manifest["sprites"]
     sprite_ids = {s["id"]: s for s in sprites}
@@ -127,9 +128,10 @@ def main():
         "R19-MESS-APPEAR", "R20-MESS-DRAIN", "R21-CLEAN-MESS",
         "R22-ATTENTION-CALL", "R23-CALL-ANSWER", "R24-CALL-SULK",
         "R25-DIGEST", "R26-SLEEP-START", "R27-SLEEP-EFFECTS", "R28-SLEEP-WAKE",
+        "R29-OFFLINE-PROGRESS",
     ]
     check(rule_ids[-len(added_rules):] == added_rules,
-          "rules must end with the mess, call, stomach and sleep rules R19-R28")
+          "rules must end with the mess, call, stomach, sleep and offline rules R19-R29")
     for rule in rules["rules"]:
         if rule["id"] in added_rules:
             check(rule["scope"] == "play", f"{rule['id']}: mess, call, stomach and sleep rules are Play only")
@@ -209,7 +211,13 @@ def main():
     for key in ("answerJoyGain", "giveUpSeconds", "sulkJoyLoss", "cooldownSeconds"):
         check(isinstance(call.get(key), (int, float)) and call[key] > 0, f"attentionCall.{key} must be positive")
     check(call.get("reasons") == ["hungry", "bored"], "attention call reasons must be hungry and bored")
-    check(facts["save"]["offlineProgress"] is False, "offline progress must be documented as false")
+    check(facts["save"]["offlineProgress"] is True, "offline progress must be documented as true")
+    check(facts["save"].get("savedAtField") == "savedAt", "save.savedAtField must be savedAt")
+    check(isinstance(offline.get("maxSeconds"), (int, float)) and offline["maxSeconds"] > 0 and
+          offline["maxSeconds"] % 3600 == 0, "offline.maxSeconds must be a positive whole number of hours")
+    check(isinstance(offline.get("stepSeconds"), (int, float)) and 0 < offline["stepSeconds"] <= 0.1,
+          "offline.stepSeconds must be positive and at most the live tick cap of 0.1 s")
+    check(offline.get("pauseSickClock") is True, "offline.pauseSickClock must be true so the pet cannot become an angel offline")
     check(grades["scale"] == ["good", "mixed", "poor"], "grade scale must be good, mixed, poor")
     mins = grades["minimumAverageCare"]
     check(set(mins) == set(grades["scale"]), "grade thresholds must match the grade scale")
@@ -377,7 +385,9 @@ def main():
         "Care drains slower, Joy refills; tap to wake." +
         " Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ " +
         str(g["good"]) + ", mixed ≥ " + str(g["mixed"]) +
-        ", poor < " + str(g["mixed"]) + ". All three good → secret Monarch."
+        ", poor < " + str(g["mixed"]) + ". All three good → secret Monarch." +
+        " If the page is closed, the pet still ages and loses Care (up to " +
+        str(offline["maxSeconds"] // 3600) + " hours); it cannot become an angel while you are away."
     )
     expected_hint = (
         "Pick an egg. Each baby, child and teen has 3 next forms, picked by the time-weighted "
@@ -416,8 +426,11 @@ def main():
                   "SLEEP.sleepyAfterAwakeSeconds", "SLEEP.playAddsSleepySeconds", "SLEEP.sleepSeconds",
                   "SLEEP.careDecayMultiplier", "SLEEP.joyRefillPerSecond", "SLEEP.wakeJoyLoss",
                   'id="gameZzz"', "Too full...", "Grumble...", "Good morning!", "Zzz...", "ASLEEP",
-                  "g.asleep", "g.fullness", "g.sleepTimer", "g.sleepiness"):
-        check(token in html, f"lcd-demo.html is missing stomach, sleep, mess or call wiring: {token}")
+                  "g.asleep", "g.fullness", "g.sleepTimer", "g.sleepiness",
+                  "const OFFLINE = F.offline", "OFFLINE.maxSeconds", "OFFLINE.stepSeconds",
+                  "function applyOffline", "function stepGame", "offline = true",
+                  "savedAt: Date.now()", "s.savedAt", "Welcome back! ", "offline.pauseSickClock"):
+        check(token in html, f"lcd-demo.html is missing stomach, sleep, mess, call or offline wiring: {token}")
     for field, load_expr in (("dirty", "s.dirty === true"), ("feedCount", "s.feedCount"),
                              ("callReason", "s.callReason"), ("callTime", "s.callTime"),
                              ("callCooldown", "s.callCooldown"), ("fullness", "s.fullness"),
@@ -465,19 +478,22 @@ def main():
         f"time-weighted average care over the baby, child or teen stage: good ≥ {g['good']}, "
         f"mixed ≥ {g['mixed']}, poor < {g['mixed']}.",
         f"After {sick_s} consecutive seconds at care 0 → angel (game over).",
-        f"time-weighted", "no offline progress",
+        f"up to {offline['maxSeconds'] // 3600} hours", "time-weighted",
+        "The sick clock pauses offline",
+        "A save with no savedAt timestamp gets no offline progress.",
+        "savedAt time",
         f"Mess: every {mess['feedsPerMess']} Feeds (while the pet is clean) it makes a mess.",
         f"An awake dirty pet loses Joy {mess['joyDecayExtraPerSecond']} point per second faster.",
         f"Attention call: an awake healthy baby, child, teen or adult calls when Care is under {care_warn}, "
         f"or else when Joy is under {joy_warn}.",
-        "The save also stores mess, attention call, stomach and sleep state; older saves load with clean defaults.",
+        "The save also stores mess, attention call, stomach, sleep state and the savedAt time; older saves load with clean defaults and no offline progress.",
         "While it is asleep, a tap wakes it early.",
         "It has no mess, calls, stomach or sleep.",
         f"Tap the pet within {call['giveUpSeconds']} seconds to answer: +{call['answerJoyGain']} Joy, "
         f"then a {call['cooldownSeconds']}-second cooldown.",
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
-        "`R01` to `R28`", "BACKLOG.md",
+        "`R01` to `R29`", "BACKLOG.md",
     ]
     for token in readme_tokens:
         check(token in readme, f"README is missing or contradicts a rule fact: {token!r}")

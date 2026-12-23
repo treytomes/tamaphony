@@ -12,6 +12,7 @@ When an idea is built, add its facts and IF-THEN rules to `rules.json`, update t
 - [x] **Full stomach (digestion).** Rules R09 and R25. Hidden fullness runs 0–96. Feed adds 32 fullness and +3 Joy, or says "Too full..." when 32 would pass 96. Three quick meals fit. Digestion turns fullness into Care at 6.4/s (one meal takes 5 s), even during sleep. This resolves the old "no Feed cooldown" question.
 - [x] **Sleep (rest cycle).** Rules R26–R28. Sleepiness grows 1 s per awake second and +8 s per Play. At 100 s, if Care is at least 30, the pet sleeps for 20 s: Care decays at 0.3/s, Joy refills at 1.0/s, Feed and Play are off, calls stop, and digestion and growth continue. Tap to wake early for -4 Joy.
 - [x] **Care decay balance.** Care decay lowered from 2.5 to 1 per second. Starting Care 78 lasts 78 s, full Care lasts 100 s, and one 32-Care meal lasts about 32 s. The old open Care balance question in `RULES.md` is resolved; the new numbers need playtesting.
+- [x] **Offline progress.** Rules R29 and updated R02/R17. Closing the page no longer pauses the pet. On the next load, Play catches up the time since `savedAt` (up to 8 hours) under the normal rules: the egg timer, stage timers, Care and Joy decay, digestion, sleep, mess and calls run. The sick clock pauses offline, so the pet cannot become an angel while the page is closed. A save with no `savedAt` gets no catch-up.
 
 ## Open ideas
 
@@ -28,4 +29,4 @@ These ideas moved to GitHub Issues on 2026-12-23: https://github.com/treytomes/t
 
 ## Not a fun task
 
-The Care, stomach and sleep numbers were retuned on 2026-12-23 (stomach capacity 96, sleep Joy refill 1.0/s), and a bare-minimum feeder grade was retuned (mixed threshold 30 -> 35). A full egg-to-adult simulation was rerun. The bare-minimum feeder now gets mixed / poor / poor (baby average Care 48.0 is still at or above 35). Results are in open question 1 of `RULES.md`. More human playtesting is still useful.
+Offline progress was added on 2026-12-23 (rules R29). The 440-second egg-to-adult simulation was rerun, plus offline close/reopen scenarios. Results are in the offline progress section and open question 2 of `RULES.md`. The offline sick-clock pause and the 8-hour cap are open balance questions. More human playtesting is still useful.

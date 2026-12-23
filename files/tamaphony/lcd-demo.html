@@ -678,7 +678,7 @@
           <small>Clears the saved pet. The game saves by itself.</small>
         </div>
       </div>
-      <p class="game-tip" id="gameTip">New pets start as an egg. Egg: 20 s · Baby: 1 min · Child: 2 min · Teen: 3 min. Feed fills the stomach; digestion adds Care over time. Feed 3 times → mess; tap the mess to clean it. Care or Joy under 30 → the pet calls; tap the pet to answer. After 100 s awake, a 20 s nap: Care drains slower, Joy refills; tap to wake. Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ 65, mixed ≥ 35, poor &lt; 35. All three good → secret Monarch.</p>
+      <p class="game-tip" id="gameTip">New pets start as an egg. Egg: 20 s · Baby: 1 min · Child: 2 min · Teen: 3 min. Feed fills the stomach; digestion adds Care over time. Feed 3 times → mess; tap the mess to clean it. Care or Joy under 30 → the pet calls; tap the pet to answer. After 100 s awake, a 20 s nap: Care drains slower, Joy refills; tap to wake. Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ 65, mixed ≥ 35, poor &lt; 35. All three good → secret Monarch. If the page is closed, the pet still ages and loses Care (up to 8 hours); it cannot become an angel while you are away.</p>
     </aside>
   </div>
 </section>
@@ -1375,6 +1375,7 @@
   const JOY_DECAY = F.play.joyDecayPerSecond;
   const STOMACH = F.stomach;
   const SLEEP = F.sleep;
+  const OFFLINE = F.offline;
   const FEED_JOY = F.play.feed.joyGain;
   const PLAY_JOY = F.play.play.joyGain;
   const PLAY_CARE_COST = F.play.play.careCost;
@@ -1415,6 +1416,7 @@
   let shown = null;             // sprite currently in the game <img>
   let lessonShown = "";         // stage|grade of the lesson banner on screen
   let sickWarned = false;       // true after the sick sound has played
+  let offline = false;          // true during R29 offline catch-up (no sounds, flashes or saves)
 
   const shortName = (id) => (NAMES[id] || id).split(" (")[0];
 
@@ -1428,7 +1430,7 @@
 
   // user = true for clicks and keys. Auto events stay silent until unlocked.
   function sfx(action, user, voiceId) {
-    if (!Sfx) return;
+    if (!Sfx || offline) return;
     const id = voiceId || displaySpriteId();
     const isUser = user !== false;
     if (isUser) Sfx.unlock();
@@ -1443,9 +1445,24 @@
     return Math.floor(total / 60) + ":" + String(total % 60).padStart(2, "0");
   }
 
+  function formatAway(sec) {
+    const total = Math.max(0, Math.round(sec));
+    if (total >= 3600) {
+      const h = Math.floor(total / 3600);
+      const m = Math.floor((total % 3600) / 60);
+      return h + " h" + (m ? " " + m + " min" : "");
+    }
+    if (total >= 60) {
+      const m = Math.floor(total / 60);
+      const s = total % 60;
+      return m + " min" + (s ? " " + s + " s" : "");
+    }
+    return total + " s";
+  }
+
   // ---- browser save (localStorage) ----
   function saveGame() {
-    if (!g) return;
+    if (!g || offline) return;
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
         v: 1,
@@ -1467,6 +1484,7 @@
         sleepiness: g.sleepiness,
         care: care,
         joy: joy,
+        savedAt: Date.now(),
       }));
       localStorage.removeItem(LEGACY_SAVE_KEY);
     } catch (e) {
@@ -1602,8 +1620,14 @@
         b.classList.toggle("active", b.dataset.gameEgg === g.egg)
       );
       lessonShown = "";
+      // R29: run the game clocks for time that passed while the page was closed.
+      const savedAt = typeof s.savedAt === "number" && Number.isFinite(s.savedAt) ? s.savedAt : null;
+      const away = savedAt === null || g.stage === "angel"
+        ? 0
+        : clampNumber((Date.now() - savedAt) / 1000, 0, OFFLINE.maxSeconds, 0);
+      if (away > 0) applyOffline(away);
       saveGame();
-      flashGame("Welcome back!");
+      flashGame(away > 0 ? "Welcome back! " + formatAway(away) + " away." : "Welcome back!");
       renderGame();
       return true;
     } catch (e) {
@@ -1612,6 +1636,7 @@
   }
 
   function flashGame(text) {
+    if (offline) return;
     const el = $("gameMsg");
     el.textContent = text;
     el.classList.remove("show");
@@ -1620,6 +1645,7 @@
   }
 
   function popPet() {
+    if (offline) return;
     petWrap.classList.remove("pop");
     void petWrap.offsetWidth;
     petWrap.classList.add("pop");
@@ -1959,16 +1985,38 @@
   }
 
   // ---- game clock ----
-  function gameTick(now) {
-    const dt = Math.min(0.1, (now - gLast) / 1000);
-    gLast = now;
-    if (playView.hidden || !g) { requestAnimationFrame(gameTick); return; } // pause while demo is open
+  // R29: run the normal Play rules for time that passed while the page was closed.
+  function applyOffline(seconds) {
+    const step = OFFLINE.stepSeconds;
+    offline = true;
+    let left = seconds;
+    try {
+      while (left > 0 && g.stage !== "angel") {
+        const dt = Math.min(step, left);
+        stepGame(dt);
+        left -= dt;
+      }
+    } finally {
+      offline = false;
+    }
+    // R29 offline.pauseSickClock: give the player the full sick window on return.
     if (g.stage !== "angel") {
-      if (g.stage === "egg") {
-        // R03/R04: the egg needs no care. It only waits to hatch.
-        g.timer -= dt;
-        if (g.timer <= 0) evolveGame();
-      } else {
+      if (care <= 0 && OFFLINE.pauseSickClock) g.zeroTime = 0;
+      sickWarned = false;
+    }
+    return seconds - Math.max(0, left);
+  }
+
+  // One Play clock step. Used by the live clock and by R29 offline catch-up.
+  function stepGame(dt) {
+    if (g.stage === "angel") return;
+    if (g.stage === "egg") {
+      // R03/R04: the egg needs no care. It only waits to hatch.
+      g.timer -= dt;
+      if (g.timer <= 0) evolveGame();
+      return;
+    }
+    {
         // R08/R27 decay runs before R06 care sampling and growth (R13).
         const decay = CARE_DECAY * (g.asleep ? SLEEP.careDecayMultiplier : 1);
         if (care > 0) care = Math.max(CARE.min, care - decay * dt);
@@ -1992,8 +2040,10 @@
             sickWarned = true;
             sfx("sick", false, SICK_SPRITE);
           }
-          g.zeroTime += dt;
-          if (g.zeroTime >= ANGEL_AFTER) {
+          // R29: the sick clock pauses during offline catch-up when offline.pauseSickClock is true.
+          const sickClockRuns = !offline || !OFFLINE.pauseSickClock;
+          if (sickClockRuns) g.zeroTime += dt;
+          if (sickClockRuns && g.zeroTime >= ANGEL_AFTER) {
             g.stage = "angel";
             g.timer = 0;
             g.dirty = false;
@@ -2070,7 +2120,13 @@
           g.callTime = 0;
         }
       }
-    }
+  }
+
+  function gameTick(now) {
+    const dt = Math.min(0.1, (now - gLast) / 1000);
+    gLast = now;
+    if (playView.hidden || !g) { requestAnimationFrame(gameTick); return; } // pause while demo is open
+    if (g.stage !== "angel") stepGame(dt);
     if (g.stage !== "angel" && now - lastSave >= AUTOSAVE_MS) saveGame();
     renderGame();
     requestAnimationFrame(gameTick);
@@ -2173,7 +2229,9 @@
       ". Feed fills the stomach; digestion adds Care over time. Feed " + FEEDS_PER_MESS + " times → mess; tap the mess to clean it. " + warn +
       " After " + F.sleep.sleepyAfterAwakeSeconds + " s awake, a " + F.sleep.sleepSeconds + " s nap: Care drains slower, Joy refills; tap to wake." +
       " Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ " +
-      g.good + ", mixed ≥ " + g.mixed + ", poor < " + g.mixed + ". All three good → secret Monarch.";
+      g.good + ", mixed ≥ " + g.mixed + ", poor < " + g.mixed + ". All three good → secret Monarch." +
+      " If the page is closed, the pet still ages and loses Care (up to " +
+      (F.offline.maxSeconds / 3600) + " hours); it cannot become an angel while you are away.";
   }
 
   paintRuleText();

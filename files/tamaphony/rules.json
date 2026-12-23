@@ -258,7 +258,14 @@
       "legacyKey": "tamagotchi-pet-v1",
       "version": 1,
       "storage": "localStorage",
-      "offlineProgress": false
+      "savedAtField": "savedAt",
+      "offlineProgress": true
+    },
+    "offline": {
+      "maxSeconds": 28800,
+      "stepSeconds": 0.1,
+      "pauseSickClock": true,
+      "note": "When Play loads a save, the time since savedAt (epoch milliseconds, capped at maxSeconds = 8 hours) runs forward under the normal Play rules in stepSeconds (0.1 s) steps. The pet ages, hatches, decays, digests, sleeps, makes a mess, gets sick and calls. The sick clock pauses offline, so the pet cannot become an angel while the page is closed; if Care is 0 on return, the player gets the full sick window. A save with no savedAt gets no offline progress."
     }
   },
   "rules": [
@@ -282,14 +289,15 @@
       "id": "R02-PAUSE-CLOCK",
       "scope": "both",
       "when": [
-        "one view is open and the other view is hidden, or the browser page is inactive or closed"
+        "one view is open and the other view is hidden, or browser timers pause while the page stays open"
       ],
       "then": [
         "only the open view's clock runs",
-        "growth, decay, digestion, sleep and call clocks pause when the page is closed or browser timers are paused; no game time advances offline",
-        "loading a save restores the saved timers exactly, with no offline catch-up"
+        "a browser timer pause while the page stays open does not advance game time; the open view resumes from its last state",
+        "closing the page stops the clock; on the next load, Play applies offline progress (R29) for the time since the save",
+        "Sprite demo has no save and no offline progress"
       ],
-      "source": "gameTick(), tick(), loadGame()"
+      "source": "gameTick(), tick(), loadGame(), applyOffline()"
     },
     {
       "id": "R03-EGG-QUIET",
@@ -505,14 +513,15 @@
         "Play changes state, switches to Sprite demo, hides or closes the page, or the autosave interval passes while not angel"
       ],
       "then": [
-        "write the pet to localStorage key save.key (tamaphony-pet-v1) and remove legacyKey",
+        "write the pet and savedAt (Date.now() in epoch milliseconds) to localStorage key save.key (tamaphony-pet-v1) and remove legacyKey",
         "autosave every play.autosaveMs milliseconds while not angel",
-        "load accepts a valid version, known egg, known stage, grades in the scale, path length matching routeLengthByStage, gauges clamped, and optional mess, call, fullness and sleep fields clamped to their ranges",
+        "load accepts a valid version, known egg, known stage, grades in the scale, path length matching routeLengthByStage, gauges clamped, and optional mess, call, fullness, sleep and savedAt fields clamped to their ranges",
         "missing, invalid or older mess, call, fullness and sleep fields load with safe defaults (clean, no call, fullness 0, awake, sleepiness 0)",
+        "missing or invalid savedAt loads with no offline progress",
         "invalid saves are ignored and Play starts a new Dawn egg",
-        "Start fresh removes the save; load restores the saved timer with no offline progress"
+        "Start fresh removes the save; load restores the saved pet, applies offline progress (R29) for the time since savedAt, saves once and shows a welcome message"
       ],
-      "source": "saveGame(), loadGame(), clearSavedPet()"
+      "source": "saveGame(), loadGame(), clearSavedPet(), applyOffline()"
     },
     {
       "id": "R18-DEMO-BENCH",
@@ -691,6 +700,25 @@
         "Feed and Play become available again when awake; an awake pet that is calling answers with R23, and an awake pet that is not calling just plays its voice"
       ],
       "source": "petTap(), renderGame()"
+    },
+    {
+      "id": "R29-OFFLINE-PROGRESS",
+      "scope": "play",
+      "when": [
+        "Play loads a valid save with a finite savedAt",
+        "the save is not an angel",
+        "elapsed = clamp((Date.now() - savedAt) / 1000, 0, offline.maxSeconds) is greater than 0"
+      ],
+      "then": [
+        "run the normal Play tick rules for the elapsed time in steps of offline.stepSeconds (0.1 s): R08 decay, R20 mess drain, R25 digest, R05/R06 growth and grades, R11 sickness, R26-R28 sleep and R22-R24 calls",
+        "the egg timer also runs: the egg hatches after its timer and the baby continues to age",
+        "time-weighted care averages include the offline time, so an ignored offline stage lowers its grade",
+        "the sick clock pauses offline (offline.pauseSickClock): the pet can get sick while the page is closed but cannot become an angel; if Care is 0 on return, the sick clock restarts at 0 so the player gets the full sick window",
+        "no sounds, flashes or saves run during the catch-up; after it, save once with a new savedAt and show 'Welcome back! <time> away.' (for example '30 s', '1 min 40 s' or '8 h')",
+        "offline time is capped at offline.maxSeconds (8 hours); a save with no savedAt gets no offline progress",
+        "Sprite demo is unsaved and gets no offline progress"
+      ],
+      "source": "loadGame(), applyOffline(), stepGame(), saveGame()"
     }
   ]
 }
