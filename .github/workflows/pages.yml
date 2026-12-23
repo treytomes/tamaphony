@@ -1,0 +1,62 @@
+name: Publish to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Rebuild generated files from rules.json
+        run: python3 files/tamaphony/build_sprites.py
+
+      - name: Audit rules and copy
+        run: python3 files/tamaphony/audit_rules.py
+
+      - name: Assemble the static site
+        run: |
+          mkdir -p _site
+          cp files/tamaphony/lcd-demo.html _site/index.html
+          cp files/tamaphony/lcd-demo.html _site/lcd-demo.html
+          cp -r files/tamaphony/sprites files/tamaphony/icons _site/
+          cp files/tamaphony/rules.js files/tamaphony/rules.json files/tamaphony/sfx.js \
+             files/tamaphony/sw.js files/tamaphony/manifest.json files/tamaphony/manifest.webmanifest \
+             files/tamaphony/evolution-chart.svg files/tamaphony/preview.png _site/
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload the site artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
