@@ -203,7 +203,7 @@ window.TamaphonyRules = {
       ],
       "minimumAverageCare": {
         "good": 65,
-        "mixed": 35,
+        "mixed": 40,
         "poor": 0
       },
       "basis": "Time-weighted average care during the current baby, child or teen stage. Joy is ignored.",
@@ -386,7 +386,7 @@ window.TamaphonyRules = {
       ],
       "then": [
         "average care = sum(care * seconds in stage) / seconds in stage; use current care if no seconds passed; decay and digestion run before the sample",
-        "grade good when average care >= 65, mixed when >= 35, poor when < 35",
+        "grade good when average care >= 65, mixed when >= 40, poor when < 40",
         "joy is ignored"
       ],
       "source": "evolveGame(), evolve(), gradeFor()"

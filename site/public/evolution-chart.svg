@@ -9,10 +9,10 @@
 <text x="524" y="113" font-size="11.5" fill="#2b2f3a">good (≥ 65)</text>
 <line x1="656" y1="109" x2="678" y2="109" stroke="#c98a1f" stroke-width="3"/>
 <path d="M686 109 l-8 -4.5 v9 z" fill="#c98a1f"/>
-<text x="694" y="113" font-size="11.5" fill="#2b2f3a">mixed (≥ 35)</text>
+<text x="694" y="113" font-size="11.5" fill="#2b2f3a">mixed (≥ 40)</text>
 <line x1="826" y1="109" x2="848" y2="109" stroke="#b84141" stroke-width="3"/>
 <path d="M856 109 l-8 -4.5 v9 z" fill="#b84141"/>
-<text x="864" y="113" font-size="11.5" fill="#2b2f3a">poor (&lt; 35)</text>
+<text x="864" y="113" font-size="11.5" fill="#2b2f3a">poor (&lt; 40)</text>
 <text x="1000" y="113" font-size="11.5" fill="#6b7280">corner badges = earlier care grades</text>
 <rect x="48" y="136" width="436" height="1232" rx="18" fill="#fbf8ee" stroke="#ddd5c0" stroke-width="2"/>
 <circle cx="72" cy="157" r="7" fill="#ffd34d" stroke="#2b2f3a" stroke-width="2"/>
@@ -491,7 +491,7 @@
 <text x="224.0" y="1560" text-anchor="middle" font-size="11" fill="#6b7280">angel · game over</text>
 <text x="404" y="1432" font-size="11.2" fill="#4b5563">1 · Egg → baby is fixed: Dawn → Ember · Moss → Sprout · Star → Twinkle. One egg grows into 3 children, 9 teens and 27 adults.</text>
 <text x="404" y="1453" font-size="11.2" fill="#4b5563">2 · Each baby, child and teen has 3 next forms. Branch colour = care grade for the stage just finished: green = good (avg ≥ 65),</text>
-<text x="404" y="1474" font-size="11.2" fill="#4b5563">     amber = mixed (≥ 35), red = poor (under 35).</text>
+<text x="404" y="1474" font-size="11.2" fill="#4b5563">     amber = mixed (≥ 40), red = poor (under 40).</text>
 <text x="404" y="1495" font-size="11.2" fill="#4b5563">3 · Child forms follow baby care. Each child has 3 teens (child care). Each teen has 3 adults (teen care).</text>
 <text x="404" y="1516" font-size="11.2" fill="#4b5563">4 · Corner badges mark the road taken: left = baby care grade, right = child care grade. Body shape = newest grade.</text>
 <text x="404" y="1537" font-size="11.2" fill="#4b5563">5 · Perfect care (all three grades good) → Monarch replaces the all-good adult. Care 0 → sick; 8 s at 0 → angel.</text>

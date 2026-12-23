@@ -141,7 +141,7 @@ def main():
             check(rule["scope"] == "play", f"{rule['id']}: mess, call, stomach and sleep rules are Play only")
     for rid in rule_ids:
         check(rid in rules_md, f"RULES.md rule map is missing {rid}")
-    for done in ("Mess", "Attention call", "Full stomach", "Sleep", "Shorter Play timers"):
+    for done in ("Mess", "Attention call", "Full stomach", "Sleep", "Shorter Play timers", "Mixed grade threshold 40"):
         check(done in backlog, f"BACKLOG.md must record the done task: {done}")
     check(len(re.findall(r"- \[ \] (.+)", backlog)) >= 5,
           "BACKLOG.md must keep the remaining follow-up ideas as open checkboxes")
@@ -234,8 +234,8 @@ def main():
     check(set(mins) == set(grades["scale"]), "grade thresholds must match the grade scale")
     check(mins["good"] > mins["mixed"] > mins["poor"] >= 0, "grade thresholds must descend")
     check(mins["poor"] == 0, "poor threshold must be 0 so every average has a grade")
-    check(mins["good"] == 65 and mins["mixed"] == 35,
-          "grade thresholds must be good 65, mixed 35, poor 0")
+    check(mins["good"] == 65 and mins["mixed"] == 40,
+          "grade thresholds must be good 65, mixed 40, poor 0")
 
     # ---- 4. lineages, sprites and traits ----------------------------------
     check(len(lineages) == 3, "expected 3 lineages")
@@ -516,6 +516,10 @@ def main():
     check("### Tuned in this pass (shorter Play timers)" in rules_md,
           "RULES.md must record the shorter Play timers pass")
     check("190 seconds" in rules_md, "RULES.md must state the 190-second full Play run")
+    check("### Tuned in this pass (mixed grade threshold)" in rules_md,
+          "RULES.md must record the mixed grade threshold pass")
+    check("raised from 35 to 40" in rules_md,
+          "RULES.md must state that the mixed grade line was raised from 35 to 40")
 
     return report()
 
