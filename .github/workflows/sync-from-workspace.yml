@@ -1,0 +1,55 @@
+name: Sync from workspace
+
+on: workflow_dispatch
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Fetch changed files from the published site
+        run: |
+          curl -fsSL "https://tamagotchi-lcd-demo-ajmr75.freebuff.site/_sync/offline-sync-a1.tar.gz?cb=1" -o /tmp/files.tar.gz
+          tar -xzf /tmp/files.tar.gz -C .
+
+      - name: Rebuild generated files, sync the published copy and audit
+        run: |
+          python3 files/tamaphony/build_sprites.py
+          python3 files/tamaphony/audit_rules.py
+          cp files/tamaphony/lcd-demo.html site/public/index.html
+          cp files/tamaphony/lcd-demo.html site/public/lcd-demo.html
+          cp files/tamaphony/rules.js files/tamaphony/rules.json files/tamaphony/sfx.js \
+             files/tamaphony/sw.js files/tamaphony/manifest.json files/tamaphony/manifest.webmanifest \
+             files/tamaphony/evolution-chart.svg files/tamaphony/preview.png site/public/
+
+      - name: Commit and push
+        run: |
+          set +e
+          {
+            git rm .github/workflows/sync-from-workspace.yml
+            echo "RM_EXIT=$?"
+            git add -A
+            echo "ADD_EXIT=$?"
+            git reset -q .github/workflows/pages.yml 2>/dev/null
+            rm -f .github/workflows/pages.yml
+            git status --short
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Add offline progress, sync generated files and published copy"
+            echo "COMMIT_EXIT=$?"
+            git log --oneline -3
+            git push origin HEAD:main
+            echo "PUSH_EXIT=$?"
+          } > /tmp/step.log 2>&1
+          cat /tmp/step.log
+          if grep -Eq "(RM|ADD|COMMIT|PUSH)_EXIT=[1-9]" /tmp/step.log; then
+            echo "::error title=Sync step failed::$(tail -c 500 /tmp/step.log | tr '\n' '|')"
+            exit 1
+          fi
