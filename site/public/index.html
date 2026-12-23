@@ -23,12 +23,21 @@
     --pet-size: 96px;    /* sprite size        */
     --dur: 1s;           /* animation length   */
     --flip: 1;           /* 1 = normal, -1 = mirrored */
+    --topbar-h: 64px;    /* app header height  */
   }
   * { box-sizing: border-box; }
   body {
-    margin: 0; min-height: 100vh;
+    margin: 0; min-height: 100vh; min-height: 100dvh;
     background: var(--paper); color: var(--ink);
     font: 14px/1.45 ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  }
+  body.playing {
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 12% 6%, #ffe6b8 0, rgba(255, 230, 184, 0) 36%),
+      radial-gradient(circle at 90% 12%, #d9e6ff 0, rgba(217, 230, 255, 0) 34%),
+      radial-gradient(circle at 50% 104%, #ffd6df 0, rgba(255, 214, 223, 0) 48%),
+      var(--paper);
   }
   .wrap {
     display: flex; flex-wrap: wrap; gap: 32px;
@@ -178,14 +187,34 @@
 
   /* ---------- site shell: two modes ---------- */
   .topbar {
-    width: 100%; max-width: 1120px; margin: 0 auto;
-    padding: 16px 20px 10px;
-    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    width: 100%; max-width: 1120px; height: var(--topbar-h); margin: 0 auto;
+    padding: 0 20px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  body.playing .topbar {
+    max-width: none; padding: 0 24px;
+    background: rgba(255, 251, 241, .68);
+    border-bottom: 1px solid rgba(43, 47, 58, .08);
+    backdrop-filter: blur(16px);
+    position: relative; z-index: 10;
   }
   .brand { display: flex; align-items: center; gap: 10px; }
   .brand img { width: 34px; height: 34px; image-rendering: pixelated; display: block; }
   .brand b { display: block; font-size: 15px; letter-spacing: 1.5px; }
   .brand small { display: block; color: #6b7280; font-size: 10.5px; }
+  .topbar-tools { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .full-btn {
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+    padding: 8px 12px; font: inherit; font-size: 12.5px; font-weight: 700; color: var(--ink);
+    background: rgba(255, 252, 244, .8); border: 2px solid var(--line); border-radius: 999px;
+  }
+  .full-btn:hover { background: #fff; }
+  .full-btn:focus-visible { outline: 2px solid #8466d6; outline-offset: 2px; }
+  .full-btn svg { width: 16px; height: 16px; display: block; }
+  .full-btn .icon-exit, .full-btn.is-on .icon-enter { display: none; }
+  .full-btn.is-on .icon-exit { display: block; }
+  .full-btn[hidden] { display: none !important; }
+  body:not(.playing) .full-btn { display: none; }
   .switch {
     display: inline-flex; gap: 4px; padding: 4px;
     background: #e9e2d0; border: 2px solid var(--line); border-radius: 999px;
@@ -198,18 +227,71 @@
   .switch-btn.active { background: var(--ink); color: #fff8ec; }
   .switch-btn:focus-visible { outline: 2px solid #8466d6; outline-offset: 2px; }
   .view[hidden] { display: none !important; }
-  #demoView .wrap { min-height: calc(100vh - 72px); }
+  #demoView .wrap { min-height: calc(100vh - var(--topbar-h)); min-height: calc(100dvh - var(--topbar-h)); }
 
-  /* ---------- play mode ---------- */
-  .play-layout {
-    display: flex; flex-wrap: wrap; gap: 40px; align-items: center; justify-content: center;
-    width: 100%; min-height: calc(100vh - 72px); padding: 20px 16px 44px;
+  /* ---------- play mode: full screen app ---------- */
+  #playView {
+    width: 100%;
+    height: calc(100dvh - var(--topbar-h));
+    overflow: hidden;
   }
-  .game-device { width: 320px; }
-  .game-lcd { aspect-ratio: 1.1; padding: 18px 12px 42px; }
-  .game-pet { mix-blend-mode: multiply; }
+  .play-layout {
+    width: 100%; max-width: 1360px; height: 100%;
+    margin: 0 auto; padding: 16px 24px 22px;
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(336px, 384px);
+    gap: 20px; align-items: stretch;
+  }
+  .stage {
+    min-width: 0; min-height: 0;
+    display: flex; flex-direction: column; gap: 12px;
+    padding: 8px 6px 2px;
+  }
+  .stage-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 0 8px; }
+  .game-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 1.6px; color: #7f765f; }
+  .stage-head h1 { margin: 4px 0 0; font-size: clamp(30px, 3.2vw, 44px); line-height: 1; letter-spacing: -.5px; font-weight: 800; }
+  .game-live {
+    flex: none; margin-top: 4px; padding: 6px 12px; border-radius: 999px;
+    background: #eef3e6; color: #365636; font-size: 11px; font-weight: 800; letter-spacing: .5px;
+    border: 1px solid rgba(54, 86, 54, .12);
+  }
+  .game-live.warn { background: #fff5dd; color: #8a5a12; border-color: rgba(138, 90, 18, .14); }
+  .game-live.sick { background: #fde8e8; color: #a52a2a; border-color: rgba(165, 42, 42, .14); }
+  .game-live.adult { background: #f3ead2; color: #7c5a16; border-color: rgba(124, 90, 22, .14); }
+  .stage-body {
+    position: relative; flex: 1 1 auto; min-height: 0;
+    display: grid; place-items: center; padding: 4px 0;
+  }
+  .stage-body::before {
+    content: ""; position: absolute; width: 78%; aspect-ratio: 1; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 255, 255, .94) 0, rgba(255, 255, 255, .42) 42%, rgba(255, 255, 255, 0) 72%);
+    pointer-events: none;
+  }
+  .stage-body::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(circle, rgba(255, 255, 255, .95) 0 2px, transparent 2.5px) 12% 24%/ 100% 100% no-repeat,
+      radial-gradient(circle, rgba(255, 255, 255, .85) 0 2px, transparent 2.5px) 86% 18%/ 100% 100% no-repeat,
+      radial-gradient(circle, rgba(255, 255, 255, .78) 0 3px, transparent 3.5px) 82% 72%/ 100% 100% no-repeat,
+      radial-gradient(circle, rgba(255, 255, 255, .72) 0 2px, transparent 2.5px) 18% 78%/ 100% 100% no-repeat,
+      radial-gradient(circle, rgba(43, 47, 58, .10) 0 1px, transparent 1.5px) 35% 12%/ 100% 100% no-repeat,
+      radial-gradient(circle, rgba(43, 47, 58, .08) 0 1px, transparent 1.5px) 72% 86%/ 100% 100% no-repeat;
+  }
+  .game-device {
+    position: relative; z-index: 1;
+    width: clamp(250px, min(36vw, 47vh), 420px);
+    padding: clamp(24px, 3vw, 38px) clamp(20px, 2.5vw, 32px) clamp(18px, 2.2vw, 26px);
+    gap: clamp(14px, 1.8vw, 20px);
+    border-width: 5px;
+    box-shadow: 0 16px 0 #d79aa6, 0 34px 46px rgba(43, 47, 58, .2);
+  }
+  .game-lcd {
+    aspect-ratio: 1.08;
+    padding: clamp(14px, 2vw, 22px) clamp(12px, 1.6vw, 18px) clamp(36px, 4vw, 50px);
+    border-width: 4px; border-radius: 16px;
+  }
+  .game-pet { width: 60%; display: grid; place-items: center; mix-blend-mode: multiply; }
   .game-pet img {
-    display: block; width: 112px; height: 112px; image-rendering: pixelated;
+    display: block; width: 100%; height: auto; aspect-ratio: 1; image-rendering: pixelated;
     transform-origin: 50% 100%;
     animation: g-bob 2.4s ease-in-out infinite;
   }
@@ -222,8 +304,8 @@
     100% { transform: translateY(0) scale(1, 1); }
   }
   .gmsg {
-    position: absolute; top: 14px; left: 0; right: 0; z-index: 3;
-    text-align: center; font-size: 15px; font-weight: 700; color: var(--ink);
+    position: absolute; top: clamp(10px, 1.5vw, 16px); left: 0; right: 0; z-index: 3;
+    text-align: center; font-size: clamp(13px, 1.8vw, 18px); font-weight: 700; color: var(--ink);
     opacity: 0; pointer-events: none;
   }
   .gmsg.show { animation: g-msg .95s ease; }
@@ -233,38 +315,26 @@
     100% { opacity: 0; transform: translateY(-7px); }
   }
   .g-meter {
-    position: absolute; left: 16px; right: 16px; bottom: 14px; height: 11px;
+    position: absolute; left: 14px; right: 14px; bottom: 12px; height: 10px;
     border: 2px solid var(--ink); border-radius: 7px;
     background: rgba(255, 248, 236, .55); overflow: hidden; z-index: 2;
   }
   .g-meter span { display: block; height: 100%; width: 78%; background: #4fa35c; transition: background .15s; }
-
-  .game-card {
-    width: 390px; max-width: 100%; min-width: 0; padding: 22px 24px;
-    display: grid; gap: 14px;
-    background: var(--card); border: 2px solid var(--line); border-radius: 18px;
-    box-shadow: 0 12px 28px rgba(43, 47, 58, .09);
-  }
-  .game-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-  .game-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 1.4px; color: #8a8168; }
-  .game-head h1 { margin: 2px 0 0; font-size: 24px; line-height: 1.1; }
-  .game-live {
-    flex: none; margin-top: 3px; padding: 4px 9px; border-radius: 999px;
-    background: #eef3e6; color: #365636; font-size: 11px; font-weight: 700;
-  }
-  .game-live.warn { background: #fff5dd; color: #8a5a12; }
-  .game-live.sick { background: #fde8e8; color: #a52a2a; }
-  .game-live.adult { background: #f3ead2; color: #7c5a16; }
+  .game-device .keys { gap: clamp(22px, 3vw, 34px); }
+  .game-device .keys i { width: clamp(22px, 2.6vw, 30px); height: clamp(22px, 2.6vw, 30px); }
+  .stage-foot { width: 100%; max-width: 540px; margin: 0 auto; display: grid; gap: 8px; }
   .game-status {
-    margin: 0; padding: 9px 11px; border-radius: 10px; background: #fff;
-    border: 2px solid var(--line); color: #365636; font-size: 12.5px;
+    margin: 0; padding: 10px 14px; border-radius: 14px; text-align: center;
+    background: rgba(255, 255, 255, .82); border: 2px solid rgba(43, 47, 58, .08);
+    color: #365636; font-size: 13px; backdrop-filter: blur(8px);
   }
   .game-status.warn { background: #fff5dd; color: #8a5a12; border-color: #ead7a3; }
   .game-status.bad { background: #fde8e8; color: #a52a2a; border-color: #efc4c4; font-weight: 700; }
   .game-status.good { background: #f3ead2; color: #7c5a16; border-color: #e5d5a8; font-weight: 700; }
   .lesson {
-    display: grid; gap: 2px; padding: 9px 12px; border-radius: 12px;
-    border: 2px solid var(--line); border-left-width: 6px; background: #fff;
+    display: grid; gap: 2px; padding: 8px 12px; border-radius: 14px;
+    border: 2px solid var(--line); border-left-width: 6px; background: rgba(255, 255, 255, .88);
+    backdrop-filter: blur(8px);
   }
   .lesson[hidden] { display: none !important; }
   .lesson.good { border-color: #9fc8a6; border-left-color: #3f8f4f; background: #f1f8ee; }
@@ -280,125 +350,215 @@
   .lesson.mixed .lesson-kicker { color: #8a5a12; }
   .lesson.poor .lesson-kicker { color: #9b2f2f; }
   .lesson b { font-size: 15px; color: var(--ink); }
-  .lesson p { margin: 0; font-size: 11.5px; color: #4b5563; }
-  .game-progress { display: grid; gap: 6px; }
-  .gp-head { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: #6b7280; }
-  .gp-head b { color: var(--ink); }
-  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .stat {
-    padding: 10px 11px; background: #fff; border: 2px solid var(--line); border-radius: 12px;
-    display: grid; gap: 5px;
+  .lesson p { margin: 0; font-size: 11.5px; color: #55606f; }
+
+  .game-card {
+    width: auto; max-width: none; min-width: 0; min-height: 0;
+    padding: 18px 18px 16px;
+    display: flex; flex-direction: column; gap: 12px;
+    background: rgba(255, 252, 244, .84);
+    border: 2px solid rgba(43, 47, 58, .1);
+    border-radius: 26px;
+    box-shadow: 0 18px 40px rgba(43, 47, 58, .12);
+    backdrop-filter: blur(14px);
+    overflow-y: auto; scrollbar-width: thin;
   }
-  .stat-top { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 12px; color: #4b5563; }
-  .stat-top b { font-size: 15px; color: var(--ink); }
-  .stat-bar { height: 8px; border: 2px solid var(--ink); border-radius: 6px; background: #f4f0e4; overflow: hidden; }
-  .stat-bar span { display: block; height: 100%; width: 70%; background: #4fa35c; transition: width .15s, background .15s; }
-  .stat.joy .stat-bar span { background: #8466d6; }
-  .stat small { color: #8a8168; font-size: 10px; }
+  .game-card::-webkit-scrollbar { width: 6px; }
+  .game-card::-webkit-scrollbar-thumb { background: rgba(43, 47, 58, .16); border-radius: 99px; }
   .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .action {
-    display: flex; align-items: center; gap: 10px; padding: 11px 13px; cursor: pointer;
+    display: flex; align-items: center; gap: 10px; min-height: 68px; padding: 10px 12px; cursor: pointer;
     font: inherit; text-align: left; color: var(--ink);
-    border: 2px solid var(--line); border-radius: 14px; background: #fff;
+    border: 2px solid var(--line); border-radius: 18px; background: #fff;
     box-shadow: 0 4px 0 var(--line);
+    transition: transform .08s ease, box-shadow .08s ease, filter .15s ease;
   }
-  .action:hover { filter: brightness(.985); }
+  .action:hover { filter: brightness(.985); transform: translateY(-1px); }
   .action:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--line); }
   .action:focus-visible { outline: 2px solid #8466d6; outline-offset: 2px; }
-  .action.feed { background: #ffe9a8; border-color: #e0c46a; box-shadow: 0 4px 0 #e0c46a; }
-  .action.play { background: #e7ddfb; border-color: #b9a6ee; box-shadow: 0 4px 0 #b9a6ee; }
-  .action:disabled { opacity: .48; cursor: not-allowed; transform: none; box-shadow: 0 2px 0 var(--line); }
-  .action svg { flex: none; width: 26px; height: 26px; display: block; }
-  .action b { display: block; font-size: 14px; line-height: 1.1; }
-  .action small { display: block; margin-top: 2px; font-size: 10.5px; color: #5b5140; }
-  .traits { display: grid; gap: 7px; }
-  .traits-head { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: #4b5563; }
-  .traits-head span:last-child { color: #8a8168; }
-  .trait-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chip {
-    padding: 4px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
-    border: 2px dashed var(--line); color: #9a917b; background: transparent;
+  .action.feed { background: linear-gradient(180deg, #fff1bf, #ffe9a8); border-color: #e0c46a; box-shadow: 0 4px 0 #e0c46a; }
+  .action.play { background: linear-gradient(180deg, #f1eaff, #e7ddfb); border-color: #b9a6ee; box-shadow: 0 4px 0 #b9a6ee; }
+  .action:disabled { opacity: .48; cursor: not-allowed; transform: none; box-shadow: 0 2px 0 var(--line); filter: none; }
+  .action svg { flex: none; width: 32px; height: 32px; padding: 4px; display: block; background: rgba(255, 255, 255, .55); border-radius: 11px; }
+  .action b { display: block; font-size: 15px; line-height: 1.1; }
+  .action small { display: block; margin-top: 3px; font-size: 10px; line-height: 1.3; color: #5b5140; }
+  .game-progress {
+    display: grid; gap: 7px; padding: 10px 12px;
+    background: rgba(255, 255, 255, .72); border: 2px solid rgba(43, 47, 58, .07); border-radius: 16px;
   }
+  .gp-head { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: #6b7280; }
+  .gp-head b { color: var(--ink); font-size: 13px; }
+  .jbar { height: 10px; background: #f1ecdd; }
+  .jbar span { background: linear-gradient(90deg, #8466d6, #b79cf7); border-radius: 99px; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat {
+    display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+    background: rgba(255, 255, 255, .78); border: 2px solid rgba(43, 47, 58, .07); border-radius: 18px;
+  }
+  .stat-gauge {
+    --value: 70; --gauge-color: #4fa35c;
+    position: relative; flex: none; width: 58px; height: 58px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: conic-gradient(var(--gauge-color) calc(var(--value) * 1%), #eee6d5 0);
+  }
+  .stat-gauge::before {
+    content: ""; position: absolute; inset: 7px; border-radius: 50%;
+    background: #fffdf8; box-shadow: inset 0 0 0 2px rgba(43, 47, 58, .06);
+  }
+  .stat-gauge span { position: relative; font-size: 18px; font-weight: 800; letter-spacing: -.5px; color: var(--ink); }
+  .stat-meta { min-width: 0; display: grid; gap: 2px; }
+  .stat-meta span { font-size: 12px; font-weight: 700; color: #4b5563; }
+  .stat-meta small { color: #8a8168; font-size: 10px; line-height: 1.35; }
+  .traits { display: grid; gap: 7px; }
+  .traits-head { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 700; color: #4b5563; }
+  .traits-head span:last-child { color: #8a8168; font-weight: 400; }
+  .trait-chips { display: grid; gap: 6px; }
+  .chip {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 10px; border-radius: 12px; font-size: 11.5px; font-weight: 700;
+    border: 2px dashed var(--line); color: #9a917b; background: rgba(255, 255, 255, .35);
+  }
+  .chip::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .55; }
   .chip.good { border: 2px solid #9fc8a6; background: #e9f4e6; color: #2f6a3c; }
   .chip.mixed { border: 2px solid #e5c98e; background: #fff3d9; color: #8a5a12; }
   .chip.poor { border: 2px solid #e8b0b0; background: #fbe7e7; color: #9b2f2f; }
   .newpet { display: grid; gap: 7px; }
-  .newpet-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12px; color: #4b5563; }
-  .newpet-head small { color: #8a8168; font-size: 10px; }
+  .newpet-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12px; font-weight: 700; color: #4b5563; }
+  .newpet-head small { color: #8a8168; font-size: 10px; font-weight: 400; }
   .game-eggs { display: flex; gap: 7px; }
   .game-egg {
-    flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 4px;
-    padding: 6px 4px; font-size: 12px; box-shadow: 0 3px 0 var(--line);
+    flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 5px;
+    padding: 7px 4px; font-size: 12px; box-shadow: 0 3px 0 var(--line); border-radius: 12px;
   }
   .game-egg img { width: 18px; height: 18px; image-rendering: pixelated; display: block; }
   .game-egg.active { background: #ffe9a8; border-color: #e0c46a; box-shadow: 0 3px 0 #e0c46a; }
-  .game-tip { margin: 0; color: #8a8168; font-size: 10.5px; line-height: 1.5; }
-  .fresh-row { display: flex; align-items: center; gap: 10px; margin-top: 2px; }
+  .game-tip { margin: auto 0 0; color: #8a8168; font-size: 10.5px; line-height: 1.5; }
+  .fresh-row { display: flex; align-items: center; gap: 10px; margin-top: 1px; }
   .fresh-row small { color: #8a8168; font-size: 10.5px; line-height: 1.4; }
-  .btn.fresh { flex: none; padding: 7px 12px; font-size: 12px; background: #fff; }
+  .btn.fresh { flex: none; padding: 7px 12px; font-size: 12px; background: #fff; border-radius: 12px; }
   .btn.fresh:hover { background: #f4f0e4; }
-  @media (max-width: 440px) {
-    .topbar { padding: 14px 16px 8px; }
+
+  @media (max-width: 899px) {
+    :root { --topbar-h: 56px; }
+    .topbar { padding: 0 12px; gap: 8px; }
+    body.playing .topbar { padding: 0 12px; }
+    .brand { gap: 8px; }
+    .brand img { width: 28px; height: 28px; }
+    .brand b { font-size: 13px; letter-spacing: 1px; }
     .brand small { display: none; }
-    .play-layout { gap: 26px; padding-top: 12px; }
-    .game-card { padding: 18px 16px; }
-    .game-device { width: 300px; }
+    .topbar-tools { gap: 6px; }
+    .full-btn { padding: 7px; }
+    .full-btn span { display: none; }
+    .switch { padding: 3px; gap: 2px; }
+    .switch-btn { padding: 6px 10px; font-size: 12px; }
+    #playView { height: calc(100dvh - var(--topbar-h)); }
+    .play-layout {
+      max-width: 620px; height: 100%; padding: 6px 12px 12px;
+      display: flex; flex-direction: column; gap: 10px; overflow: hidden;
+    }
+    .stage { flex: 0 0 auto; gap: 6px; padding: 4px 2px 0; }
+    .stage-head { padding: 0 4px; }
+    .stage-head h1 { font-size: 28px; }
+    .game-eyebrow { font-size: 10px; letter-spacing: 1.3px; }
+    .game-live { padding: 5px 10px; font-size: 10px; margin-top: 2px; }
+    .stage-body { flex: 0 0 auto; padding: 2px 0; }
+    .stage-body::before { width: 68%; }
+    .game-device {
+      width: clamp(184px, min(60vw, 29vh), 264px);
+      padding: 20px 20px 14px; gap: 12px; border-width: 4px;
+      box-shadow: 0 10px 0 #d79aa6, 0 20px 28px rgba(43, 47, 58, .18);
+    }
+    .game-lcd { padding: 14px 12px 34px; border-width: 4px; border-radius: 14px; }
+    .game-device .keys { gap: 22px; }
+    .game-device .keys i { width: 22px; height: 22px; border-width: 3px; }
+    .g-meter { left: 12px; right: 12px; bottom: 11px; height: 8px; }
+    .gmsg { font-size: 14px; top: 10px; }
+    .stage-foot { gap: 6px; }
+    .game-status { padding: 7px 10px; font-size: 11px; line-height: 1.4; border-radius: 12px; }
+    .lesson { padding: 6px 10px; border-radius: 12px; }
+    .lesson-kicker { font-size: 9px; }
+    .lesson b { font-size: 13px; }
+    .lesson p { font-size: 10.5px; }
+    .game-card {
+      flex: 1 1 auto; width: 100%; min-height: 0;
+      padding: 12px 14px 14px; gap: 10px; border-radius: 24px;
+      scrollbar-width: none;
+    }
+    .game-card::-webkit-scrollbar { display: none; }
+    .actions { gap: 8px; }
+    .action { min-height: 60px; padding: 9px 10px; gap: 8px; border-radius: 16px; }
+    .action svg { width: 28px; height: 28px; }
+    .action b { font-size: 14px; }
+    .action small { font-size: 9.5px; }
+    .game-progress { padding: 9px 10px; border-radius: 14px; }
+    .stats { gap: 8px; }
+    .stat { padding: 8px 10px; gap: 8px; border-radius: 16px; }
+    .stat-gauge { width: 52px; height: 52px; }
+    .stat-gauge::before { inset: 6px; }
+    .stat-gauge span { font-size: 16px; }
+    .stat-meta span { font-size: 11.5px; }
+    .stat-meta small { font-size: 9.5px; }
+    .chip { padding: 6px 9px; font-size: 11px; }
+    .fresh-row small { font-size: 10px; }
+  }
+  @media (max-height: 640px) and (max-width: 899px) {
+    body.playing { overflow-y: auto; }
+    #playView { height: auto; min-height: calc(100dvh - var(--topbar-h)); overflow: visible; }
+    .play-layout { height: auto; overflow: visible; }
+    .game-card { overflow: visible; }
   }
 </style>
 </head>
-<body>
+<body class="playing">
 <header class="topbar">
   <div class="brand">
     <img src="sprites/egg-dawn.svg" alt="">
     <div><b>TAMAPHONY</b><small>Raise a pet. Watch it grow.</small></div>
   </div>
-  <div class="switch" role="tablist" aria-label="Site mode">
-    <button type="button" class="switch-btn active" id="tabPlay" role="tab" aria-selected="true" aria-controls="playView" data-view="play">Play</button>
-    <button type="button" class="switch-btn" id="tabDemo" role="tab" aria-selected="false" aria-controls="demoView" data-view="demo" tabindex="-1">Sprite demo</button>
+  <div class="topbar-tools">
+    <button type="button" class="full-btn" id="tabFull" aria-label="Enter full screen" title="Enter full screen">
+      <svg class="icon-enter" viewBox="0 0 16 16" aria-hidden="true"><path d="M9 1h6v6M15 1 9 7M7 15H1V9m0 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <svg class="icon-exit" viewBox="0 0 16 16" aria-hidden="true"><path d="M15 9h-6v6M9 9l6 6M1 7h6V1M7 7 1 1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Full screen</span>
+    </button>
+    <div class="switch" role="tablist" aria-label="Site mode">
+      <button type="button" class="switch-btn active" id="tabPlay" role="tab" aria-selected="true" aria-controls="playView" data-view="play">Play</button>
+      <button type="button" class="switch-btn" id="tabDemo" role="tab" aria-selected="false" aria-controls="demoView" data-view="demo" tabindex="-1">Sprite demo</button>
+    </div>
   </div>
 </header>
 <main>
 <section id="playView" class="view" role="tabpanel" aria-labelledby="tabPlay">
   <div class="play-layout">
-    <div class="device game-device">
-      <div class="lcd game-lcd" id="gameLcd">
-        <div class="game-pet" id="gamePetWrap"><img id="gamePet" src="sprites/baby-ember.svg" alt="Ember" width="16" height="16"></div>
-        <div class="gmsg" id="gameMsg" aria-hidden="true"></div>
-        <div class="g-meter" aria-hidden="true"><span id="gameCareFill"></span></div>
-      </div>
-      <div class="keys" aria-hidden="true"><i></i><i></i><i></i></div>
-    </div>
-
-    <div class="game-card">
-      <div class="game-head">
+    <section class="stage" aria-label="Pet stage">
+      <div class="stage-head">
         <div>
           <div class="game-eyebrow" id="gameStageLabel">BABY · DAWN LINE</div>
           <h1 id="gamePetName">Ember</h1>
         </div>
         <span class="game-live" id="gameLive">HAPPY</span>
       </div>
-      <p class="game-status" id="gameStatus" role="status">Ember feels good. Care decides what it learns next.</p>
-      <div class="lesson" id="gameLesson" hidden>
-        <span class="lesson-kicker" id="gameLessonKicker">Trait learned</span>
-        <b id="gameLessonName">Sunny Start</b>
-        <p id="gameLessonText">Learned to trust and try new things.</p>
-      </div>
-      <div class="game-progress">
-        <div class="gp-head"><span id="gameNextLabel">Next form in</span><b id="gameNextTime">10.0 s</b></div>
-        <div class="jbar" aria-hidden="true"><span id="gameStageBar"></span></div>
-      </div>
-      <div class="stats">
-        <div class="stat">
-          <div class="stat-top"><span>Care</span><b id="gameCareOut">78</b></div>
-          <div class="stat-bar" aria-hidden="true"><span id="gameCareBar"></span></div>
-          <small>Shapes growth</small>
-        </div>
-        <div class="stat joy">
-          <div class="stat-top"><span>Joy</span><b id="gameJoyOut">70</b></div>
-          <div class="stat-bar" aria-hidden="true"><span id="gameJoyBar"></span></div>
-          <small>Play keeps it high</small>
+      <div class="stage-body">
+        <div class="device game-device">
+          <div class="lcd game-lcd" id="gameLcd">
+            <div class="game-pet" id="gamePetWrap"><img id="gamePet" src="sprites/baby-ember.svg" alt="Ember" width="16" height="16"></div>
+            <div class="gmsg" id="gameMsg" aria-hidden="true"></div>
+            <div class="g-meter" aria-hidden="true"><span id="gameCareFill"></span></div>
+          </div>
+          <div class="keys" aria-hidden="true"><i></i><i></i><i></i></div>
         </div>
       </div>
+      <div class="stage-foot">
+        <p class="game-status" id="gameStatus" role="status">Ember feels good. Care decides what it learns next.</p>
+        <div class="lesson" id="gameLesson" hidden>
+          <span class="lesson-kicker" id="gameLessonKicker">Trait learned</span>
+          <b id="gameLessonName">Sunny Start</b>
+          <p id="gameLessonText">Learned to trust and try new things.</p>
+        </div>
+      </div>
+    </section>
+
+    <aside class="game-card" aria-label="Pet controls">
       <div class="actions">
         <button type="button" class="action feed" id="gameFeed">
           <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="6" y="1" width="4" height="2" fill="#3f8f4f"/><rect x="4" y="3" width="8" height="2" fill="#2b2f3a"/><rect x="2" y="5" width="2" height="6" fill="#2b2f3a"/><rect x="12" y="5" width="2" height="6" fill="#2b2f3a"/><rect x="4" y="5" width="8" height="8" fill="#ef6b6b"/><rect x="4" y="13" width="8" height="2" fill="#2b2f3a"/><rect x="6" y="5" width="2" height="2" fill="#ffc2c8"/></svg>
@@ -408,6 +568,20 @@
           <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="2" width="8" height="2" fill="#2b2f3a"/><rect x="2" y="4" width="2" height="8" fill="#2b2f3a"/><rect x="12" y="4" width="2" height="8" fill="#2b2f3a"/><rect x="4" y="12" width="8" height="2" fill="#2b2f3a"/><rect x="4" y="4" width="8" height="8" fill="#8466d6"/><rect x="5" y="5" width="2" height="2" fill="#b79cf7"/><rect x="8" y="7" width="3" height="3" fill="#fff8ec"/></svg>
           <span><b>Play</b><small>+ joy, costs a little care</small></span>
         </button>
+      </div>
+      <div class="game-progress">
+        <div class="gp-head"><span id="gameNextLabel">Next form in</span><b id="gameNextTime">10.0 s</b></div>
+        <div class="jbar" aria-hidden="true"><span id="gameStageBar"></span></div>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-gauge" id="gameCareGauge" role="img" aria-label="Care 78 out of 100"><span id="gameCareOut" aria-hidden="true">78</span></div>
+          <div class="stat-meta"><span>Care</span><small>Shapes growth</small></div>
+        </div>
+        <div class="stat joy">
+          <div class="stat-gauge" id="gameJoyGauge" role="img" aria-label="Joy 70 out of 100"><span id="gameJoyOut" aria-hidden="true">70</span></div>
+          <div class="stat-meta"><span>Joy</span><small>Play keeps it high</small></div>
+        </div>
       </div>
       <div class="traits">
         <div class="traits-head"><span>Traits learned</span><span id="gamePathCount">0 of 3 traits</span></div>
@@ -430,7 +604,7 @@
         </div>
       </div>
       <p class="game-tip">Each stage teaches 1 named trait from its average care: good ≥ 65, mixed ≥ 30, poor &lt; 30. All three good → secret Monarch.</p>
-    </div>
+    </aside>
   </div>
 </section>
 
@@ -1276,11 +1450,18 @@
     const careShown = Math.ceil(care);
     $("gameCareOut").textContent = careShown;
     $("gameJoyOut").textContent = Math.ceil(joy);
-    $("gameCareBar").style.width = care + "%";
-    $("gameCareBar").style.background = care < 25 ? "#ef6b6b" : care < 55 ? "#e0a92e" : "#4fa35c";
+    const careColor = care < 25 ? "#ef6b6b" : care < 55 ? "#e0a92e" : "#4fa35c";
+    const joyColor = joy < 25 ? "#ef6b6b" : joy < 55 ? "#e0a92e" : "#8466d6";
+    const careGauge = $("gameCareGauge");
+    const joyGauge = $("gameJoyGauge");
+    careGauge.style.setProperty("--value", care.toFixed(1));
+    careGauge.style.setProperty("--gauge-color", careColor);
+    joyGauge.style.setProperty("--value", joy.toFixed(1));
+    joyGauge.style.setProperty("--gauge-color", joyColor);
+    careGauge.setAttribute("aria-label", "Care " + careShown + " out of 100");
+    joyGauge.setAttribute("aria-label", "Joy " + Math.ceil(joy) + " out of 100");
     $("gameCareFill").style.width = care + "%";
-    $("gameCareFill").style.background = care < 25 ? "#ef6b6b" : care < 55 ? "#e0a92e" : "#4fa35c";
-    $("gameJoyBar").style.width = joy + "%";
+    $("gameCareFill").style.background = careColor;
 
     const linText = LIN_LABEL[g.lineage].toUpperCase() + " LINE";
     const name = shortName(g.sprite);
@@ -1409,11 +1590,34 @@
     requestAnimationFrame(gameTick);
   }
 
+  // ---- full screen ----
+  const fullBtn = $("tabFull");
+  function renderFullButton() {
+    const on = !!document.fullscreenElement;
+    fullBtn.classList.toggle("is-on", on);
+    fullBtn.setAttribute("aria-label", on ? "Exit full screen" : "Enter full screen");
+    fullBtn.title = on ? "Exit full screen" : "Enter full screen";
+    fullBtn.querySelector("span").textContent = on ? "Exit" : "Full screen";
+  }
+  if (fullBtn) {
+    if (!document.fullscreenEnabled || !document.documentElement.requestFullscreen) fullBtn.hidden = true;
+    fullBtn.addEventListener("click", () => {
+      const action = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+      if (action && action.catch) action.catch(() => { /* Browser may block full screen. */ });
+    });
+    document.addEventListener("fullscreenchange", renderFullButton);
+  }
+
   // ---- mode switch + controls ----
   const tabs = [...document.querySelectorAll(".switch-btn")];
   const views = { play: $("playView"), demo: $("demoView") };
   function showView(name) {
     if (!views[name]) return;
+    document.body.classList.toggle("playing", name === "play");
+    if (name !== "play" && document.fullscreenElement) {
+      const exit = document.exitFullscreen();
+      if (exit && exit.catch) exit.catch(() => {});
+    }
     Object.keys(views).forEach((key) => { views[key].hidden = key !== name; });
     tabs.forEach((tab) => {
       const on = tab.dataset.view === name;

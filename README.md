@@ -18,7 +18,9 @@ Tamaphony is a virtual pet simulator with a 126-sprite evolution tree. Raise one
 
 ## Install as an app
 
-The live site is an installable web app (PWA). Open it in a browser that offers app install and use the install button in the address bar. After the first load, the page, icons and all sprites are cached, so the game can start and grow offline. The installed app opens in its own window.
+The live site is an installable web app (PWA). Open it in a browser that offers app install and use the install button in the address bar. After the first load, the page, icons and all sprites are cached, so the game can start and grow offline. The installed app opens in full screen.
+
+Play mode fills the screen and has a **Full screen** button in the header. On a phone, the pet stays on stage while the controls scroll in the panel below it.
 
 For offline support on a local server, use `http://localhost:8000/lcd-demo.html`.
 

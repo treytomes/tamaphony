@@ -8,6 +8,7 @@
   "start_url": "./lcd-demo.html",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
   "background_color": "#f4f0e4",
   "theme_color": "#f4f0e4",
   "categories": ["games", "entertainment"],
