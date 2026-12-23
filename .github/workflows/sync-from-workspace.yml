@@ -16,7 +16,7 @@ jobs:
 
       - name: Fetch changed files from the published site
         run: |
-          curl -fsSL "https://tamagotchi-lcd-demo-ajmr75.freebuff.site/_sync/files.tar.gz?cb=4" -o /tmp/files.tar.gz
+          curl -fsSL "https://tamagotchi-lcd-demo-ajmr75.freebuff.site/_sync/files2.tar.gz?cb=5" -o /tmp/files.tar.gz
           tar -xzf /tmp/files.tar.gz -C .
 
       - name: Rebuild generated files, sync the published copy and audit
@@ -37,6 +37,8 @@ jobs:
             echo "RM_EXIT=$?"
             git add -A
             echo "ADD_EXIT=$?"
+            git reset -q .github/workflows/pages.yml 2>/dev/null
+            rm -f .github/workflows/pages.yml
             git status --short
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
