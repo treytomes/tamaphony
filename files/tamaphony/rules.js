@@ -7,7 +7,7 @@ window.TamaphonyRules = {
     "stages": {
       "egg": {
         "label": "Egg",
-        "playSeconds": 20,
+        "playSeconds": 10,
         "demoSeconds": 4,
         "graded": false,
         "teachesTrait": false,
@@ -19,7 +19,7 @@ window.TamaphonyRules = {
       },
       "baby": {
         "label": "Baby",
-        "playSeconds": 60,
+        "playSeconds": 30,
         "demoSeconds": 10,
         "graded": true,
         "teachesTrait": true,
@@ -31,7 +31,7 @@ window.TamaphonyRules = {
       },
       "child": {
         "label": "Child",
-        "playSeconds": 120,
+        "playSeconds": 60,
         "demoSeconds": 12,
         "graded": true,
         "teachesTrait": true,
@@ -43,7 +43,7 @@ window.TamaphonyRules = {
       },
       "teen": {
         "label": "Teen",
-        "playSeconds": 180,
+        "playSeconds": 90,
         "demoSeconds": 14,
         "graded": true,
         "teachesTrait": true,

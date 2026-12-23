@@ -1070,8 +1070,9 @@ def build_demo_options():
     gauges = FACTS["gauges"]
 
     def time_short(sec):
-        if sec >= 60 and sec % 60 == 0:
-            return f"{sec // 60} min"
+        if sec >= 60:
+            m, r = divmod(int(sec), 60)
+            return f"{m} min" + (f" {r} s" if r else "")
         return f"{sec} s"
 
     care_warn = gauges["care"]["warnBelow"]
@@ -1086,6 +1087,9 @@ def build_demo_options():
         " · Baby: " + time_short(stages["baby"]["playSeconds"]) +
         " · Child: " + time_short(stages["child"]["playSeconds"]) +
         " · Teen: " + time_short(stages["teen"]["playSeconds"]) +
+        ". A full egg-to-adult run takes " + time_short(
+            stages["egg"]["playSeconds"] + stages["baby"]["playSeconds"] +
+            stages["child"]["playSeconds"] + stages["teen"]["playSeconds"]) +
         ". Feed fills the stomach; digestion adds Care over time. Feed " +
         str(mess["feedsPerMess"]) + " times → mess; tap the mess to clean it. " +
         call_text +

@@ -678,7 +678,7 @@
           <small>Clears the saved pet. The game saves by itself.</small>
         </div>
       </div>
-      <p class="game-tip" id="gameTip">New pets start as an egg. Egg: 20 s · Baby: 1 min · Child: 2 min · Teen: 3 min. Feed fills the stomach; digestion adds Care over time. Feed 3 times → mess; tap the mess to clean it. Care or Joy under 30 → the pet calls; tap the pet to answer. After 100 s awake, a 20 s nap: Care drains slower, Joy refills; tap to wake. Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ 65, mixed ≥ 35, poor &lt; 35. All three good → secret Monarch. If the page is closed, the pet still ages and loses Care (up to 8 hours); it cannot become an angel while you are away.</p>
+      <p class="game-tip" id="gameTip">New pets start as an egg. Egg: 10 s · Baby: 30 s · Child: 1 min · Teen: 1 min 30 s. A full egg-to-adult run takes 3 min 10 s. Feed fills the stomach; digestion adds Care over time. Feed 3 times → mess; tap the mess to clean it. Care or Joy under 30 → the pet calls; tap the pet to answer. After 100 s awake, a 20 s nap: Care drains slower, Joy refills; tap to wake. Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ 65, mixed ≥ 35, poor &lt; 35. All three good → secret Monarch. If the page is closed, the pet still ages and loses Care (up to 8 hours); it cannot become an angel while you are away.</p>
     </aside>
   </div>
 </section>
@@ -2217,7 +2217,7 @@
   function paintRuleText() {
     const g = F.grades.minimumAverageCare;
     const s = F.stages;
-    const t = (sec) => (sec >= 60 && sec % 60 === 0 ? (sec / 60) + " min" : sec + " s");
+    const t = (sec) => (sec >= 60 ? Math.floor(sec / 60) + " min" + (sec % 60 ? " " + (sec % 60) + " s" : "") : sec + " s");
     const warn = CARE.warnBelow === JOY.warnBelow
       ? "Care or Joy under " + CARE.warnBelow + " → the pet calls; tap the pet to answer."
       : "Care under " + CARE.warnBelow + " or Joy under " + JOY.warnBelow + " → the pet calls; tap the pet to answer.";
@@ -2226,6 +2226,7 @@
       " · Baby: " + t(s.baby.playSeconds) +
       " · Child: " + t(s.child.playSeconds) +
       " · Teen: " + t(s.teen.playSeconds) +
+      ". A full egg-to-adult run takes " + t(s.egg.playSeconds + s.baby.playSeconds + s.child.playSeconds + s.teen.playSeconds) +
       ". Feed fills the stomach; digestion adds Care over time. Feed " + FEEDS_PER_MESS + " times → mess; tap the mess to clean it. " + warn +
       " After " + F.sleep.sleepyAfterAwakeSeconds + " s awake, a " + F.sleep.sleepSeconds + " s nap: Care drains slower, Joy refills; tap to wake." +
       " Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ " +

@@ -28,15 +28,19 @@ def read(path):
 
 
 def time_short(sec):
-    if sec >= 60 and sec % 60 == 0:
-        return f"{sec // 60} min"
+    if sec >= 60:
+        m, r = divmod(int(sec), 60)
+        return f"{m} min" + (f" {r} s" if r else "")
     return f"{sec} s"
 
 
 def time_long(sec):
-    if sec >= 60 and sec % 60 == 0:
-        n = sec // 60
-        return f"{n} minute" if n == 1 else f"{n} minutes"
+    if sec >= 60:
+        m, r = divmod(int(sec), 60)
+        text = f"{m} minute" + ("" if m == 1 else "s")
+        if r:
+            text += f" {r} seconds"
+        return text
     return f"{sec} seconds"
 
 
@@ -137,7 +141,7 @@ def main():
             check(rule["scope"] == "play", f"{rule['id']}: mess, call, stomach and sleep rules are Play only")
     for rid in rule_ids:
         check(rid in rules_md, f"RULES.md rule map is missing {rid}")
-    for done in ("Mess", "Attention call", "Full stomach", "Sleep"):
+    for done in ("Mess", "Attention call", "Full stomach", "Sleep", "Shorter Play timers"):
         check(done in backlog, f"BACKLOG.md must record the done task: {done}")
     check(len(re.findall(r"- \[ \] (.+)", backlog)) >= 5,
           "BACKLOG.md must keep the remaining follow-up ideas as open checkboxes")
@@ -176,6 +180,13 @@ def main():
             check(not any(stage[k] for k in ("careDecays", "canBeSick", "feedAllowed", "playAllowed", "graded", "teachesTrait")),
                   "angel: must freeze care and disable actions")
     check(stages["adult"]["careDecays"] and stages["adult"]["canBeSick"], "adult must still decay and be able to get sick")
+    play_seconds = [stages[k]["playSeconds"] for k in ("egg", "baby", "child", "teen")]
+    check(play_seconds == [10, 30, 60, 90],
+          "Play stage timers must be egg 10, baby 30, child 60, teen 90 (190 s total)")
+    check(sum(play_seconds) == 190, "a full Play egg-to-adult run must take 190 seconds")
+    demo_seconds = [stages[k]["demoSeconds"] for k in ("egg", "baby", "child", "teen")]
+    check(demo_seconds == [4, 10, 12, 14],
+          "Sprite demo timers must stay egg 4, baby 10, child 12, teen 14")
 
     # ---- 3. gauges, rates, timers, grades ---------------------------------
     for key, gauge in gauges.items():
@@ -378,6 +389,9 @@ def main():
         " · Baby: " + time_short(stages["baby"]["playSeconds"]) +
         " · Child: " + time_short(stages["child"]["playSeconds"]) +
         " · Teen: " + time_short(stages["teen"]["playSeconds"]) +
+        ". A full egg-to-adult run takes " + time_short(
+            stages["egg"]["playSeconds"] + stages["baby"]["playSeconds"] +
+            stages["child"]["playSeconds"] + stages["teen"]["playSeconds"]) +
         ". Feed fills the stomach; digestion adds Care over time. Feed " +
         str(mess["feedsPerMess"]) + " times → mess; tap the mess to clean it. " +
         call_text +
@@ -457,6 +471,8 @@ def main():
         " · baby " + time_long(stages["baby"]["playSeconds"]) +
         " · child " + time_long(stages["child"]["playSeconds"]) +
         " · teen " + time_long(stages["teen"]["playSeconds"]) + ".",
+        "A full egg-to-adult Play run takes " + time_long(sum(play_seconds)) +
+        f" ({sum(play_seconds)} seconds).",
         "Sprite demo timers: egg " + time_long(stages["egg"]["demoSeconds"]) +
         " · baby " + time_long(stages["baby"]["demoSeconds"]) +
         " · child " + time_long(stages["child"]["demoSeconds"]) +
@@ -497,6 +513,9 @@ def main():
     ]
     for token in readme_tokens:
         check(token in readme, f"README is missing or contradicts a rule fact: {token!r}")
+    check("### Tuned in this pass (shorter Play timers)" in rules_md,
+          "RULES.md must record the shorter Play timers pass")
+    check("190 seconds" in rules_md, "RULES.md must state the 190-second full Play run")
 
     return report()
 
