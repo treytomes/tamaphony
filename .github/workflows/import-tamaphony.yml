@@ -1,0 +1,28 @@
+name: Import Tamaphony
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download archive
+        run: curl -fsSL "https://tamagotchi-lcd-demo-ajmr75-preview.freebuff.site/import-tamaphony.tar.gz" -o /tmp/import-tamaphony.tar.gz
+      - name: Extract over repo
+        run: tar -xzf /tmp/import-tamaphony.tar.gz -C .
+      - name: Remove this workflow
+        run: rm -f .github/workflows/import-tamaphony.yml
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Update Tamaphony rules, game and docs"
+          git push
