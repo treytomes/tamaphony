@@ -1,0 +1,397 @@
+#!/usr/bin/env python3
+"""Audit Tamaphony's knowledge base: rules.json, generated files, copy and docs.
+
+Run from the repository root:
+  python3 files/tamaphony/audit_rules.py
+"""
+import html as html_lib
+import json
+import os
+import re
+import sys
+from collections import Counter
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+
+ERRORS = []
+
+
+def check(ok, message):
+    if not ok:
+        ERRORS.append(message)
+
+
+def read(path):
+    with open(path, encoding="utf-8") as f:
+        return f.read()
+
+
+def time_short(sec):
+    if sec >= 60 and sec % 60 == 0:
+        return f"{sec // 60} min"
+    return f"{sec} s"
+
+
+def time_long(sec):
+    if sec >= 60 and sec % 60 == 0:
+        n = sec // 60
+        return f"{n} minute" if n == 1 else f"{n} minutes"
+    return f"{sec} seconds"
+
+
+def expected_rules_js(rules):
+    return (
+        "// Generated from rules.json by build_sprites.py. Do not edit by hand.\n"
+        "window.TamaphonyRules = "
+        + json.dumps(rules, indent=2, ensure_ascii=False)
+        + ";\n"
+    )
+
+
+def element_text(html, element_id):
+    pattern = r'<[^>]*\bid="' + re.escape(element_id) + r'"[^>]*>(.*?)</(?:p|div|span|b|small|button)>'
+    match = re.search(pattern, html, re.S)
+    if not match:
+        return None
+    return html_lib.unescape(re.sub(r"<[^>]+>", "", match.group(1))).strip()
+
+
+def input_attrs(html, element_id):
+    match = re.search(r'<input[^>]*\bid="' + re.escape(element_id) + r'"[^>]*>', html)
+    if not match:
+        return {}
+    return dict(re.findall(r'([a-zA-Z-]+)="([^"]*)"', match.group(0)))
+
+
+def main():
+    rules_path = os.path.join(HERE, "rules.json")
+    manifest_path = os.path.join(HERE, "manifest.json")
+    rules_js_path = os.path.join(HERE, "rules.js")
+    html_path = os.path.join(HERE, "lcd-demo.html")
+    chart_path = os.path.join(HERE, "evolution-chart.svg")
+    sw_path = os.path.join(HERE, "sw.js")
+    sfx_path = os.path.join(HERE, "sfx.js")
+    readme_path = os.path.join(ROOT, "README.md")
+
+    for path in (rules_path, manifest_path, rules_js_path, html_path, chart_path, sw_path, sfx_path, readme_path):
+        check(os.path.isfile(path), f"missing file: {os.path.relpath(path, ROOT)}")
+    if ERRORS:
+        return report()
+
+    rules = json.loads(read(rules_path))
+    manifest = json.loads(read(manifest_path))
+    html = read(html_path)
+    chart = read(chart_path)
+    sw = read(sw_path)
+    sfx = read(sfx_path)
+    readme = read(readme_path)
+    rules_js = read(rules_js_path)
+
+    facts = rules["facts"]
+    stages = facts["stages"]
+    progression = facts["progression"]
+    grades = facts["grades"]
+    gauges = facts["gauges"]
+    lineages = facts["lineages"]
+    sprites = manifest["sprites"]
+    sprite_ids = {s["id"]: s for s in sprites}
+    ev = manifest["evolution"]
+
+    # ---- 1. knowledge base shape ------------------------------------------
+    check(rules.get("schema") == "tamaphony-rules/1", "rules.json schema must be tamaphony-rules/1")
+    check(isinstance(rules.get("facts"), dict) and isinstance(rules.get("rules"), list), "rules.json needs facts and rules")
+    rule_ids = []
+    for rule in rules["rules"]:
+        rid = rule.get("id", "?")
+        check(bool(re.match(r"^R\d{2}-[A-Z0-9-]+$", rid)), f"rule id {rid!r} must look like R01-NAME")
+        check(rid not in rule_ids, f"duplicate rule id: {rid}")
+        rule_ids.append(rid)
+        check(rule.get("scope") in ("play", "demo", "both"), f"{rid}: scope must be play, demo or both")
+        for field in ("when", "then"):
+            value = rule.get(field)
+            check(isinstance(value, list) and value and all(isinstance(x, str) and x.strip() for x in value),
+                  f"{rid}: {field} must be a non-empty list of strings")
+        check(isinstance(rule.get("source"), str) and rule["source"].strip(), f"{rid}: missing source")
+    check(rule_ids == sorted(rule_ids), "rules should stay in id order")
+
+    # ---- 2. stage and progression facts -----------------------------------
+    check(list(stages.keys()) == progression["order"] + ["angel"],
+          "stages must be progression.order plus angel")
+    check(progression["tickOrder"] == ["decay", "growth", "sick", "angel"], "tick order must be decay -> growth -> sick -> angel")
+    graded = [k for k, v in stages.items() if v["graded"]]
+    trait_stages = [k for k, v in stages.items() if v["teachesTrait"]]
+    check(graded == progression["gradedStages"], "gradedStages must match stages with graded=true")
+    check(trait_stages == progression["traitStages"], "traitStages must match stages with teachesTrait=true")
+    check(graded == ["baby", "child", "teen"], "only baby, child and teen are graded")
+    check(progression["routeLengthByStage"] == {"egg": 0, "baby": 0, "child": 1, "teen": 2, "adult": 3},
+          "route lengths must be egg 0, baby 0, child 1, teen 2, adult 3")
+    for i, stage_key in enumerate(progression["order"]):
+        stage = stages[stage_key]
+        nxt = progression["order"][i + 1] if i + 1 < len(progression["order"]) else None
+        check(stage["next"] == nxt, f"{stage_key}: next must be {nxt!r}")
+        check(isinstance(stage["label"], str) and stage["label"], f"{stage_key}: missing label")
+        if stage_key == "adult":
+            check(stage["playSeconds"] is None and stage["demoSeconds"] is None, "adult has no stage timer")
+            check(stage.get("final") is True, "adult must be marked final")
+        else:
+            check(isinstance(stage["playSeconds"], (int, float)) and stage["playSeconds"] > 0, f"{stage_key}: bad Play seconds")
+            check(isinstance(stage["demoSeconds"], (int, float)) and stage["demoSeconds"] > 0, f"{stage_key}: bad demo seconds")
+        if stage_key in graded:
+            check(stage["careDecays"] and stage["canBeSick"] and stage["feedAllowed"] and stage["playAllowed"],
+                  f"{stage_key}: growing stage flags must allow care, sickness, feed and play")
+        if stage_key == "egg":
+            check(not stage["careDecays"] and not stage["canBeSick"] and not stage["feedAllowed"] and not stage["playAllowed"],
+                  "egg: must have no decay, sickness, feed or play")
+        if stage_key == "angel":
+            check(stage.get("terminal") is True, "angel must be terminal")
+            check(not any(stage[k] for k in ("careDecays", "canBeSick", "feedAllowed", "playAllowed", "graded", "teachesTrait")),
+                  "angel: must freeze care and disable actions")
+    check(stages["adult"]["careDecays"] and stages["adult"]["canBeSick"], "adult must still decay and be able to get sick")
+
+    # ---- 3. gauges, rates, timers, grades ---------------------------------
+    for key, gauge in gauges.items():
+        check(gauge["min"] < gauge["max"], f"{key}: bad gauge range")
+        check(gauge["min"] <= gauge["colorLowBelow"] <= gauge["colorWarnBelow"] <= gauge["max"], f"{key}: bad color bands")
+        check(gauge["min"] <= gauge["warnBelow"] <= gauge["max"], f"{key}: bad warning threshold")
+        check(gauge["min"] <= gauge["playStart"] <= gauge["max"], f"{key}: bad Play start")
+    check(gauges["care"]["min"] <= gauges["care"]["demoStart"] <= gauges["care"]["max"], "care: bad demo start")
+    play, demo = facts["play"], facts["demo"]
+    check(play["careDecayPerSecond"] > 0 and play["joyDecayPerSecond"] > 0, "Play decay rates must be positive")
+    check(play["feed"]["careGain"] > 0 and play["feed"]["joyGain"] > 0, "Play feed gains must be positive")
+    check(play["play"]["joyGain"] > 0 and play["play"]["careCost"] > 0, "Play action amounts must be positive")
+    check(play["autosaveMs"] > 0, "autosave interval must be positive")
+    slider = demo["careDecaySlider"]
+    check(slider["min"] <= demo["careDecayDefaultPerSecond"] <= slider["max"], "demo decay default must fit its slider")
+    check(demo["feed"]["careGain"] > 0, "demo feed gain must be positive")
+    check(facts["timers"]["sickToAngelSeconds"] > 0, "sick-to-angel seconds must be positive")
+    check(facts["save"]["offlineProgress"] is False, "offline progress must be documented as false")
+    check(grades["scale"] == ["good", "mixed", "poor"], "grade scale must be good, mixed, poor")
+    mins = grades["minimumAverageCare"]
+    check(set(mins) == set(grades["scale"]), "grade thresholds must match the grade scale")
+    check(mins["good"] > mins["mixed"] > mins["poor"] >= 0, "grade thresholds must descend")
+    check(mins["poor"] == 0, "poor threshold must be 0 so every average has a grade")
+
+    # ---- 4. lineages, sprites and traits ----------------------------------
+    check(len(lineages) == 3, "expected 3 lineages")
+    for lin, cfg in lineages.items():
+        for field, expected_stage in (("egg", "egg"), ("baby", "baby")):
+            sid = cfg[field]
+            check(sid in sprite_ids, f"lineage {lin}: unknown {field} sprite {sid}")
+            if sid in sprite_ids:
+                check(sprite_ids[sid]["stage"] == expected_stage, f"{sid}: stage must be {expected_stage}")
+        ml = ev["lineages"].get(lin)
+        check(bool(ml), f"manifest missing lineage {lin}")
+        if ml:
+            for field in ("label", "tone", "egg", "baby"):
+                check(ml.get(field) == cfg.get(field), f"manifest lineage {lin}.{field} must equal rules.json")
+    check(ev.get("start") == {cfg["egg"]: cfg["baby"] for cfg in lineages.values()}, "manifest start must match rules lineages")
+
+    check(set(facts["traits"]) == set(progression["traitStages"]), "traits must exist for each trait stage")
+    trait_names = []
+    for stage_key, by_grade in facts["traits"].items():
+        check(set(by_grade) == set(grades["scale"]), f"traits.{stage_key} must cover every grade")
+        for grade in grades["scale"]:
+            trait = by_grade.get(grade, {})
+            check(isinstance(trait.get("name"), str) and trait["name"].strip(), f"traits.{stage_key}.{grade}: missing name")
+            check(isinstance(trait.get("lesson"), str) and trait["lesson"].strip(), f"traits.{stage_key}.{grade}: missing lesson")
+            trait_names.append(trait.get("name"))
+    check(len(trait_names) == len(set(trait_names)) == 9, "there must be 9 unique trait names")
+
+    for special_sprite in (facts["states"]["sickSprite"], facts["states"]["angelSprite"]):
+        check(special_sprite in sprite_ids, f"unknown state sprite {special_sprite}")
+        if special_sprite in sprite_ids:
+            check(sprite_ids[special_sprite]["stage"] == "state", f"{special_sprite}: stage must be state")
+    check(sprite_ids.get(facts["special"]["monarch"]["sprite"], {}).get("id") == "adult-monarch",
+          "monarch sprite must exist in manifest")
+
+    # ---- 5. manifest evolution tree ---------------------------------------
+    sprite_counts = Counter(
+        s["stage"] for s in sprites
+        if not (s["stage"] == "adult" and s.get("lineage") == "secret")
+    )
+    expected_counts = {
+        "eggs": sprite_counts.get("egg", 0),
+        "babies": sprite_counts.get("baby", 0),
+        "children": sprite_counts.get("child", 0),
+        "teens": sprite_counts.get("teen", 0),
+        "adults": sprite_counts.get("adult", 0),
+        "secret": 1,
+        "states": sprite_counts.get("state", 0),
+    }
+    check(ev.get("counts") == expected_counts, f"manifest counts must be {expected_counts}")
+    check(len(sprites) == 126, "manifest must hold 126 sprites")
+    check(expected_counts == {"eggs": 3, "babies": 3, "children": 9, "teens": 27, "adults": 81, "secret": 1, "states": 2},
+          "sprite tree counts must stay 3/3/9/27/81 + 1 secret + 2 states")
+    check("adult-monarch" in sprite_ids, "manifest must contain adult-monarch")
+
+    scale = grades["scale"]
+    expected_transitions = {}
+    expected_forms = {lin: {} for lin in lineages}
+    for lin, cfg in lineages.items():
+        children = [f"child-{lin}-{g}" for g in scale]
+        teens = [f"teen-{lin}-{g1}-{g2}" for g1 in scale for g2 in scale]
+        adults = [f"adult-{lin}-{g1}-{g2}-{g3}" for g1 in scale for g2 in scale for g3 in scale]
+        expected_forms[lin] = {"child": children, "teen": teens, "adult": adults}
+        ml = ev["lineages"].get(lin, {})
+        check(ml.get("forms") == expected_forms[lin], f"manifest forms for {lin} must match the grade routes")
+        for sid in children + teens + adults:
+            check(sid in sprite_ids, f"manifest missing sprite {sid}")
+        expected_transitions[cfg["baby"]] = {g: f"child-{lin}-{g}" for g in scale}
+        for g1 in scale:
+            expected_transitions[f"child-{lin}-{g1}"] = {g2: f"teen-{lin}-{g1}-{g2}" for g2 in scale}
+        for g1 in scale:
+            for g2 in scale:
+                expected_transitions[f"teen-{lin}-{g1}-{g2}"] = {
+                    g3: f"adult-{lin}-{g1}-{g2}-{g3}" for g3 in scale
+                }
+    check(ev.get("transitions") == expected_transitions,
+          "manifest transitions must match the 39 parents x 3 grades from rules.json")
+    all_good_adults = [f"adult-{lin}-good-good-good" for lin in lineages]
+    check(ev["special"] == {
+        "rule": "all three growing-stage grades (baby, child, teen) are 'good'",
+        "replaces": all_good_adults,
+        "becomes": facts["special"]["monarch"]["sprite"],
+    }, "manifest special rule must match rules.json")
+
+    # ---- 6. manifest wording and generated sync ---------------------------
+    check(ev["grade_rule"] == {
+        "good": f"average care >= {mins['good']}",
+        "mixed": f"average care >= {mins['mixed']} and < {mins['good']}",
+        "poor": f"average care < {mins['mixed']}",
+    }, "manifest grade_rule must match rules.json thresholds")
+    check(ev.get("average_basis") == grades["basis"], "manifest average_basis must match rules.json")
+    summary = (
+        "Pick an egg. The egg fixes the lineage and the baby. Each baby, child and teen has 3 next "
+        "forms. At the end of each growing stage (baby, child, teen), the time-weighted average "
+        "care grade picks the next form: good -> first, mixed -> second, poor -> third. So each egg "
+        "grows into 3 children, 9 teens and 27 adults. If all three growing-stage grades are 'good', "
+        "the adult becomes the secret Monarch. Joy does not affect growth."
+    )
+    check(ev.get("summary") == summary, "manifest summary is stale; run build_sprites.py")
+    check(ev["traits"].get("byStage") == facts["traits"], "manifest traits must equal rules.json traits")
+    check(ev["traits"].get("rule") == (
+        "Each growing stage adds one named trait from its time-weighted average care grade: "
+        "baby care -> baby trait, child care -> child trait, teen care -> teen trait."
+    ), "manifest trait rule is stale; run build_sprites.py")
+    sick_s = facts["timers"]["sickToAngelSeconds"]
+    check(ev["states"] == {
+        "sick": facts["states"]["sickSprite"],
+        "angel": facts["states"]["angelSprite"],
+        "note": f"care level 0 -> state-sick; zero care for {sick_s} s -> state-angel (game over). "
+                f"Feeding before {sick_s} s revives; an egg cannot get sick.",
+    }, "manifest states must match rules.json")
+    for bad in ("Each form has 3 next forms", "Each stage adds one named trait", "Each stage teaches"):
+        check(bad not in json.dumps(manifest), f"manifest has overbroad wording: {bad}")
+
+    check(ev.get("grades") == scale, "manifest grades must match rules.json")
+    for lin, ml in ev["lineages"].items():
+        check(list(ml["forms"]) == ["child", "teen", "adult"], f"manifest forms for {lin} must be child/teen/adult")
+        for stage_key, ids in ml["forms"].items():
+            if lin in lineages:
+                check(ids == expected_forms[lin].get(stage_key), f"manifest {lin}.{stage_key} forms out of order")
+
+    check(rules_js == expected_rules_js(rules), "rules.js is stale; run build_sprites.py")
+    check(chart.count("Each form has 3 next forms") == 0, "chart still has overbroad 'Each form has 3 next forms'")
+    check("Each baby, child and teen has 3 next forms" in chart, "chart must say baby, child and teen have 3 next forms")
+    check(f"(avg ≥ {mins['good']})" in chart and f"(≥ {mins['mixed']})" in chart and f"(under {mins['mixed']})" in chart,
+          "chart grade thresholds must match rules.json")
+    check(f"{sick_s} s at 0 → angel" in chart, "chart must state the sick-to-angel timer")
+
+    # ---- 7. page wiring and copy ------------------------------------------
+    rules_tag = '<script src="rules.js"></script>'
+    sfx_tag = '<script src="sfx.js"></script>'
+    check(html.count(rules_tag) == 1, "lcd-demo.html must load rules.js once")
+    check(rules_tag in html and sfx_tag in html, "lcd-demo.html must load rules.js and sfx.js")
+    if rules_tag in html and sfx_tag in html:
+        first_inline = html.find("<script>")
+        check(html.find(rules_tag) < html.find(sfx_tag) < first_inline, "rules.js must load before sfx.js and game scripts")
+    check(html.count("window.TamaphonyRules") == 2, "both game scripts must read window.TamaphonyRules")
+    for bad in ("const TRAITS = {", "const PLAY_TIME = {", "const STAGES = {", "avg >= 65",
+                "CARE_DECAY = 2.5", "ANGEL_AFTER = 8", "let care = 78", "let joy = 70"):
+        check(bad not in html, f"lcd-demo.html still hardcodes a rule value: {bad}")
+
+    g = mins
+    expected_tip = (
+        "New pets start as an egg. Egg: " + time_short(stages["egg"]["playSeconds"]) +
+        " · Baby: " + time_short(stages["baby"]["playSeconds"]) +
+        " · Child: " + time_short(stages["child"]["playSeconds"]) +
+        " · Teen: " + time_short(stages["teen"]["playSeconds"]) +
+        ". Tap the pet to hear its call. Each growing stage teaches 1 named trait from its "
+        "time-weighted average care: good ≥ " + str(g["good"]) + ", mixed ≥ " + str(g["mixed"]) +
+        ", poor < " + str(g["mixed"]) + ". All three good → secret Monarch."
+    )
+    expected_hint = (
+        "Pick an egg. Each baby, child and teen has 3 next forms, picked by the time-weighted "
+        "average care grade: good, mixed or poor. One egg grows into 3 children, 9 teens and 27 "
+        "adults. Care drains over time; at 0 the pet is sick. Every sprite has its own sound; tap "
+        "the screen to hear it."
+    )
+    expected_note = (
+        "Stage grade from time-weighted average care: good ≥ " + str(g["good"]) +
+        " · mixed ≥ " + str(g["mixed"]) + " · poor < " + str(g["mixed"]) +
+        ". Route shows baby → child → teen care grades. Perfect care (all three good) → Monarch."
+    )
+    check(element_text(html, "gameTip") == expected_tip, "Play tip copy is stale; match rules.json")
+    check(element_text(html, "demoHint") == expected_hint, "demo hint copy is stale; match rules.json")
+    check(element_text(html, "gradesNote") == expected_note, "demo grade note copy is stale; match rules.json")
+    check(element_text(html, "feed") == "Feed +" + str(demo["feed"]["careGain"]),
+          "demo Feed button label must match demo.feed.careGain")
+    decay_attrs = input_attrs(html, "decay")
+    check(decay_attrs.get("value") == str(demo["careDecayDefaultPerSecond"]),
+          "demo decay slider default must match rules.json")
+    check(decay_attrs.get("min") == str(slider["min"]) and decay_attrs.get("max") == str(slider["max"]) and
+          decay_attrs.get("step") == str(slider["step"]), "demo decay slider range must match rules.json")
+    care_attrs = input_attrs(html, "care")
+    check(care_attrs.get("value") == str(gauges["care"]["demoStart"]), "demo Care slider default must match rules.json")
+    options = set(re.findall(r'<option value="([^"]+)"', html.split("<!-- SPRITE_OPTIONS_START -->")[1].split("<!-- SPRITE_OPTIONS_END -->")[0]))
+    check(options == set(sprite_ids), "demo sprite options must list every manifest sprite exactly")
+    check(html.count("R13") >= 2, "both clocks should point at the shared tick priority rule R13")
+    check("F.demo.feed.careGain" in html and "paintRuleText" in html and "minimumAverageCare" in html,
+          "page must derive actions and copy from rules.js facts")
+
+    # ---- 8. service worker and docs ---------------------------------------
+    core_match = re.search(r"const CORE = \[(.*?)\];", sw, re.S)
+    check(bool(core_match) and '"./rules.js"' in core_match.group(1), "sw.js CORE must cache ./rules.js")
+    check(re.search(r'const CACHE = "tamaphony-v\d+"', sw) is not None, "sw.js must name its cache version")
+    check("VOICE_STAGES" in sfx and "const STAGES = {" not in sfx,
+          "sfx.js voice blocks must use VOICE_STAGES, not the growth-stage word STAGES")
+
+    readme_tokens = [
+        "rules.json", "rules.js", "RULES.md", "audit_rules.py",
+        "Play timers: egg " + time_long(stages["egg"]["playSeconds"]) +
+        " · baby " + time_long(stages["baby"]["playSeconds"]) +
+        " · child " + time_long(stages["child"]["playSeconds"]) +
+        " · teen " + time_long(stages["teen"]["playSeconds"]) + ".",
+        "Sprite demo timers: egg " + time_long(stages["egg"]["demoSeconds"]) +
+        " · baby " + time_long(stages["baby"]["demoSeconds"]) +
+        " · child " + time_long(stages["child"]["demoSeconds"]) +
+        " · teen " + time_long(stages["teen"]["demoSeconds"]) + ".",
+        f"Care starts at {gauges['care']['playStart']} and Joy starts at {gauges['joy']['playStart']}.",
+        f"Care drains {play['careDecayPerSecond']} points per second. Joy drains {play['joyDecayPerSecond']} points per second.",
+        f"Feed: +{play['feed']['careGain']} care, +{play['feed']['joyGain']} joy. "
+        f"Play: +{play['play']['joyGain']} joy, -{play['play']['careCost']} care.",
+        f"time-weighted average care over the baby, child or teen stage: good ≥ {g['good']}, "
+        f"mixed ≥ {g['mixed']}, poor < {g['mixed']}.",
+        f"After {sick_s} consecutive seconds at care 0 → angel (game over).",
+        f"time-weighted", "no offline progress",
+    ]
+    for token in readme_tokens:
+        check(token in readme, f"README is missing or contradicts a rule fact: {token!r}")
+
+    return report()
+
+
+def report():
+    if ERRORS:
+        print(f"RULES AUDIT FAILED: {len(ERRORS)} problem(s)")
+        for error in ERRORS:
+            print(" -", error)
+        return 1
+    print("Rules audit passed: rules.json, manifest, chart, rules.js, page copy, service worker and README agree.")
+    print("Open balance note and audit findings are in files/tamaphony/RULES.md.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

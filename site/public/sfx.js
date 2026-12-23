@@ -51,7 +51,7 @@
     monarch: { root: 493.88, waves: ["saw", "pulse"], noiseHz: 1800 },
   };
 
-  const STAGES = {
+  const VOICE_STAGES = {
     egg: { pitch: 0.72, len: 0.82 },
     baby: { pitch: 1.0, len: 0.8 },
     child: { pitch: 0.87, len: 0.95 },
@@ -142,7 +142,7 @@
       harmonicRatio = 2;
       arpStep = 0.048 + r[7] * 0.014;
     } else {
-      const st = STAGES[info.stage] || STAGES.child;
+      const st = VOICE_STAGES[info.stage] || VOICE_STAGES.child;
       const mood = info.mood || "mixed";
       const gradeMul = mood === "good" ? 1.1 : mood === "poor" ? 0.9 : 1;
       // Unique tiny pitch offset (+-3.3 semitones) makes every ID its own voice.

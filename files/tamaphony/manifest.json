@@ -2112,7 +2112,7 @@
     }
   ],
   "evolution": {
-    "summary": "Pick an egg. The egg fixes the lineage and the baby. Each form has 3 next forms. At the end of each stage the average care grade picks the next form: good -> first, mixed -> second, poor -> third. So each egg grows into 3 children, 9 teens and 27 adults. If all three stage grades are 'good', the adult becomes the secret Monarch.",
+    "summary": "Pick an egg. The egg fixes the lineage and the baby. Each baby, child and teen has 3 next forms. At the end of each growing stage (baby, child, teen), the time-weighted average care grade picks the next form: good -> first, mixed -> second, poor -> third. So each egg grows into 3 children, 9 teens and 27 adults. If all three growing-stage grades are 'good', the adult becomes the secret Monarch. Joy does not affect growth.",
     "grades": [
       "good",
       "mixed",
@@ -2123,8 +2123,9 @@
       "mixed": "average care >= 30 and < 65",
       "poor": "average care < 30"
     },
+    "average_basis": "Time-weighted average care during the current baby, child or teen stage. Joy is ignored.",
     "traits": {
-      "rule": "Each stage adds one named trait from its average care grade: baby care -> baby trait, child care -> child trait, teen care -> teen trait.",
+      "rule": "Each growing stage adds one named trait from its time-weighted average care grade: baby care -> baby trait, child care -> child trait, teen care -> teen trait.",
       "byStage": {
         "baby": {
           "good": {
@@ -2543,7 +2544,7 @@
       }
     },
     "special": {
-      "rule": "all three stage grades are 'good'",
+      "rule": "all three growing-stage grades (baby, child, teen) are 'good'",
       "replaces": [
         "adult-dawn-good-good-good",
         "adult-moss-good-good-good",
@@ -2554,7 +2555,7 @@
     "states": {
       "sick": "state-sick",
       "angel": "state-angel",
-      "note": "care level 0 -> state-sick; keep neglecting while sick -> state-angel (game over)"
+      "note": "care level 0 -> state-sick; zero care for 8 s -> state-angel (game over). Feeding before 8 s revives; an egg cannot get sick."
     }
   }
 }

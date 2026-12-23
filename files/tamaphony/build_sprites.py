@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 """Build the Tamaphony simulator sprite set.
 
+Input:
+  rules.json              facts and IF-THEN rules (the knowledge base)
+
 Outputs (next to this script):
   sprites/<id>.svg        16x16 pixel-art SVG sprites, transparent background
   manifest.json           names, stages and the full evolution tree
   evolution-chart.svg     one-page evolution chart poster (3 lineage panels)
+  rules.js                browser copy of rules.json for lcd-demo.html
   preview.png             9-column contact sheet (for quick visual checks)
   icons/*.png             PWA install icons (192/512 px, maskable, Apple touch)
   lcd-demo.html           sprite picker options are refreshed between markers,
@@ -32,6 +36,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SPRITE_DIR = os.path.join(HERE, "sprites")
 ICON_DIR = os.path.join(HERE, "icons")
 
+with open(os.path.join(HERE, "rules.json")) as _rules_file:
+    RULES = json.load(_rules_file)
+FACTS = RULES["facts"]
+
 PALETTE = {
     "k": "#2b2f3a",  # ink / outline
     "w": "#fff8ec",  # cream white
@@ -55,15 +63,19 @@ PALETTE = {
 }
 
 LINEAGES = {
-    "dawn": {"label": "Dawn", "tone": "warm gold", "X": "1", "Z": "2",
-             "egg": "egg-dawn", "baby": "baby-ember", "baby_name": "Ember"},
-    "moss": {"label": "Moss", "tone": "leaf green", "X": "3", "Z": "4",
-             "egg": "egg-moss", "baby": "baby-sprout", "baby_name": "Sprout"},
-    "star": {"label": "Star", "tone": "sky blue", "X": "5", "Z": "6",
-             "egg": "egg-star", "baby": "baby-twinkle", "baby_name": "Twinkle"},
+    "dawn": {"X": "1", "Z": "2", "baby_name": "Ember"},
+    "moss": {"X": "3", "Z": "4", "baby_name": "Sprout"},
+    "star": {"X": "5", "Z": "6", "baby_name": "Twinkle"},
 }
+for _lin, _lineage_facts in FACTS["lineages"].items():
+    LINEAGES[_lin].update({
+        "label": _lineage_facts["label"],
+        "tone": _lineage_facts["tone"],
+        "egg": _lineage_facts["egg"],
+        "baby": _lineage_facts["baby"],
+    })
 
-GRADES = ["good", "mixed", "poor"]
+GRADES = FACTS["grades"]["scale"]
 STAGE_DEPTH = {"child": 1, "teen": 2, "adult": 3}   # care grades in the route
 
 CHILD_NAMES = {
@@ -98,25 +110,9 @@ ADULT_ROOTS = {
     "star": {"good": "Celest", "mixed": "Dozy", "poor": "Imp"},
 }
 
-# Each growth stage teaches one named trait, based on that stage's care grade.
-# Keep this in sync with TRAITS in lcd-demo.html (Play mode shows these names).
-TRAITS = {
-    "baby": {
-        "good": {"name": "Sunny Start", "lesson": "Learned to trust and try new things."},
-        "mixed": {"name": "Shy Start", "lesson": "Learned to watch first, then join in."},
-        "poor": {"name": "Tough Start", "lesson": "Learned to guard its food and space."},
-    },
-    "child": {
-        "good": {"name": "Bright Spark", "lesson": "Learned to solve new puzzles fast."},
-        "mixed": {"name": "Daydreamer", "lesson": "Learned to take its time."},
-        "poor": {"name": "Stubborn Streak", "lesson": "Learned to dig in and refuse to move."},
-    },
-    "teen": {
-        "good": {"name": "Kind Heart", "lesson": "Learned to share and cheer for others."},
-        "mixed": {"name": "Quiet Step", "lesson": "Learned to keep its thoughts to itself."},
-        "poor": {"name": "Wild Streak", "lesson": "Learned to chase trouble and break rules."},
-    },
-}
+# Each growing stage teaches one named trait, based on that stage's care grade.
+# The trait table lives in rules.json; lcd-demo.html reads the same facts at runtime.
+TRAITS = FACTS["traits"]
 
 # --------------------------------------------------------------------------
 # hand-drawn sprites (eggs, babies, secret adult, states)
@@ -845,13 +841,15 @@ def build_chart():
              f'fill="{MUTED}">angel · game over</text>')
 
     rx = bx + 356
+    grade_min = FACTS["grades"]["minimumAverageCare"]
+    sick_seconds = FACTS["timers"]["sickToAngelSeconds"]
     rules = [
         "1 · Egg → baby is fixed: Dawn → Ember · Moss → Sprout · Star → Twinkle. One egg grows into 3 children, 9 teens and 27 adults.",
-        "2 · Each form has 3 next forms. Branch colour = care grade for the stage just finished: green = good (avg ≥ 65),",
-        "     amber = mixed (≥ 30), red = poor (under 30).",
+        f"2 · Each baby, child and teen has 3 next forms. Branch colour = care grade for the stage just finished: green = good (avg ≥ {grade_min['good']}),",
+        f"     amber = mixed (≥ {grade_min['mixed']}), red = poor (under {grade_min['mixed']}).",
         "3 · Child forms follow baby care. Each child has 3 teens (child care). Each teen has 3 adults (teen care).",
         "4 · Corner badges mark the road taken: left = baby care grade, right = child care grade. Body shape = newest grade.",
-        "5 · Perfect care (all three grades good) → Monarch replaces the all-good adult. Care 0 → sick → angel.",
+        f"5 · Perfect care (all three grades good) → Monarch replaces the all-good adult. Care 0 → sick; {sick_seconds} s at 0 → angel.",
     ]
     for i, line in enumerate(rules):
         p.append(f'<text x="{rx}" y="{by + 36 + i * 21}" font-size="11.2" fill="#4b5563">{line}</text>')
@@ -909,25 +907,30 @@ def build_manifest():
                 g3: form_id("adult", lin, (g1, g2, g3)) for g3 in GRADES
             }
 
+    grade_min = FACTS["grades"]["minimumAverageCare"]
+    sick_seconds = FACTS["timers"]["sickToAngelSeconds"]
     manifest = {
         "title": "Tamaphony simulator sprite set",
         "grid": {"width": 16, "height": 16, "background": "transparent"},
         "palette": PALETTE,
         "sprites": [manifest_sprite(sp) for sp in SPRITES],
         "evolution": {
-            "summary": "Pick an egg. The egg fixes the lineage and the baby. Each form has 3 next "
-                       "forms. At the end of each stage the average care grade picks the next "
-                       "form: good -> first, mixed -> second, poor -> third. So each egg grows "
-                       "into 3 children, 9 teens and 27 adults. If all three stage grades are "
-                       "'good', the adult becomes the secret Monarch.",
+            "summary": "Pick an egg. The egg fixes the lineage and the baby. Each baby, child and teen "
+                       "has 3 next forms. At the end of each growing stage (baby, child, teen), the "
+                       "time-weighted average care grade picks the next form: good -> first, mixed -> "
+                       "second, poor -> third. So each egg grows into 3 children, 9 teens and 27 adults. "
+                       "If all three growing-stage grades are 'good', the adult becomes the secret "
+                       "Monarch. Joy does not affect growth.",
             "grades": GRADES,
             "grade_rule": {
-                "good": "average care >= 65",
-                "mixed": "average care >= 30 and < 65",
-                "poor": "average care < 30",
+                "good": f"average care >= {grade_min['good']}",
+                "mixed": f"average care >= {grade_min['mixed']} and < {grade_min['good']}",
+                "poor": f"average care < {grade_min['mixed']}",
             },
+            "average_basis": FACTS["grades"]["basis"],
             "traits": {
-                "rule": "Each stage adds one named trait from its average care grade: baby care -> baby trait, child care -> child trait, teen care -> teen trait.",
+                "rule": "Each growing stage adds one named trait from its time-weighted average "
+                        "care grade: baby care -> baby trait, child care -> child trait, teen care -> teen trait.",
                 "byStage": TRAITS,
             },
             "counts": {
@@ -958,20 +961,35 @@ def build_manifest():
             "start": {cfg["egg"]: cfg["baby"] for cfg in LINEAGES.values()},
             "transitions": transitions,
             "special": {
-                "rule": "all three stage grades are 'good'",
+                "rule": "all three growing-stage grades (baby, child, teen) are 'good'",
                 "replaces": [form_id("adult", lin, ("good", "good", "good")) for lin in LINEAGES],
-                "becomes": "adult-monarch",
+                "becomes": FACTS["special"]["monarch"]["sprite"],
             },
             "states": {
-                "sick": "state-sick",
-                "angel": "state-angel",
-                "note": "care level 0 -> state-sick; keep neglecting while sick -> state-angel (game over)",
+                "sick": FACTS["states"]["sickSprite"],
+                "angel": FACTS["states"]["angelSprite"],
+                "note": f"care level 0 -> state-sick; zero care for {sick_seconds} s -> state-angel "
+                        f"(game over). Feeding before {sick_seconds} s revives; an egg cannot get sick.",
             },
         },
     }
     with open(os.path.join(HERE, "manifest.json"), "w") as f:
         json.dump(manifest, f, indent=2)
         f.write("\n")
+
+
+# --------------------------------------------------------------------------
+# generated browser knowledge base
+# --------------------------------------------------------------------------
+def build_rules_js():
+    text = (
+        "// Generated from rules.json by build_sprites.py. Do not edit by hand.\n"
+        "window.TamaphonyRules = "
+        + json.dumps(RULES, indent=2, ensure_ascii=False)
+        + ";\n"
+    )
+    with open(os.path.join(HERE, "rules.js"), "w") as f:
+        f.write(text)
 
 
 # --------------------------------------------------------------------------
@@ -1174,6 +1192,7 @@ def main():
             os.remove(os.path.join(SPRITE_DIR, name))
     for sp in SPRITES:
         write_sprite(sp)
+    build_rules_js()
     build_manifest()
     build_chart()
     build_preview()
