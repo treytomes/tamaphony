@@ -1,0 +1,1458 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tamaphony · Play and sprite demo</title>
+<style>
+  :root {
+    --ink: #2b2f3a;
+    --paper: #f4f0e4;
+    --card: #fbf8ee;
+    --line: #ddd5c0;
+    --lcd: #a9c096;      /* LCD screen color   */
+    --pet-size: 96px;    /* sprite size        */
+    --dur: 1s;           /* animation length   */
+    --flip: 1;           /* 1 = normal, -1 = mirrored */
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh;
+    background: var(--paper); color: var(--ink);
+    font: 14px/1.45 ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  }
+  .wrap {
+    display: flex; flex-wrap: wrap; gap: 32px;
+    align-items: center; justify-content: center;
+    width: 100%; max-width: 100%; min-width: 0;
+    padding: 28px 16px;
+  }
+
+  /* ---------- the toy ---------- */
+  .device {
+    width: 300px; max-width: 100%; padding: 34px 28px 24px;
+    background: #f7c9d0;
+    border: 4px solid var(--ink);
+    border-radius: 50% 50% 44% 44% / 46% 46% 54% 54%;
+    box-shadow: 0 14px 0 #d79aa6, 0 24px 34px rgba(43, 47, 58, .18);
+    display: flex; flex-direction: column; align-items: center; gap: 18px;
+  }
+  .lcd {
+    position: relative;
+    width: 100%; aspect-ratio: 1.15;
+    padding: 10px 10px 28px;
+    background: var(--lcd);
+    border: 4px solid var(--ink);
+    border-radius: 14px;
+    box-shadow: inset 0 4px 0 rgba(43, 47, 58, .16), inset 0 0 0 3px rgba(255, 255, 255, .3);
+    display: grid; place-items: center;
+    overflow: hidden;
+    transition: background .25s;
+  }
+  /* faint pixel grid, like a real LCD panel */
+  .lcd::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background:
+      repeating-linear-gradient(0deg, rgba(43, 47, 58, .07) 0 1px, transparent 1px 4px),
+      repeating-linear-gradient(90deg, rgba(43, 47, 58, .07) 0 1px, transparent 1px 4px);
+  }
+  /* red alarm blink while care is zero and the pet is sick */
+  .lcd.sick { animation: alarm .5s steps(2, end) infinite; }
+  @keyframes alarm { 50% { border-color: #b84141; } }
+
+  /* wrapper: mirror + color tint (kept off the animated element) */
+  .flipper {
+    transform: scaleX(var(--flip));
+    filter: var(--filter, none);
+    mix-blend-mode: multiply;   /* sprite sits "in" the LCD color */
+  }
+  .flipper img {
+    display: block;
+    width: var(--pet-size); height: var(--pet-size);
+    image-rendering: pixelated;
+    transform-origin: 50% 100%;
+    animation: var(--anim, none) var(--dur) ease-in-out infinite;
+  }
+
+  /* ---------- sprite animations ---------- */
+  @keyframes bob    { 50% { transform: translateY(-7%); } }
+  @keyframes hop    {
+    0%, 100% { transform: translateY(0) scale(1, 1); }
+    20%      { transform: translateY(0) scale(1.08, .9); }
+    45%      { transform: translateY(-16%) scale(.95, 1.07); }
+    70%      { transform: translateY(0) scale(1.05, .94); }
+  }
+  @keyframes wobble { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+  @keyframes shake  { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-7%); } 75% { transform: translateX(7%); } }
+  @keyframes pulse  { 50% { transform: scale(1.1); } }
+
+  /* care meter inside the screen */
+  .meter {
+    position: absolute; left: 14px; right: 14px; bottom: 10px; height: 9px;
+    border: 2px solid var(--ink); border-radius: 6px;
+    background: rgba(255, 248, 236, .55); overflow: hidden; z-index: 2;
+  }
+  .meter span {
+    display: block; height: 100%; width: 80%; background: #4fa35c;
+    transition: background .15s;
+  }
+  .keys { display: flex; gap: 26px; }
+  .keys i {
+    width: 26px; height: 26px; border-radius: 50%;
+    border: 3px solid var(--ink); background: #fff3c4;
+    box-shadow: 0 3px 0 rgba(43, 47, 58, .35);
+  }
+
+  /* ---------- controls ---------- */
+  .panel {
+    width: 370px; max-width: 100%; min-width: 0; padding: 22px 24px;
+    background: var(--card); border: 2px solid var(--line); border-radius: 16px;
+    box-shadow: 0 10px 26px rgba(43, 47, 58, .08);
+    display: grid; gap: 11px;
+  }
+  .panel[data-mode="free"] .only-growth { display: none; }
+  .panel[data-mode="growth"] .only-free { display: none; }
+  .panel h1 { margin: 0; font-size: 16px; letter-spacing: 1px; }
+  .panel .hint { margin: -6px 0 2px; color: #6b7280; font-size: 12px; }
+  .row { display: grid; grid-template-columns: 100px minmax(0, 1fr); align-items: center; gap: 10px; font-size: 13px; }
+  .row > * { min-width: 0; }
+  .row > span { color: #4b5563; display: flex; justify-content: space-between; gap: 6px; }
+  .row output { color: var(--ink); font-weight: 700; }
+  select {
+    width: 100%; font: inherit; padding: 5px 8px; color: var(--ink);
+    background: #fff; border: 2px solid var(--line); border-radius: 8px;
+  }
+  input[type="range"] { width: 100%; accent-color: #8466d6; }
+  input[type="checkbox"] { width: 18px; height: 18px; accent-color: #8466d6; }
+
+  /* egg picker */
+  .eggs { display: flex; gap: 6px; }
+  .eggbtn {
+    flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 3px;
+    padding: 5px 2px; font-size: 11.5px;
+  }
+  .eggbtn img { width: 16px; height: 16px; image-rendering: pixelated; display: block; }
+
+  /* growth progress */
+  .journey {
+    background: #fff; border: 2px solid var(--line); border-radius: 10px;
+    padding: 9px 12px; display: grid; gap: 6px; font-size: 12.5px;
+  }
+  .jhead { display: flex; justify-content: space-between; gap: 8px; }
+  .jhead b { font-weight: 700; }
+  .jhead span { color: #6b7280; }
+  .jbar {
+    height: 8px; border: 2px solid var(--ink); border-radius: 6px;
+    background: #f4f0e4; overflow: hidden;
+  }
+  .jbar span { display: block; height: 100%; width: 100%; background: #8466d6; }
+  .jgrades { color: #4b5563; }
+  .jnote { color: #8a8168; font-size: 11px; }
+
+  .buttons { display: flex; gap: 10px; }
+  .btn {
+    flex: 1; cursor: pointer; padding: 8px 10px;
+    font: inherit; font-size: 13px; font-weight: 700; color: var(--ink);
+    background: #fff; border: 2px solid var(--line); border-radius: 10px;
+    box-shadow: 0 3px 0 var(--line);
+  }
+  .btn:hover { background: #f4f0e4; }
+  .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
+  .btn.feed { background: #ffe9a8; border-color: #e0c46a; box-shadow: 0 3px 0 #e0c46a; }
+  .btn.feed:hover { background: #ffe28a; }
+  .btn.active { background: #ffe9a8; border-color: #e0c46a; box-shadow: 0 3px 0 #e0c46a; }
+  .status {
+    margin: 4px 0 0; padding: 8px 10px; border-radius: 8px;
+    background: #eef3e6; color: #365636; font-size: 12.5px;
+  }
+  .status.sick { background: #fde8e8; color: #a52a2a; font-weight: 700; }
+
+  /* ---------- site shell: two modes ---------- */
+  .topbar {
+    width: 100%; max-width: 1120px; margin: 0 auto;
+    padding: 16px 20px 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand img { width: 34px; height: 34px; image-rendering: pixelated; display: block; }
+  .brand b { display: block; font-size: 15px; letter-spacing: 1.5px; }
+  .brand small { display: block; color: #6b7280; font-size: 10.5px; }
+  .switch {
+    display: inline-flex; gap: 4px; padding: 4px;
+    background: #e9e2d0; border: 2px solid var(--line); border-radius: 999px;
+  }
+  .switch-btn {
+    cursor: pointer; border: 0; border-radius: 999px; padding: 7px 14px;
+    font: inherit; font-size: 12.5px; font-weight: 700; color: #4b5563; background: transparent;
+  }
+  .switch-btn:hover { color: var(--ink); }
+  .switch-btn.active { background: var(--ink); color: #fff8ec; }
+  .switch-btn:focus-visible { outline: 2px solid #8466d6; outline-offset: 2px; }
+  .view[hidden] { display: none !important; }
+  #demoView .wrap { min-height: calc(100vh - 72px); }
+
+  /* ---------- play mode ---------- */
+  .play-layout {
+    display: flex; flex-wrap: wrap; gap: 40px; align-items: center; justify-content: center;
+    width: 100%; min-height: calc(100vh - 72px); padding: 20px 16px 44px;
+  }
+  .game-device { width: 320px; }
+  .game-lcd { aspect-ratio: 1.1; padding: 18px 12px 42px; }
+  .game-pet { mix-blend-mode: multiply; }
+  .game-pet img {
+    display: block; width: 112px; height: 112px; image-rendering: pixelated;
+    transform-origin: 50% 100%;
+    animation: g-bob 2.4s ease-in-out infinite;
+  }
+  .game-pet.pop img { animation: g-pop .45s ease; }
+  @keyframes g-bob { 50% { transform: translateY(-4%); } }
+  @keyframes g-pop {
+    0% { transform: translateY(0) scale(1, 1); }
+    30% { transform: translateY(3%) scale(1.12, .9); }
+    60% { transform: translateY(-10%) scale(.95, 1.07); }
+    100% { transform: translateY(0) scale(1, 1); }
+  }
+  .gmsg {
+    position: absolute; top: 14px; left: 0; right: 0; z-index: 3;
+    text-align: center; font-size: 15px; font-weight: 700; color: var(--ink);
+    opacity: 0; pointer-events: none;
+  }
+  .gmsg.show { animation: g-msg .95s ease; }
+  @keyframes g-msg {
+    0% { opacity: 0; transform: translateY(5px); }
+    20%, 65% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(-7px); }
+  }
+  .g-meter {
+    position: absolute; left: 16px; right: 16px; bottom: 14px; height: 11px;
+    border: 2px solid var(--ink); border-radius: 7px;
+    background: rgba(255, 248, 236, .55); overflow: hidden; z-index: 2;
+  }
+  .g-meter span { display: block; height: 100%; width: 78%; background: #4fa35c; transition: background .15s; }
+
+  .game-card {
+    width: 390px; max-width: 100%; min-width: 0; padding: 22px 24px;
+    display: grid; gap: 14px;
+    background: var(--card); border: 2px solid var(--line); border-radius: 18px;
+    box-shadow: 0 12px 28px rgba(43, 47, 58, .09);
+  }
+  .game-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .game-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 1.4px; color: #8a8168; }
+  .game-head h1 { margin: 2px 0 0; font-size: 24px; line-height: 1.1; }
+  .game-live {
+    flex: none; margin-top: 3px; padding: 4px 9px; border-radius: 999px;
+    background: #eef3e6; color: #365636; font-size: 11px; font-weight: 700;
+  }
+  .game-live.warn { background: #fff5dd; color: #8a5a12; }
+  .game-live.sick { background: #fde8e8; color: #a52a2a; }
+  .game-live.adult { background: #f3ead2; color: #7c5a16; }
+  .game-status {
+    margin: 0; padding: 9px 11px; border-radius: 10px; background: #fff;
+    border: 2px solid var(--line); color: #365636; font-size: 12.5px;
+  }
+  .game-status.warn { background: #fff5dd; color: #8a5a12; border-color: #ead7a3; }
+  .game-status.bad { background: #fde8e8; color: #a52a2a; border-color: #efc4c4; font-weight: 700; }
+  .game-status.good { background: #f3ead2; color: #7c5a16; border-color: #e5d5a8; font-weight: 700; }
+  .lesson {
+    display: grid; gap: 2px; padding: 9px 12px; border-radius: 12px;
+    border: 2px solid var(--line); border-left-width: 6px; background: #fff;
+  }
+  .lesson[hidden] { display: none !important; }
+  .lesson.good { border-color: #9fc8a6; border-left-color: #3f8f4f; background: #f1f8ee; }
+  .lesson.mixed { border-color: #e5c98e; border-left-color: #c98a1f; background: #fff8e8; }
+  .lesson.poor { border-color: #e8b0b0; border-left-color: #b84141; background: #fdf0f0; }
+  .lesson.pop-lesson { animation: lessonIn .5s ease; }
+  @keyframes lessonIn {
+    0% { opacity: 0; transform: translateY(-6px) scale(.98); }
+    100% { opacity: 1; transform: none; }
+  }
+  .lesson-kicker { font-size: 10px; font-weight: 700; letter-spacing: .8px; color: #6b7280; text-transform: uppercase; }
+  .lesson.good .lesson-kicker { color: #2f6a3c; }
+  .lesson.mixed .lesson-kicker { color: #8a5a12; }
+  .lesson.poor .lesson-kicker { color: #9b2f2f; }
+  .lesson b { font-size: 15px; color: var(--ink); }
+  .lesson p { margin: 0; font-size: 11.5px; color: #4b5563; }
+  .game-progress { display: grid; gap: 6px; }
+  .gp-head { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: #6b7280; }
+  .gp-head b { color: var(--ink); }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat {
+    padding: 10px 11px; background: #fff; border: 2px solid var(--line); border-radius: 12px;
+    display: grid; gap: 5px;
+  }
+  .stat-top { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 12px; color: #4b5563; }
+  .stat-top b { font-size: 15px; color: var(--ink); }
+  .stat-bar { height: 8px; border: 2px solid var(--ink); border-radius: 6px; background: #f4f0e4; overflow: hidden; }
+  .stat-bar span { display: block; height: 100%; width: 70%; background: #4fa35c; transition: width .15s, background .15s; }
+  .stat.joy .stat-bar span { background: #8466d6; }
+  .stat small { color: #8a8168; font-size: 10px; }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .action {
+    display: flex; align-items: center; gap: 10px; padding: 11px 13px; cursor: pointer;
+    font: inherit; text-align: left; color: var(--ink);
+    border: 2px solid var(--line); border-radius: 14px; background: #fff;
+    box-shadow: 0 4px 0 var(--line);
+  }
+  .action:hover { filter: brightness(.985); }
+  .action:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--line); }
+  .action:focus-visible { outline: 2px solid #8466d6; outline-offset: 2px; }
+  .action.feed { background: #ffe9a8; border-color: #e0c46a; box-shadow: 0 4px 0 #e0c46a; }
+  .action.play { background: #e7ddfb; border-color: #b9a6ee; box-shadow: 0 4px 0 #b9a6ee; }
+  .action:disabled { opacity: .48; cursor: not-allowed; transform: none; box-shadow: 0 2px 0 var(--line); }
+  .action svg { flex: none; width: 26px; height: 26px; display: block; }
+  .action b { display: block; font-size: 14px; line-height: 1.1; }
+  .action small { display: block; margin-top: 2px; font-size: 10.5px; color: #5b5140; }
+  .traits { display: grid; gap: 7px; }
+  .traits-head { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: #4b5563; }
+  .traits-head span:last-child { color: #8a8168; }
+  .trait-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    padding: 4px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    border: 2px dashed var(--line); color: #9a917b; background: transparent;
+  }
+  .chip.good { border: 2px solid #9fc8a6; background: #e9f4e6; color: #2f6a3c; }
+  .chip.mixed { border: 2px solid #e5c98e; background: #fff3d9; color: #8a5a12; }
+  .chip.poor { border: 2px solid #e8b0b0; background: #fbe7e7; color: #9b2f2f; }
+  .newpet { display: grid; gap: 7px; }
+  .newpet-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12px; color: #4b5563; }
+  .newpet-head small { color: #8a8168; font-size: 10px; }
+  .game-eggs { display: flex; gap: 7px; }
+  .game-egg {
+    flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 4px;
+    padding: 6px 4px; font-size: 12px; box-shadow: 0 3px 0 var(--line);
+  }
+  .game-egg img { width: 18px; height: 18px; image-rendering: pixelated; display: block; }
+  .game-egg.active { background: #ffe9a8; border-color: #e0c46a; box-shadow: 0 3px 0 #e0c46a; }
+  .game-tip { margin: 0; color: #8a8168; font-size: 10.5px; line-height: 1.5; }
+  .fresh-row { display: flex; align-items: center; gap: 10px; margin-top: 2px; }
+  .fresh-row small { color: #8a8168; font-size: 10.5px; line-height: 1.4; }
+  .btn.fresh { flex: none; padding: 7px 12px; font-size: 12px; background: #fff; }
+  .btn.fresh:hover { background: #f4f0e4; }
+  @media (max-width: 440px) {
+    .topbar { padding: 14px 16px 8px; }
+    .brand small { display: none; }
+    .play-layout { gap: 26px; padding-top: 12px; }
+    .game-card { padding: 18px 16px; }
+    .game-device { width: 300px; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <img src="sprites/egg-dawn.svg" alt="">
+    <div><b>TAMAPHONY</b><small>Raise a pet. Watch it grow.</small></div>
+  </div>
+  <div class="switch" role="tablist" aria-label="Site mode">
+    <button type="button" class="switch-btn active" id="tabPlay" role="tab" aria-selected="true" aria-controls="playView" data-view="play">Play</button>
+    <button type="button" class="switch-btn" id="tabDemo" role="tab" aria-selected="false" aria-controls="demoView" data-view="demo" tabindex="-1">Sprite demo</button>
+  </div>
+</header>
+<main>
+<section id="playView" class="view" role="tabpanel" aria-labelledby="tabPlay">
+  <div class="play-layout">
+    <div class="device game-device">
+      <div class="lcd game-lcd" id="gameLcd">
+        <div class="game-pet" id="gamePetWrap"><img id="gamePet" src="sprites/baby-ember.svg" alt="Ember" width="16" height="16"></div>
+        <div class="gmsg" id="gameMsg" aria-hidden="true"></div>
+        <div class="g-meter" aria-hidden="true"><span id="gameCareFill"></span></div>
+      </div>
+      <div class="keys" aria-hidden="true"><i></i><i></i><i></i></div>
+    </div>
+
+    <div class="game-card">
+      <div class="game-head">
+        <div>
+          <div class="game-eyebrow" id="gameStageLabel">BABY · DAWN LINE</div>
+          <h1 id="gamePetName">Ember</h1>
+        </div>
+        <span class="game-live" id="gameLive">HAPPY</span>
+      </div>
+      <p class="game-status" id="gameStatus" role="status">Ember feels good. Care decides what it learns next.</p>
+      <div class="lesson" id="gameLesson" hidden>
+        <span class="lesson-kicker" id="gameLessonKicker">Trait learned</span>
+        <b id="gameLessonName">Sunny Start</b>
+        <p id="gameLessonText">Learned to trust and try new things.</p>
+      </div>
+      <div class="game-progress">
+        <div class="gp-head"><span id="gameNextLabel">Next form in</span><b id="gameNextTime">10.0 s</b></div>
+        <div class="jbar" aria-hidden="true"><span id="gameStageBar"></span></div>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-top"><span>Care</span><b id="gameCareOut">78</b></div>
+          <div class="stat-bar" aria-hidden="true"><span id="gameCareBar"></span></div>
+          <small>Shapes growth</small>
+        </div>
+        <div class="stat joy">
+          <div class="stat-top"><span>Joy</span><b id="gameJoyOut">70</b></div>
+          <div class="stat-bar" aria-hidden="true"><span id="gameJoyBar"></span></div>
+          <small>Play keeps it high</small>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" class="action feed" id="gameFeed">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="6" y="1" width="4" height="2" fill="#3f8f4f"/><rect x="4" y="3" width="8" height="2" fill="#2b2f3a"/><rect x="2" y="5" width="2" height="6" fill="#2b2f3a"/><rect x="12" y="5" width="2" height="6" fill="#2b2f3a"/><rect x="4" y="5" width="8" height="8" fill="#ef6b6b"/><rect x="4" y="13" width="8" height="2" fill="#2b2f3a"/><rect x="6" y="5" width="2" height="2" fill="#ffc2c8"/></svg>
+          <span><b>Feed</b><small>+ care, + a little joy</small></span>
+        </button>
+        <button type="button" class="action play" id="gamePlay">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="2" width="8" height="2" fill="#2b2f3a"/><rect x="2" y="4" width="2" height="8" fill="#2b2f3a"/><rect x="12" y="4" width="2" height="8" fill="#2b2f3a"/><rect x="4" y="12" width="8" height="2" fill="#2b2f3a"/><rect x="4" y="4" width="8" height="8" fill="#8466d6"/><rect x="5" y="5" width="2" height="2" fill="#b79cf7"/><rect x="8" y="7" width="3" height="3" fill="#fff8ec"/></svg>
+          <span><b>Play</b><small>+ joy, costs a little care</small></span>
+        </button>
+      </div>
+      <div class="traits">
+        <div class="traits-head"><span>Traits learned</span><span id="gamePathCount">0 of 3 traits</span></div>
+        <div class="trait-chips" id="gameTraits">
+          <span class="chip" id="gameTraitBaby">Baby trait</span>
+          <span class="chip" id="gameTraitChild">Child trait</span>
+          <span class="chip" id="gameTraitTeen">Teen trait</span>
+        </div>
+      </div>
+      <div class="newpet">
+        <div class="newpet-head"><span>Hatch a new egg</span><small>Starts a fresh baby</small></div>
+        <div class="game-eggs">
+          <button type="button" class="btn game-egg active" data-game-egg="egg-dawn"><img src="sprites/egg-dawn.svg" alt="">Dawn</button>
+          <button type="button" class="btn game-egg" data-game-egg="egg-moss"><img src="sprites/egg-moss.svg" alt="">Moss</button>
+          <button type="button" class="btn game-egg" data-game-egg="egg-star"><img src="sprites/egg-star.svg" alt="">Star</button>
+        </div>
+        <div class="fresh-row">
+          <button type="button" class="btn fresh" id="gameFresh" title="Clears the saved pet and starts a fresh baby from the same egg line.">Start fresh</button>
+          <small>Clears the saved pet. The game saves by itself.</small>
+        </div>
+      </div>
+      <p class="game-tip">Each stage teaches 1 named trait from its average care: good ≥ 65, mixed ≥ 30, poor &lt; 30. All three good → secret Monarch.</p>
+    </div>
+  </div>
+</section>
+
+<section id="demoView" class="view" role="tabpanel" aria-labelledby="tabDemo" hidden>
+<div class="wrap">
+  <!-- LCD device -->
+  <div class="device">
+    <div class="lcd" id="lcd">
+      <div class="flipper"><img id="pet" src="sprites/egg-dawn.svg" alt="Dawn Egg" width="16" height="16"></div>
+      <div class="meter" aria-hidden="true"><span id="careFill"></span></div>
+    </div>
+    <div class="keys" aria-hidden="true"><i></i><i></i><i></i></div>
+  </div>
+
+  <!-- controls -->
+  <form class="panel" id="panel" data-mode="growth">
+    <h1>LCD SPRITE DEMO</h1>
+    <p class="hint">Pick an egg. Each form has 3 next forms, picked by the average care grade: good, mixed or poor. One egg grows into 3 children, 9 teens and 27 adults. Care drains over time; at 0 the pet is sick.</p>
+
+    <label class="row">
+      <span>Mode</span>
+      <select id="mode">
+        <option value="growth" selected>Growth path (egg → adult)</option>
+        <option value="free">Free play (pick any sprite)</option>
+      </select>
+    </label>
+
+    <div class="row only-growth">
+      <span>Egg</span>
+      <div class="eggs" id="eggs">
+        <button type="button" class="btn eggbtn" data-egg="egg-dawn"><img src="sprites/egg-dawn.svg" alt="">Dawn</button>
+        <button type="button" class="btn eggbtn" data-egg="egg-moss"><img src="sprites/egg-moss.svg" alt="">Moss</button>
+        <button type="button" class="btn eggbtn" data-egg="egg-star"><img src="sprites/egg-star.svg" alt="">Star</button>
+      </div>
+    </div>
+
+    <div class="journey only-growth" id="journey">
+      <div class="jhead"><b id="stageLabel">Egg · Dawn Egg</b><span id="stageTime">4.0 s</span></div>
+      <div class="jbar" aria-hidden="true"><span id="stageFill"></span></div>
+      <div class="jgrades" id="gradesLabel">Baby: — · Child: — · Teen: —</div>
+      <div class="jnote">Stage grade from average care: good ≥ 65 · mixed ≥ 30 · poor &lt; 30. Route shows baby → child → teen care grades. Perfect care (all three good) → Monarch.</div>
+    </div>
+
+    <label class="row only-free">
+      <span>Sprite</span>
+      <select id="sprite">
+        <!-- SPRITE_OPTIONS_START -->
+        <optgroup label="Eggs">
+          <option value="egg-dawn">Dawn Egg</option>
+          <option value="egg-moss">Moss Egg</option>
+          <option value="egg-star">Star Egg</option>
+        </optgroup>
+        <optgroup label="Babies">
+          <option value="baby-ember">Ember (Dawn)</option>
+          <option value="baby-sprout">Sprout (Moss)</option>
+          <option value="baby-twinkle">Twinkle (Star)</option>
+        </optgroup>
+        <optgroup label="Children · Dawn (3)">
+          <option value="child-dawn-good" selected>Sunny (Dawn · good)</option>
+          <option value="child-dawn-mixed">Drowsy (Dawn · mixed)</option>
+          <option value="child-dawn-poor">Grumpy (Dawn · poor)</option>
+        </optgroup>
+        <optgroup label="Children · Moss (3)">
+          <option value="child-moss-good">Bloom (Moss · good)</option>
+          <option value="child-moss-mixed">Wilty (Moss · mixed)</option>
+          <option value="child-moss-poor">Thorn (Moss · poor)</option>
+        </optgroup>
+        <optgroup label="Children · Star (3)">
+          <option value="child-star-good">Comet (Star · good)</option>
+          <option value="child-star-mixed">Daze (Star · mixed)</option>
+          <option value="child-star-poor">Pout (Star · poor)</option>
+        </optgroup>
+        <optgroup label="Teens · Dawn (9)">
+          <option value="teen-dawn-good-good">Cheer (Dawn · good → good)</option>
+          <option value="teen-dawn-good-mixed">Moody (Dawn · good → mixed)</option>
+          <option value="teen-dawn-good-poor">Scruff (Dawn · good → poor)</option>
+          <option value="teen-dawn-mixed-good">Dusky (Dawn · mixed → good)</option>
+          <option value="teen-dawn-mixed-mixed">Yawny (Dawn · mixed → mixed)</option>
+          <option value="teen-dawn-mixed-poor">Cranky (Dawn · mixed → poor)</option>
+          <option value="teen-dawn-poor-good">Plucky (Dawn · poor → good)</option>
+          <option value="teen-dawn-poor-mixed">Grumbly (Dawn · poor → mixed)</option>
+          <option value="teen-dawn-poor-poor">Snappy (Dawn · poor → poor)</option>
+        </optgroup>
+        <optgroup label="Teens · Moss (9)">
+          <option value="teen-moss-good-good">Breezy (Moss · good → good)</option>
+          <option value="teen-moss-good-mixed">Gloomy (Moss · good → mixed)</option>
+          <option value="teen-moss-good-poor">Bramble (Moss · good → poor)</option>
+          <option value="teen-moss-mixed-good">Dewy (Moss · mixed → good)</option>
+          <option value="teen-moss-mixed-mixed">Droopy (Moss · mixed → mixed)</option>
+          <option value="teen-moss-mixed-poor">Prickly (Moss · mixed → poor)</option>
+          <option value="teen-moss-poor-good">Sprig (Moss · poor → good)</option>
+          <option value="teen-moss-poor-mixed">Soggy (Moss · poor → mixed)</option>
+          <option value="teen-moss-poor-poor">Tangled (Moss · poor → poor)</option>
+        </optgroup>
+        <optgroup label="Teens · Star (9)">
+          <option value="teen-star-good-good">Nova (Star · good → good)</option>
+          <option value="teen-star-good-mixed">Lunar (Star · good → mixed)</option>
+          <option value="teen-star-good-poor">Rascal (Star · good → poor)</option>
+          <option value="teen-star-mixed-good">Starry (Star · mixed → good)</option>
+          <option value="teen-star-mixed-mixed">Wispy (Star · mixed → mixed)</option>
+          <option value="teen-star-mixed-poor">Tizzy (Star · mixed → poor)</option>
+          <option value="teen-star-poor-good">Shimmer (Star · poor → good)</option>
+          <option value="teen-star-poor-mixed">Flicker (Star · poor → mixed)</option>
+          <option value="teen-star-poor-poor">Tantrum (Star · poor → poor)</option>
+        </optgroup>
+        <optgroup label="Adults · Dawn (27)">
+          <option value="adult-dawn-good-good-good">Cheer Aurora (Dawn · good → good → good)</option>
+          <option value="adult-dawn-good-good-mixed">Cheer Napper (Dawn · good → good → mixed)</option>
+          <option value="adult-dawn-good-good-poor">Cheer Gremlin (Dawn · good → good → poor)</option>
+          <option value="adult-dawn-good-mixed-good">Moody Aurora (Dawn · good → mixed → good)</option>
+          <option value="adult-dawn-good-mixed-mixed">Moody Napper (Dawn · good → mixed → mixed)</option>
+          <option value="adult-dawn-good-mixed-poor">Moody Gremlin (Dawn · good → mixed → poor)</option>
+          <option value="adult-dawn-good-poor-good">Scruff Aurora (Dawn · good → poor → good)</option>
+          <option value="adult-dawn-good-poor-mixed">Scruff Napper (Dawn · good → poor → mixed)</option>
+          <option value="adult-dawn-good-poor-poor">Scruff Gremlin (Dawn · good → poor → poor)</option>
+          <option value="adult-dawn-mixed-good-good">Dusky Aurora (Dawn · mixed → good → good)</option>
+          <option value="adult-dawn-mixed-good-mixed">Dusky Napper (Dawn · mixed → good → mixed)</option>
+          <option value="adult-dawn-mixed-good-poor">Dusky Gremlin (Dawn · mixed → good → poor)</option>
+          <option value="adult-dawn-mixed-mixed-good">Yawny Aurora (Dawn · mixed → mixed → good)</option>
+          <option value="adult-dawn-mixed-mixed-mixed">Yawny Napper (Dawn · mixed → mixed → mixed)</option>
+          <option value="adult-dawn-mixed-mixed-poor">Yawny Gremlin (Dawn · mixed → mixed → poor)</option>
+          <option value="adult-dawn-mixed-poor-good">Cranky Aurora (Dawn · mixed → poor → good)</option>
+          <option value="adult-dawn-mixed-poor-mixed">Cranky Napper (Dawn · mixed → poor → mixed)</option>
+          <option value="adult-dawn-mixed-poor-poor">Cranky Gremlin (Dawn · mixed → poor → poor)</option>
+          <option value="adult-dawn-poor-good-good">Plucky Aurora (Dawn · poor → good → good)</option>
+          <option value="adult-dawn-poor-good-mixed">Plucky Napper (Dawn · poor → good → mixed)</option>
+          <option value="adult-dawn-poor-good-poor">Plucky Gremlin (Dawn · poor → good → poor)</option>
+          <option value="adult-dawn-poor-mixed-good">Grumbly Aurora (Dawn · poor → mixed → good)</option>
+          <option value="adult-dawn-poor-mixed-mixed">Grumbly Napper (Dawn · poor → mixed → mixed)</option>
+          <option value="adult-dawn-poor-mixed-poor">Grumbly Gremlin (Dawn · poor → mixed → poor)</option>
+          <option value="adult-dawn-poor-poor-good">Snappy Aurora (Dawn · poor → poor → good)</option>
+          <option value="adult-dawn-poor-poor-mixed">Snappy Napper (Dawn · poor → poor → mixed)</option>
+          <option value="adult-dawn-poor-poor-poor">Snappy Gremlin (Dawn · poor → poor → poor)</option>
+        </optgroup>
+        <optgroup label="Adults · Moss (27)">
+          <option value="adult-moss-good-good-good">Breezy Blossom (Moss · good → good → good)</option>
+          <option value="adult-moss-good-good-mixed">Breezy Cozy (Moss · good → good → mixed)</option>
+          <option value="adult-moss-good-good-poor">Breezy Boglin (Moss · good → good → poor)</option>
+          <option value="adult-moss-good-mixed-good">Gloomy Blossom (Moss · good → mixed → good)</option>
+          <option value="adult-moss-good-mixed-mixed">Gloomy Cozy (Moss · good → mixed → mixed)</option>
+          <option value="adult-moss-good-mixed-poor">Gloomy Boglin (Moss · good → mixed → poor)</option>
+          <option value="adult-moss-good-poor-good">Bramble Blossom (Moss · good → poor → good)</option>
+          <option value="adult-moss-good-poor-mixed">Bramble Cozy (Moss · good → poor → mixed)</option>
+          <option value="adult-moss-good-poor-poor">Bramble Boglin (Moss · good → poor → poor)</option>
+          <option value="adult-moss-mixed-good-good">Dewy Blossom (Moss · mixed → good → good)</option>
+          <option value="adult-moss-mixed-good-mixed">Dewy Cozy (Moss · mixed → good → mixed)</option>
+          <option value="adult-moss-mixed-good-poor">Dewy Boglin (Moss · mixed → good → poor)</option>
+          <option value="adult-moss-mixed-mixed-good">Droopy Blossom (Moss · mixed → mixed → good)</option>
+          <option value="adult-moss-mixed-mixed-mixed">Droopy Cozy (Moss · mixed → mixed → mixed)</option>
+          <option value="adult-moss-mixed-mixed-poor">Droopy Boglin (Moss · mixed → mixed → poor)</option>
+          <option value="adult-moss-mixed-poor-good">Prickly Blossom (Moss · mixed → poor → good)</option>
+          <option value="adult-moss-mixed-poor-mixed">Prickly Cozy (Moss · mixed → poor → mixed)</option>
+          <option value="adult-moss-mixed-poor-poor">Prickly Boglin (Moss · mixed → poor → poor)</option>
+          <option value="adult-moss-poor-good-good">Sprig Blossom (Moss · poor → good → good)</option>
+          <option value="adult-moss-poor-good-mixed">Sprig Cozy (Moss · poor → good → mixed)</option>
+          <option value="adult-moss-poor-good-poor">Sprig Boglin (Moss · poor → good → poor)</option>
+          <option value="adult-moss-poor-mixed-good">Soggy Blossom (Moss · poor → mixed → good)</option>
+          <option value="adult-moss-poor-mixed-mixed">Soggy Cozy (Moss · poor → mixed → mixed)</option>
+          <option value="adult-moss-poor-mixed-poor">Soggy Boglin (Moss · poor → mixed → poor)</option>
+          <option value="adult-moss-poor-poor-good">Tangled Blossom (Moss · poor → poor → good)</option>
+          <option value="adult-moss-poor-poor-mixed">Tangled Cozy (Moss · poor → poor → mixed)</option>
+          <option value="adult-moss-poor-poor-poor">Tangled Boglin (Moss · poor → poor → poor)</option>
+        </optgroup>
+        <optgroup label="Adults · Star (27)">
+          <option value="adult-star-good-good-good">Nova Celest (Star · good → good → good)</option>
+          <option value="adult-star-good-good-mixed">Nova Dozy (Star · good → good → mixed)</option>
+          <option value="adult-star-good-good-poor">Nova Imp (Star · good → good → poor)</option>
+          <option value="adult-star-good-mixed-good">Lunar Celest (Star · good → mixed → good)</option>
+          <option value="adult-star-good-mixed-mixed">Lunar Dozy (Star · good → mixed → mixed)</option>
+          <option value="adult-star-good-mixed-poor">Lunar Imp (Star · good → mixed → poor)</option>
+          <option value="adult-star-good-poor-good">Rascal Celest (Star · good → poor → good)</option>
+          <option value="adult-star-good-poor-mixed">Rascal Dozy (Star · good → poor → mixed)</option>
+          <option value="adult-star-good-poor-poor">Rascal Imp (Star · good → poor → poor)</option>
+          <option value="adult-star-mixed-good-good">Starry Celest (Star · mixed → good → good)</option>
+          <option value="adult-star-mixed-good-mixed">Starry Dozy (Star · mixed → good → mixed)</option>
+          <option value="adult-star-mixed-good-poor">Starry Imp (Star · mixed → good → poor)</option>
+          <option value="adult-star-mixed-mixed-good">Wispy Celest (Star · mixed → mixed → good)</option>
+          <option value="adult-star-mixed-mixed-mixed">Wispy Dozy (Star · mixed → mixed → mixed)</option>
+          <option value="adult-star-mixed-mixed-poor">Wispy Imp (Star · mixed → mixed → poor)</option>
+          <option value="adult-star-mixed-poor-good">Tizzy Celest (Star · mixed → poor → good)</option>
+          <option value="adult-star-mixed-poor-mixed">Tizzy Dozy (Star · mixed → poor → mixed)</option>
+          <option value="adult-star-mixed-poor-poor">Tizzy Imp (Star · mixed → poor → poor)</option>
+          <option value="adult-star-poor-good-good">Shimmer Celest (Star · poor → good → good)</option>
+          <option value="adult-star-poor-good-mixed">Shimmer Dozy (Star · poor → good → mixed)</option>
+          <option value="adult-star-poor-good-poor">Shimmer Imp (Star · poor → good → poor)</option>
+          <option value="adult-star-poor-mixed-good">Flicker Celest (Star · poor → mixed → good)</option>
+          <option value="adult-star-poor-mixed-mixed">Flicker Dozy (Star · poor → mixed → mixed)</option>
+          <option value="adult-star-poor-mixed-poor">Flicker Imp (Star · poor → mixed → poor)</option>
+          <option value="adult-star-poor-poor-good">Tantrum Celest (Star · poor → poor → good)</option>
+          <option value="adult-star-poor-poor-mixed">Tantrum Dozy (Star · poor → poor → mixed)</option>
+          <option value="adult-star-poor-poor-poor">Tantrum Imp (Star · poor → poor → poor)</option>
+        </optgroup>
+        <optgroup label="Secret">
+          <option value="adult-monarch">Monarch (perfect care)</option>
+        </optgroup>
+        <optgroup label="States">
+          <option value="state-sick">Sick</option>
+          <option value="state-angel">Angel</option>
+        </optgroup>
+        <!-- SPRITE_OPTIONS_END -->
+      </select>
+    </label>
+
+    <label class="row">
+      <span>Care <output id="careOut">80</output></span>
+      <input id="care" type="range" min="0" max="100" step="1" value="80">
+    </label>
+
+    <label class="row">
+      <span>Decay <output id="decayOut">4 /s</output></span>
+      <input id="decay" type="range" min="0" max="20" step="1" value="4">
+    </label>
+
+    <div class="buttons">
+      <button type="button" class="btn" id="run">Pause decay</button>
+      <button type="button" class="btn feed" id="feed">Feed +15</button>
+    </div>
+
+    <div class="buttons only-growth">
+      <button type="button" class="btn" id="skip">Skip stage</button>
+      <button type="button" class="btn" id="restart">Start over</button>
+    </div>
+
+    <label class="row">
+      <span>Animation</span>
+      <select id="anim">
+        <option value="none">Still</option>
+        <option value="bob">Bob</option>
+        <option value="hop" selected>Hop</option>
+        <option value="wobble">Wobble</option>
+        <option value="shake">Shake</option>
+        <option value="pulse">Pulse</option>
+      </select>
+    </label>
+
+    <label class="row">
+      <span>Speed <output id="speedOut">1×</output></span>
+      <input id="speed" type="range" min="0.25" max="3" step="0.05" value="1">
+    </label>
+
+    <label class="row">
+      <span>Size <output id="sizeOut">96 px</output></span>
+      <input id="size" type="range" min="48" max="160" step="8" value="96">
+    </label>
+
+    <label class="row">
+      <span>LCD color</span>
+      <select id="color">
+        <option value="sage" selected>Sage</option>
+        <option value="cloud">Cloud</option>
+        <option value="amber">Amber</option>
+        <option value="peach">Peach</option>
+      </select>
+    </label>
+
+    <label class="row">
+      <span>Tint</span>
+      <select id="tint">
+        <option value="normal" selected>Normal</option>
+        <option value="classic">Classic LCD</option>
+        <option value="sepia">Sepia</option>
+        <option value="sunset">Sunset</option>
+      </select>
+    </label>
+
+    <label class="row">
+      <span>Flip</span>
+      <input id="flip" type="checkbox">
+    </label>
+
+    <p class="status" id="status" role="status">Egg · hatching in 4.0 s</p>
+  </form>
+</div>
+</section>
+</main>
+
+<script>
+  const root = document.documentElement;
+  const $ = (id) => document.getElementById(id);
+  const lcd = $("lcd");
+  const img = $("pet");
+  const flipper = img.parentElement;
+  const panel = $("panel");
+  const demoView = $("demoView");
+
+  const LCD_COLORS = { sage: "#a9c096", cloud: "#c3ccd6", amber: "#e7d6a0", peach: "#f0c4b4" };
+  const TINTS = {
+    normal: "none",
+    classic: "grayscale(1) contrast(2) brightness(.62)",
+    sepia: "sepia(1) contrast(1.35) brightness(.8)",
+    sunset: "sepia(1) saturate(3.2) hue-rotate(-18deg) contrast(1.1) brightness(.85)",
+  };
+
+  // ---- growth chart (matches manifest.json / evolution-chart.svg) ----
+  const STAGES = { egg: 4, baby: 10, child: 12, teen: 14 };   // seconds per stage
+  const ANGEL_AFTER = 8;                                       // seconds at care 0 before the angel
+  const STAGE_LABEL = { egg: "Egg", baby: "Baby", child: "Child", teen: "Teen", adult: "Adult", angel: "Angel" };
+  const EGG_LINEAGE = { "egg-dawn": "dawn", "egg-moss": "moss", "egg-star": "star" };
+  const EGG_BABY = {
+    "egg-dawn": "baby-ember",
+    "egg-moss": "baby-sprout",
+    "egg-star": "baby-twinkle",
+  };
+  // Every form has 3 next forms. IDs carry the care route for all stages so far:
+  // <stage>-<lineage>-<baby grade>[-<child grade>[-<teen grade>]]
+  const formId = (stage, lineage, path) => [stage, lineage].concat(path).join("-");
+  const gradeFor = (avg) => (avg >= 65 ? "good" : avg >= 30 ? "mixed" : "poor");
+
+  // names from the (hidden in growth mode) sprite list
+  const NAMES = {};
+  document.querySelectorAll("#sprite option").forEach((o) => { NAMES[o.value] = o.textContent; });
+
+  // ---- state ----
+  let mode = "growth";
+  let care = 80;          // 0..100, floats while decaying
+  let running = true;     // decay clock on/off
+  let last = performance.now();
+  let shownId = null;     // sprite currently in the <img>, to avoid reloads
+  let life = null;        // current pet while in growth mode
+
+  function newLife(eggId) {
+    life = {
+      egg: eggId,
+      lineage: EGG_LINEAGE[eggId],
+      stage: "egg",
+      sprite: eggId,
+      timer: STAGES.egg,
+      grades: { baby: null, child: null, teen: null },
+      path: [],       // care grades after baby, child, teen (in that order)
+      careSum: 0,     // care * seconds inside the current stage
+      careTime: 0,
+      zeroTime: 0,    // seconds spent at care 0 (sick clock)
+      perfect: false,
+    };
+    care = 80;
+    running = true;
+    $("run").textContent = "Pause decay";
+    last = performance.now();
+    document.querySelectorAll(".eggbtn").forEach((b) =>
+      b.classList.toggle("active", b.dataset.egg === eggId)
+    );
+    render();
+  }
+
+  // Move to the next stage and pick one of the 3 next forms from the care grade.
+  function evolve() {
+    if (!life) return;
+    const s = life.stage;
+    if (s === "egg") {                      // egg → baby is fixed by the egg
+      life.stage = "baby";
+      life.sprite = EGG_BABY[life.egg];
+    } else if (s === "baby" || s === "child" || s === "teen") {
+      const avg = life.careTime > 0 ? life.careSum / life.careTime : care;
+      const grade = gradeFor(avg);
+      life.grades[s] = grade;
+      life.path.push(grade);
+      if (s === "baby") {
+        life.stage = "child";
+        life.sprite = formId("child", life.lineage, life.path);
+      } else if (s === "child") {
+        life.stage = "teen";
+        life.sprite = formId("teen", life.lineage, life.path);
+      } else {
+        life.stage = "adult";
+        life.perfect = life.path.every((g) => g === "good");
+        life.sprite = life.perfect ? "adult-monarch" : formId("adult", life.lineage, life.path);
+      }
+    } else {
+      return;                               // adult or angel: nothing to do
+    }
+    life.timer = STAGES[life.stage] || 0;
+    life.careSum = 0;
+    life.careTime = 0;
+    life.zeroTime = 0;
+  }
+
+  // Work out which sprite the LCD shows right now.
+  function currentSprite() {
+    if (mode === "free") {
+      return care <= 0 ? "state-sick" : $("sprite").value;
+    }
+    const st = life.stage;
+    if (st === "egg") return life.egg;            // the egg never gets sick
+    if (st === "angel") return "state-angel";
+    if (care <= 0) return "state-sick";
+    return life.sprite;
+  }
+
+  // Draw the screen, meter, progress box and status line.
+  function render() {
+    const id = currentSprite();
+    if (id !== shownId) {
+      shownId = id;
+      img.src = "sprites/" + id + ".svg";
+      img.alt = NAMES[id] || id;
+    }
+
+    const shown = Math.ceil(care);
+    lcd.classList.toggle("sick", care <= 0 && id === "state-sick");
+    $("careOut").textContent = shown;
+    $("care").value = shown;
+    $("careFill").style.width = care + "%";
+    $("careFill").style.background = care < 25 ? "#ef6b6b" : care < 55 ? "#e0a92e" : "#4fa35c";
+    $("decayOut").textContent = $("decay").value + " /s";
+
+    const decayText = running ? "decaying " + $("decay").value + " /s" : "decay paused";
+    let text;
+    let sickUi = false;
+
+    if (mode === "free") {
+      sickUi = care <= 0;
+      text = sickUi
+        ? "Care 0 · sick sprite is showing"
+        : "Care " + shown + " · showing " + NAMES[$("sprite").value] + " · " + decayText;
+    } else {
+      const st = life.stage;
+      const t = Math.max(0, life.timer).toFixed(1) + " s";
+
+      if (st === "angel") {
+        text = "Angel · game over. Pick an egg to start again.";
+      } else if (st === "egg") {
+        text = "Egg · hatching in " + t;
+      } else if (st === "adult") {
+        text = "Adult · " + NAMES[life.sprite] +
+          (life.perfect ? " ★ perfect care!" : "") +
+          " · care " + shown + " · " + decayText;
+      } else if (care <= 0) {
+        sickUi = true;
+        text = "Care 0 · sick! Feed within " +
+          Math.max(0, ANGEL_AFTER - life.zeroTime).toFixed(1) + " s or it becomes an angel";
+      } else {
+        text = STAGE_LABEL[st] + " · " + NAMES[life.sprite] +
+          " · next form in " + t + " · care " + shown + " · " + decayText;
+      }
+
+      // progress box
+      const total = STAGES[st] || 0;
+      $("stageLabel").textContent = st === "egg"
+        ? "Egg · " + NAMES[life.egg]
+        : st === "angel"
+          ? "Angel · game over"
+          : st === "adult"
+            ? "Adult · " + NAMES[life.sprite] + (life.perfect ? " ★" : "")
+            : STAGE_LABEL[st] + " · " + NAMES[life.sprite];
+      $("stageTime").textContent = total
+        ? Math.max(0, life.timer).toFixed(1) + " s"
+        : st === "adult" ? "final form" : "—";
+      $("stageFill").style.width =
+        total ? Math.max(0, Math.min(1, life.timer / total)) * 100 + "%" : "0%";
+      const g = life.grades;
+      $("gradesLabel").textContent =
+        "Baby: " + (g.baby || "—") + " · Child: " + (g.child || "—") + " · Teen: " + (g.teen || "—");
+    }
+
+    $("status").textContent = text;
+    $("status").classList.toggle("sick", sickUi);
+  }
+
+  // Apply animation and look settings through CSS variables.
+  function syncLook() {
+    const speed = Number($("speed").value);
+    root.style.setProperty("--dur", (1 / speed).toFixed(2) + "s");
+    root.style.setProperty("--pet-size", $("size").value + "px");
+    root.style.setProperty("--lcd", LCD_COLORS[$("color").value]);
+    root.style.setProperty("--flip", $("flip").checked ? -1 : 1);
+    img.style.setProperty("--anim", $("anim").value);
+    flipper.style.setProperty("--filter", TINTS[$("tint").value]);
+
+    $("speedOut").textContent = speed.toFixed(2).replace(/\.?0+$/, "") + "×";
+    $("sizeOut").textContent = $("size").value + " px";
+    render();
+  }
+
+  // ---- one clock for decay, stage timers and the sick/angel timer ----
+  function tick(now) {
+    const dt = Math.min(0.1, (now - last) / 1000); // seconds since last frame
+    last = now;
+    if (demoView.hidden) { requestAnimationFrame(tick); return; } // pause while Play is open
+    let dirty = false;
+
+    if (running && care > 0) {
+      care = Math.max(0, care - Number($("decay").value) * dt);
+      dirty = true;
+    }
+    if (mode === "growth" && life) {
+      const st = life.stage;
+      if (st === "egg") {
+        life.timer -= dt;
+        if (life.timer <= 0) evolve();      // hatch
+        dirty = true;
+      } else if (st === "angel") {
+        // frozen: waiting for the player to pick a new egg
+      } else {
+        if (st === "baby" || st === "child" || st === "teen") {
+          life.careSum += care * dt;        // average care for this stage
+          life.careTime += dt;
+          life.timer -= dt;
+        }
+        if (care <= 0) {
+          life.zeroTime += dt;              // sick clock runs in every hatched stage
+          if (life.zeroTime >= ANGEL_AFTER) life.stage = "angel";
+        } else {
+          life.zeroTime = 0;
+        }
+        if ((st === "baby" || st === "child" || st === "teen") && life.timer <= 0) evolve();
+        dirty = true;
+      }
+    }
+    if (dirty) render();
+    requestAnimationFrame(tick);
+  }
+
+  // ---- controls ----
+  $("mode").addEventListener("input", (e) => {
+    mode = e.target.value;
+    panel.dataset.mode = mode;
+    if (mode === "growth" && !life) newLife("egg-dawn");
+    render();
+  });
+
+  document.querySelectorAll(".eggbtn").forEach((b) =>
+    b.addEventListener("click", () => newLife(b.dataset.egg))
+  );
+  $("skip").addEventListener("click", () => {
+    if (!life || life.stage === "adult" || life.stage === "angel") return;
+    evolve();
+    last = performance.now();
+    render();
+  });
+  $("restart").addEventListener("click", () => newLife(life ? life.egg : "egg-dawn"));
+
+  // dragging the Care slider sets care directly (and can revive the pet)
+  $("care").addEventListener("input", (e) => {
+    care = Number(e.target.value);
+    render();
+  });
+  $("sprite").addEventListener("input", render);
+  $("decay").addEventListener("input", render);
+  $("run").addEventListener("click", () => {
+    running = !running;
+    $("run").textContent = running ? "Pause decay" : "Resume decay";
+    last = performance.now();
+    render();
+  });
+  $("feed").addEventListener("click", () => {
+    care = Math.min(100, care + 15);
+    render();
+  });
+
+  ["anim", "speed", "size", "color", "tint", "flip"].forEach((id) =>
+    $(id).addEventListener("input", syncLook)
+  );
+  panel.addEventListener("submit", (e) => e.preventDefault());
+
+  newLife("egg-dawn");
+  syncLook();
+  requestAnimationFrame(tick);
+</script>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const playView = $("playView");
+  const petImg = $("gamePet");
+  const petWrap = $("gamePetWrap");
+  const lcd = $("gameLcd");
+
+  // ---- game tuning ----
+  const CARE_DECAY = 2.5;       // care points lost per second
+  const JOY_DECAY = 1.3;        // joy points lost per second
+  const FEED_CARE = 22;
+  const FEED_JOY = 3;
+  const PLAY_JOY = 24;
+  const PLAY_CARE_COST = 3;
+  const SAVE_KEY = "tamaphony-pet-v1";
+  const LEGACY_SAVE_KEY = "tamagotchi-pet-v1";   // old saves move to SAVE_KEY on load
+  const LIN_LABEL = { dawn: "Dawn", moss: "Moss", star: "Star" };
+  const STAGE_WORD = { baby: "Baby", child: "Child", teen: "Teen", adult: "Adult", angel: "Angel" };
+  const TRAIT_STAGE = { baby: "Baby", child: "Child", teen: "Teen" };
+  const TRAIT_CHIP = { baby: "gameTraitBaby", child: "gameTraitChild", teen: "gameTraitTeen" };
+  // Keep this in sync with TRAITS in build_sprites.py / manifest.json.
+  const TRAITS = {
+    baby: {
+      good: { name: "Sunny Start", lesson: "Learned to trust and try new things." },
+      mixed: { name: "Shy Start", lesson: "Learned to watch first, then join in." },
+      poor: { name: "Tough Start", lesson: "Learned to guard its food and space." },
+    },
+    child: {
+      good: { name: "Bright Spark", lesson: "Learned to solve new puzzles fast." },
+      mixed: { name: "Daydreamer", lesson: "Learned to take its time." },
+      poor: { name: "Stubborn Streak", lesson: "Learned to dig in and refuse to move." },
+    },
+    teen: {
+      good: { name: "Kind Heart", lesson: "Learned to share and cheer for others." },
+      mixed: { name: "Quiet Step", lesson: "Learned to keep its thoughts to itself." },
+      poor: { name: "Wild Streak", lesson: "Learned to chase trouble and break rules." },
+    },
+  };
+  const GAME_EGGS = {
+    "egg-dawn": { lin: "dawn", baby: "baby-ember" },
+    "egg-moss": { lin: "moss", baby: "baby-sprout" },
+    "egg-star": { lin: "star", baby: "baby-twinkle" },
+  };
+
+  // ---- state ----
+  let g = null;                 // current game pet
+  let care = 78;                // 0..100
+  let joy = 70;                 // 0..100
+  let gLast = performance.now();
+  let lastSave = 0;             // last time the pet was written to browser storage
+  let shown = null;             // sprite currently in the game <img>
+  let lessonShown = "";         // stage|grade of the lesson banner on screen
+
+  const shortName = (id) => (NAMES[id] || id).split(" (")[0];
+
+  const clampNumber = (v, lo, hi, fallback) =>
+    typeof v === "number" && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : fallback;
+
+  // ---- browser save (localStorage) ----
+  function saveGame() {
+    if (!g) return;
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        v: 1,
+        egg: g.egg,
+        stage: g.stage,
+        timer: g.timer,
+        path: g.path,
+        careSum: g.careSum,
+        careTime: g.careTime,
+        zeroTime: g.zeroTime,
+        care: care,
+        joy: joy,
+      }));
+      localStorage.removeItem(LEGACY_SAVE_KEY);
+    } catch (e) {
+      // Storage can be blocked or full. The game still works without a save.
+    }
+    lastSave = performance.now();
+  }
+
+  function clearSavedPet() {
+    try {
+      localStorage.removeItem(SAVE_KEY);
+      localStorage.removeItem(LEGACY_SAVE_KEY);
+    } catch (e) { /* ignore */ }
+  }
+
+  // Read and check a saved pet. Rebuild the form from egg + stage + care route.
+  function loadGame() {
+    let raw;
+    try { raw = localStorage.getItem(SAVE_KEY) || localStorage.getItem(LEGACY_SAVE_KEY); } catch (e) { return false; }
+    if (!raw) return false;
+    try {
+      const s = JSON.parse(raw);
+      if (!s || s.v !== 1 || !GAME_EGGS[s.egg]) return false;
+      if (!["baby", "child", "teen", "adult", "angel"].includes(s.stage)) return false;
+      if (!Array.isArray(s.path)) return false;
+      const path = s.path.slice(0, 3);
+      if (path.length !== s.path.length || path.some((x) => !["good", "mixed", "poor"].includes(x))) return false;
+      const need = { baby: 0, child: 1, teen: 2, adult: 3 }[s.stage];
+      if (need !== undefined && path.length !== need) return false;
+
+      const info = GAME_EGGS[s.egg];
+      const lin = info.lin;
+      let savedCare = clampNumber(s.care, 0, 100, 78);
+      const savedJoy = clampNumber(s.joy, 0, 100, 70);
+      if (s.stage === "angel") savedCare = 0;
+
+      const isTimed = s.stage === "baby" || s.stage === "child" || s.stage === "teen";
+      const timerMax = STAGES[s.stage] || 0;
+      const timer = isTimed ? clampNumber(s.timer, 0, timerMax, timerMax) : 0;
+      let zeroTime = clampNumber(s.zeroTime, 0, ANGEL_AFTER, 0);
+      if (savedCare > 0 && s.stage !== "angel") zeroTime = 0;
+      if (s.stage === "angel") zeroTime = ANGEL_AFTER;
+      let careTime = 0, careSum = 0;
+      if (isTimed) {
+        careTime = clampNumber(s.careTime, 0, timerMax, 0);
+        careSum = clampNumber(s.careSum, 0, 100 * careTime, 0);
+      }
+
+      let sprite, perfect = false;
+      if (s.stage === "baby") {
+        sprite = info.baby;
+      } else if (s.stage === "child" || s.stage === "teen") {
+        sprite = formId(s.stage, lin, path);
+      } else if (s.stage === "adult") {
+        perfect = path.every((x) => x === "good");
+        sprite = perfect ? "adult-monarch" : formId("adult", lin, path);
+      } else if (path.length === 0) {
+        sprite = info.baby;
+      } else if (path.length === 1) {
+        sprite = formId("child", lin, path);
+      } else if (path.length === 2) {
+        sprite = formId("teen", lin, path);
+      } else {
+        perfect = path.every((x) => x === "good");
+        sprite = perfect ? "adult-monarch" : formId("adult", lin, path);
+      }
+      if (!NAMES[sprite]) return false;
+
+      g = {
+        egg: s.egg,
+        lineage: lin,
+        stage: s.stage,
+        sprite,
+        timer,
+        grades: { baby: path[0] || null, child: path[1] || null, teen: path[2] || null },
+        path,
+        careSum,
+        careTime,
+        zeroTime,
+        perfect,
+      };
+      care = savedCare;
+      joy = savedJoy;
+      gLast = performance.now();
+      lastSave = gLast;
+      document.querySelectorAll(".game-egg").forEach((b) =>
+        b.classList.toggle("active", b.dataset.gameEgg === g.egg)
+      );
+      lessonShown = "";
+      saveGame();
+      flashGame("Welcome back!");
+      renderGame();
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function flashGame(text) {
+    const el = $("gameMsg");
+    el.textContent = text;
+    el.classList.remove("show");
+    void el.offsetWidth;
+    el.classList.add("show");
+  }
+
+  function popPet() {
+    petWrap.classList.remove("pop");
+    void petWrap.offsetWidth;
+    petWrap.classList.add("pop");
+  }
+
+  // Show the latest trait the pet learned. Animate it only when it is new.
+  function setLesson(stageKey, grade, animate) {
+    const info = TRAITS[stageKey][grade];
+    const el = $("gameLesson");
+    lessonShown = stageKey + "|" + grade;
+    el.hidden = false;
+    el.className = "lesson " + grade;
+    $("gameLessonKicker").textContent =
+      "Trait learned · " + TRAIT_STAGE[stageKey] + " stage · " + grade + " care";
+    $("gameLessonName").textContent = info.name;
+    $("gameLessonText").textContent = info.lesson;
+    if (animate) {
+      void el.offsetWidth;
+      el.classList.add("pop-lesson");
+    }
+  }
+
+  function updateLesson() {
+    const idx = g.path.length - 1;
+    if (idx < 0) {
+      $("gameLesson").hidden = true;
+      lessonShown = "";
+      return;
+    }
+    const stageKey = ["baby", "child", "teen"][idx];
+    const grade = g.path[idx];
+    if (lessonShown !== stageKey + "|" + grade) setLesson(stageKey, grade, false);
+  }
+
+  function startGame(eggId) {
+    const id = GAME_EGGS[eggId] ? eggId : "egg-dawn";
+    const info = GAME_EGGS[id];
+    g = {
+      egg: id,
+      lineage: info.lin,
+      stage: "baby",
+      sprite: info.baby,
+      timer: STAGES.baby,
+      grades: { baby: null, child: null, teen: null },
+      path: [],
+      careSum: 0,
+      careTime: 0,
+      zeroTime: 0,
+      perfect: false,
+    };
+    care = 78;
+    joy = 70;
+    gLast = performance.now();
+    lastSave = 0;
+    document.querySelectorAll(".game-egg").forEach((b) =>
+      b.classList.toggle("active", b.dataset.gameEgg === id)
+    );
+    saveGame();
+    flashGame("Hi!");
+    renderGame();
+  }
+
+  function evolveGame() {
+    const s = g.stage;
+    if (s !== "baby" && s !== "child" && s !== "teen") return;
+    const avg = g.careTime > 0 ? g.careSum / g.careTime : care;
+    const grade = gradeFor(avg);
+    g.grades[s] = grade;
+    g.path.push(grade);
+    if (s === "baby") {
+      g.stage = "child";
+      g.sprite = formId("child", g.lineage, g.path);
+    } else if (s === "child") {
+      g.stage = "teen";
+      g.sprite = formId("teen", g.lineage, g.path);
+    } else {
+      g.stage = "adult";
+      g.perfect = g.path.every((x) => x === "good");
+      g.sprite = g.perfect ? "adult-monarch" : formId("adult", g.lineage, g.path);
+    }
+    g.timer = STAGES[g.stage] || 0;
+    g.careSum = 0;
+    g.careTime = 0;
+    g.zeroTime = 0;
+    saveGame();
+    setLesson(s, grade, true);
+    flashGame("Learned: " + TRAITS[s][grade].name);
+    popPet();
+  }
+
+  function renderGame() {
+    if (!g) return;
+    const st = g.stage;
+    const sick = st !== "angel" && care <= 0;
+    const id = st === "angel" ? "state-angel" : sick ? "state-sick" : g.sprite;
+    if (id !== shown) {
+      shown = id;
+      petImg.src = "sprites/" + id + ".svg";
+      petImg.alt = shortName(id);
+    }
+    lcd.classList.toggle("sick", sick);
+
+    const careShown = Math.ceil(care);
+    $("gameCareOut").textContent = careShown;
+    $("gameJoyOut").textContent = Math.ceil(joy);
+    $("gameCareBar").style.width = care + "%";
+    $("gameCareBar").style.background = care < 25 ? "#ef6b6b" : care < 55 ? "#e0a92e" : "#4fa35c";
+    $("gameCareFill").style.width = care + "%";
+    $("gameCareFill").style.background = care < 25 ? "#ef6b6b" : care < 55 ? "#e0a92e" : "#4fa35c";
+    $("gameJoyBar").style.width = joy + "%";
+
+    const linText = LIN_LABEL[g.lineage].toUpperCase() + " LINE";
+    const name = shortName(g.sprite);
+    $("gameStageLabel").textContent = STAGE_WORD[st].toUpperCase() + " · " + linText;
+    $("gamePetName").textContent = name;
+
+    // stage progress
+    const total = STAGES[st] || 0;
+    if (st === "angel") {
+      $("gameNextLabel").textContent = "Game over";
+      $("gameNextTime").textContent = "—";
+      $("gameStageBar").style.width = "0%";
+    } else if (st === "adult") {
+      $("gameNextLabel").textContent = g.perfect ? "Perfect care · final form ★" : "Grown up · final form";
+      $("gameNextTime").textContent = "done";
+      $("gameStageBar").style.width = "100%";
+    } else {
+      $("gameNextLabel").textContent = "Next form in";
+      $("gameNextTime").textContent = Math.max(0, g.timer).toFixed(1) + " s";
+      $("gameStageBar").style.width = Math.max(0, Math.min(1, g.timer / total)) * 100 + "%";
+    }
+
+    // trait chips + latest lesson banner
+    for (const key of ["baby", "child", "teen"]) {
+      const grade = g.grades[key];
+      const info = grade ? TRAITS[key][grade] : null;
+      const chip = $(TRAIT_CHIP[key]);
+      chip.className = "chip" + (grade ? " " + grade : "");
+      chip.textContent = info ? TRAIT_STAGE[key] + " · " + info.name : TRAIT_STAGE[key] + " trait";
+      chip.title = info
+        ? TRAIT_STAGE[key] + " care: " + grade + " · " + info.lesson
+        : TRAIT_STAGE[key] + " trait not learned yet";
+    }
+    $("gamePathCount").textContent = g.path.length + " of 3 traits";
+    updateLesson();
+
+    // live pill + status text
+    let live = "HAPPY", liveCls = "game-live";
+    let status, statusCls = "game-status";
+    if (st === "angel") {
+      live = "GAME OVER"; liveCls += " sick";
+      status = name + " is gone. Pick a new egg to raise again.";
+      statusCls += " bad";
+    } else if (sick) {
+      live = "SICK"; liveCls += " sick";
+      status = "Care is 0! Feed " + name + " within " +
+        Math.max(0, ANGEL_AFTER - g.zeroTime).toFixed(1) + " s.";
+      statusCls += " bad";
+    } else if (st === "adult") {
+      live = "GROWN UP"; liveCls += " adult";
+      status = g.perfect
+        ? "Perfect care! This pet became the secret Monarch."
+        : name + " is all grown up. Keep feeding and playing for fun.";
+      statusCls += " good";
+    } else if (care < 30) {
+      live = "HUNGRY"; liveCls += " warn";
+      status = name + " is very hungry. Feed it!";
+      statusCls += " warn";
+    } else if (joy < 30) {
+      live = "BORED"; liveCls += " warn";
+      status = name + " is bored. Play with it!";
+      statusCls += " warn";
+    } else {
+      status = name + " feels good. Care decides what it learns next.";
+    }
+    const liveEl = $("gameLive");
+    if (liveEl.textContent !== live) liveEl.textContent = live;
+    if (liveEl.className !== liveCls) liveEl.className = liveCls;
+    const statusEl = $("gameStatus");
+    if (statusEl.textContent !== status) statusEl.textContent = status;
+    if (statusEl.className !== statusCls) statusEl.className = statusCls;
+
+    $("gameFeed").disabled = st === "angel";
+    $("gamePlay").disabled = st === "angel" || care <= 0;
+  }
+
+  function feed() {
+    if (!g || g.stage === "angel") return;
+    care = Math.min(100, care + FEED_CARE);
+    joy = Math.min(100, joy + FEED_JOY);
+    saveGame();
+    flashGame("Yum!");
+    popPet();
+    renderGame();
+  }
+
+  function playWithPet() {
+    if (!g || g.stage === "angel") return;
+    if (care <= 0) { flashGame("Too weak..."); return; }
+    joy = Math.min(100, joy + PLAY_JOY);
+    care = Math.max(0, care - PLAY_CARE_COST);
+    saveGame();
+    flashGame("Wheee!");
+    popPet();
+    renderGame();
+  }
+
+  // ---- game clock ----
+  function gameTick(now) {
+    const dt = Math.min(0.1, (now - gLast) / 1000);
+    gLast = now;
+    if (playView.hidden || !g) { requestAnimationFrame(gameTick); return; } // pause while demo is open
+    if (g.stage !== "angel") {
+      if (care > 0) care = Math.max(0, care - CARE_DECAY * dt);
+      if (joy > 0) joy = Math.max(0, joy - JOY_DECAY * dt);
+      if (g.stage === "baby" || g.stage === "child" || g.stage === "teen") {
+        g.careSum += care * dt;
+        g.careTime += dt;
+        g.timer -= dt;
+        if (g.timer <= 0) evolveGame();
+      }
+      if (care <= 0) {
+        g.zeroTime += dt;
+        if (g.zeroTime >= ANGEL_AFTER) {
+          g.stage = "angel";
+          g.timer = 0;
+          flashGame("Oh no...");
+          saveGame();
+        }
+      } else {
+        g.zeroTime = 0;
+      }
+    }
+    if (g.stage !== "angel" && now - lastSave >= 500) saveGame();
+    renderGame();
+    requestAnimationFrame(gameTick);
+  }
+
+  // ---- mode switch + controls ----
+  const tabs = [...document.querySelectorAll(".switch-btn")];
+  const views = { play: $("playView"), demo: $("demoView") };
+  function showView(name) {
+    if (!views[name]) return;
+    Object.keys(views).forEach((key) => { views[key].hidden = key !== name; });
+    tabs.forEach((tab) => {
+      const on = tab.dataset.view === name;
+      tab.classList.toggle("active", on);
+      tab.setAttribute("aria-selected", on ? "true" : "false");
+      tab.tabIndex = on ? 0 : -1;
+    });
+    if (name === "demo") saveGame();
+    if (name === "play") {
+      gLast = performance.now();
+      renderGame();
+    }
+  }
+  tabs.forEach((tab, index) => {
+    tab.addEventListener("click", () => showView(tab.dataset.view));
+    tab.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      e.preventDefault();
+      const next = tabs[(index + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+      next.focus();
+      showView(next.dataset.view);
+    });
+  });
+
+  $("gameFeed").addEventListener("click", feed);
+  $("gamePlay").addEventListener("click", playWithPet);
+  $("gameFresh").addEventListener("click", () => {
+    clearSavedPet();
+    startGame(g ? g.egg : "egg-dawn");
+  });
+  document.querySelectorAll(".game-egg").forEach((b) =>
+    b.addEventListener("click", () => {
+      clearSavedPet();
+      startGame(b.dataset.gameEgg);
+    })
+  );
+
+  // Keep the latest pet when the page closes, reloads or goes to the background.
+  window.addEventListener("pagehide", saveGame);
+  window.addEventListener("beforeunload", saveGame);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) saveGame();
+  });
+
+  if (!loadGame()) startGame("egg-dawn");
+  showView("play");
+  requestAnimationFrame(gameTick);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "siteId": "3f2c9a1e-7b4d-4c8e-9a6f-1d2e3f4a5b6c",
+  "name": "Tamaphony LCD Demo",
+  "preview": "https://tamagotchi-lcd-demo-ajmr75-preview.freebuff.site",
+  "production": "https://tamagotchi-lcd-demo-ajmr75.freebuff.site",
+  "manifest": "deploy.json"
+}
