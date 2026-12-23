@@ -263,6 +263,7 @@
   }
   .game-live.warn { background: #fff5dd; color: #8a5a12; border-color: rgba(138, 90, 18, .14); }
   .game-live.sick { background: #fde8e8; color: #a52a2a; border-color: rgba(165, 42, 42, .14); }
+  .game-live.egg { background: #fff5dd; color: #8a5a12; border-color: rgba(138, 90, 18, .14); }
   .game-live.adult { background: #f3ead2; color: #7c5a16; border-color: rgba(124, 90, 22, .14); }
   .stage-body {
     position: relative; flex: 1 1 auto; min-height: 0;
@@ -550,15 +551,15 @@
     <section class="stage" aria-label="Pet stage">
       <div class="stage-head">
         <div>
-          <div class="game-eyebrow" id="gameStageLabel">BABY · DAWN LINE</div>
-          <h1 id="gamePetName">Ember</h1>
+          <div class="game-eyebrow" id="gameStageLabel">EGG · DAWN LINE</div>
+          <h1 id="gamePetName">Dawn Egg</h1>
         </div>
-        <span class="game-live" id="gameLive">HAPPY</span>
+        <span class="game-live egg" id="gameLive">HATCHING</span>
       </div>
       <div class="stage-body">
         <div class="device game-device">
           <div class="lcd game-lcd" id="gameLcd">
-            <div class="game-pet" id="gamePetWrap" role="button" tabindex="0" aria-label="Pet Ember: tap to hear its sound" title="Tap to hear Ember"><img id="gamePet" src="sprites/baby-ember.svg" alt="Ember" width="16" height="16"></div>
+            <div class="game-pet" id="gamePetWrap" role="button" tabindex="0" aria-label="Pet Dawn Egg: tap to hear its sound" title="Tap to hear Dawn Egg"><img id="gamePet" src="sprites/egg-dawn.svg" alt="Dawn Egg" width="16" height="16"></div>
             <div class="gmsg" id="gameMsg" aria-hidden="true"></div>
             <div class="g-meter" aria-hidden="true"><span id="gameCareFill"></span></div>
           </div>
@@ -566,7 +567,7 @@
         </div>
       </div>
       <div class="stage-foot">
-        <p class="game-status" id="gameStatus" role="status">Ember feels good. Care decides what it learns next.</p>
+        <p class="game-status" id="gameStatus" role="status">Dawn Egg is warm. Hatch in 0:20.</p>
         <div class="lesson" id="gameLesson" hidden>
           <span class="lesson-kicker" id="gameLessonKicker">Trait learned</span>
           <b id="gameLessonName">Sunny Start</b>
@@ -587,7 +588,7 @@
         </button>
       </div>
       <div class="game-progress">
-        <div class="gp-head"><span id="gameNextLabel">Next form in</span><b id="gameNextTime">10.0 s</b></div>
+        <div class="gp-head"><span id="gameNextLabel">Hatch in</span><b id="gameNextTime">0:20</b></div>
         <div class="jbar" aria-hidden="true"><span id="gameStageBar"></span></div>
       </div>
       <div class="stats">
@@ -609,18 +610,18 @@
         </div>
       </div>
       <div class="newpet">
-        <div class="newpet-head"><span>Hatch a new egg</span><small>Starts a fresh baby</small></div>
+        <div class="newpet-head"><span>Hatch a new egg</span><small>Starts a fresh egg</small></div>
         <div class="game-eggs">
           <button type="button" class="btn game-egg active" data-game-egg="egg-dawn"><img src="sprites/egg-dawn.svg" alt="">Dawn</button>
           <button type="button" class="btn game-egg" data-game-egg="egg-moss"><img src="sprites/egg-moss.svg" alt="">Moss</button>
           <button type="button" class="btn game-egg" data-game-egg="egg-star"><img src="sprites/egg-star.svg" alt="">Star</button>
         </div>
         <div class="fresh-row">
-          <button type="button" class="btn fresh" id="gameFresh" title="Clears the saved pet and starts a fresh baby from the same egg line.">Start fresh</button>
+          <button type="button" class="btn fresh" id="gameFresh" title="Clears the saved pet and starts a fresh egg from the same egg line.">Start fresh</button>
           <small>Clears the saved pet. The game saves by itself.</small>
         </div>
       </div>
-      <p class="game-tip">Tap the pet to hear its call. Each stage teaches 1 named trait from its average care: good ≥ 65, mixed ≥ 30, poor &lt; 30. All three good → secret Monarch.</p>
+      <p class="game-tip">New pets start as an egg. Egg: 20 s · Baby: 1 min · Child: 2 min · Teen: 3 min. Tap the pet to hear its call. Each stage teaches 1 named trait from its average care: good ≥ 65, mixed ≥ 30, poor &lt; 30. All three good → secret Monarch.</p>
     </aside>
   </div>
 </section>
@@ -1275,10 +1276,12 @@
   const FEED_JOY = 3;
   const PLAY_JOY = 24;
   const PLAY_CARE_COST = 3;
+  // Seconds per stage in Play mode. Egg first, then a slower digital-pet pace.
+  const PLAY_TIME = { egg: 20, baby: 60, child: 120, teen: 180 };
   const SAVE_KEY = "tamaphony-pet-v1";
   const LEGACY_SAVE_KEY = "tamagotchi-pet-v1";   // old saves move to SAVE_KEY on load
   const LIN_LABEL = { dawn: "Dawn", moss: "Moss", star: "Star" };
-  const STAGE_WORD = { baby: "Baby", child: "Child", teen: "Teen", adult: "Adult", angel: "Angel" };
+  const STAGE_WORD = { egg: "Egg", baby: "Baby", child: "Child", teen: "Teen", adult: "Adult", angel: "Angel" };
   const TRAIT_STAGE = { baby: "Baby", child: "Child", teen: "Teen" };
   const TRAIT_CHIP = { baby: "gameTraitBaby", child: "gameTraitChild", teen: "gameTraitTeen" };
   // Keep this in sync with TRAITS in build_sprites.py / manifest.json.
@@ -1320,6 +1323,7 @@
   function displaySpriteId() {
     if (!g) return "egg-dawn";
     if (g.stage === "angel") return "state-angel";
+    if (g.stage === "egg") return g.sprite;
     if (care <= 0) return "state-sick";
     return g.sprite;
   }
@@ -1335,6 +1339,11 @@
 
   const clampNumber = (v, lo, hi, fallback) =>
     typeof v === "number" && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : fallback;
+
+  function formatWait(sec) {
+    const total = Math.max(0, Math.ceil(sec));
+    return Math.floor(total / 60) + ":" + String(total % 60).padStart(2, "0");
+  }
 
   // ---- browser save (localStorage) ----
   function saveGame() {
@@ -1374,11 +1383,11 @@
     try {
       const s = JSON.parse(raw);
       if (!s || s.v !== 1 || !GAME_EGGS[s.egg]) return false;
-      if (!["baby", "child", "teen", "adult", "angel"].includes(s.stage)) return false;
+      if (!["egg", "baby", "child", "teen", "adult", "angel"].includes(s.stage)) return false;
       if (!Array.isArray(s.path)) return false;
       const path = s.path.slice(0, 3);
       if (path.length !== s.path.length || path.some((x) => !["good", "mixed", "poor"].includes(x))) return false;
-      const need = { baby: 0, child: 1, teen: 2, adult: 3 }[s.stage];
+      const need = { egg: 0, baby: 0, child: 1, teen: 2, adult: 3 }[s.stage];
       if (need !== undefined && path.length !== need) return false;
 
       const info = GAME_EGGS[s.egg];
@@ -1387,20 +1396,24 @@
       const savedJoy = clampNumber(s.joy, 0, 100, 70);
       if (s.stage === "angel") savedCare = 0;
 
-      const isTimed = s.stage === "baby" || s.stage === "child" || s.stage === "teen";
-      const timerMax = STAGES[s.stage] || 0;
+      const isGrowing = s.stage === "baby" || s.stage === "child" || s.stage === "teen";
+      const isTimed = isGrowing || s.stage === "egg";
+      const timerMax = isTimed ? PLAY_TIME[s.stage] || 0 : 0;
       const timer = isTimed ? clampNumber(s.timer, 0, timerMax, timerMax) : 0;
       let zeroTime = clampNumber(s.zeroTime, 0, ANGEL_AFTER, 0);
       if (savedCare > 0 && s.stage !== "angel") zeroTime = 0;
       if (s.stage === "angel") zeroTime = ANGEL_AFTER;
+      if (s.stage === "egg") zeroTime = 0;
       let careTime = 0, careSum = 0;
-      if (isTimed) {
+      if (isGrowing) {
         careTime = clampNumber(s.careTime, 0, timerMax, 0);
         careSum = clampNumber(s.careSum, 0, 100 * careTime, 0);
       }
 
       let sprite, perfect = false;
-      if (s.stage === "baby") {
+      if (s.stage === "egg") {
+        sprite = s.egg;
+      } else if (s.stage === "baby") {
         sprite = info.baby;
       } else if (s.stage === "child" || s.stage === "teen") {
         sprite = formId(s.stage, lin, path);
@@ -1500,9 +1513,9 @@
     g = {
       egg: id,
       lineage: info.lin,
-      stage: "baby",
-      sprite: info.baby,
-      timer: STAGES.baby,
+      stage: "egg",
+      sprite: id,
+      timer: PLAY_TIME.egg,
       grades: { baby: null, child: null, teen: null },
       path: [],
       careSum: 0,
@@ -1519,13 +1532,28 @@
       b.classList.toggle("active", b.dataset.gameEgg === id)
     );
     saveGame();
-    flashGame("Hi!");
+    flashGame("An egg!");
     renderGame();
     if (opts.action) sfx(opts.action, true, g.sprite);
   }
 
   function evolveGame() {
     const s = g.stage;
+    if (s === "egg") {
+      g.stage = "baby";
+      g.sprite = GAME_EGGS[g.egg].baby;
+      g.timer = PLAY_TIME.baby;
+      g.grades = { baby: null, child: null, teen: null };
+      g.path = [];
+      g.careSum = 0;
+      g.careTime = 0;
+      g.zeroTime = 0;
+      saveGame();
+      flashGame("Hatched!");
+      popPet();
+      sfx("hatch", false, g.sprite);
+      return;
+    }
     if (s !== "baby" && s !== "child" && s !== "teen") return;
     const avg = g.careTime > 0 ? g.careSum / g.careTime : care;
     const grade = gradeFor(avg);
@@ -1542,7 +1570,7 @@
       g.perfect = g.path.every((x) => x === "good");
       g.sprite = g.perfect ? "adult-monarch" : formId("adult", g.lineage, g.path);
     }
-    g.timer = STAGES[g.stage] || 0;
+    g.timer = PLAY_TIME[g.stage] || 0;
     g.careSum = 0;
     g.careTime = 0;
     g.zeroTime = 0;
@@ -1590,7 +1618,7 @@
     $("gamePetName").textContent = name;
 
     // stage progress
-    const total = STAGES[st] || 0;
+    const total = PLAY_TIME[st] || 0;
     if (st === "angel") {
       $("gameNextLabel").textContent = "Game over";
       $("gameNextTime").textContent = "—";
@@ -1600,8 +1628,8 @@
       $("gameNextTime").textContent = "done";
       $("gameStageBar").style.width = "100%";
     } else {
-      $("gameNextLabel").textContent = "Next form in";
-      $("gameNextTime").textContent = Math.max(0, g.timer).toFixed(1) + " s";
+      $("gameNextLabel").textContent = st === "egg" ? "Hatch in" : "Next form in";
+      $("gameNextTime").textContent = formatWait(g.timer);
       $("gameStageBar").style.width = Math.max(0, Math.min(1, g.timer / total)) * 100 + "%";
     }
 
@@ -1622,7 +1650,10 @@
     // live pill + status text
     let live = "HAPPY", liveCls = "game-live";
     let status, statusCls = "game-status";
-    if (st === "angel") {
+    if (st === "egg") {
+      live = "HATCHING"; liveCls += " egg";
+      status = name + " is warm. Hatch in " + formatWait(g.timer) + ".";
+    } else if (st === "angel") {
       live = "GAME OVER"; liveCls += " sick";
       status = name + " is gone. Pick a new egg to raise again.";
       statusCls += " bad";
@@ -1655,12 +1686,12 @@
     if (statusEl.textContent !== status) statusEl.textContent = status;
     if (statusEl.className !== statusCls) statusEl.className = statusCls;
 
-    $("gameFeed").disabled = st === "angel";
-    $("gamePlay").disabled = st === "angel" || care <= 0;
+    $("gameFeed").disabled = st === "angel" || st === "egg";
+    $("gamePlay").disabled = st === "angel" || st === "egg" || care <= 0;
   }
 
   function feed() {
-    if (!g || g.stage === "angel") return;
+    if (!g || g.stage === "angel" || g.stage === "egg") return;
     const voice = displaySpriteId();
     const wasSick = care <= 0;
     care = Math.min(100, care + FEED_CARE);
@@ -1674,7 +1705,7 @@
   }
 
   function playWithPet() {
-    if (!g || g.stage === "angel") return;
+    if (!g || g.stage === "angel" || g.stage === "egg") return;
     if (care <= 0) {
       flashGame("Too weak...");
       popPet();
@@ -1704,30 +1735,36 @@
     gLast = now;
     if (playView.hidden || !g) { requestAnimationFrame(gameTick); return; } // pause while demo is open
     if (g.stage !== "angel") {
-      if (care > 0) care = Math.max(0, care - CARE_DECAY * dt);
-      if (joy > 0) joy = Math.max(0, joy - JOY_DECAY * dt);
-      if (g.stage === "baby" || g.stage === "child" || g.stage === "teen") {
-        g.careSum += care * dt;
-        g.careTime += dt;
+      if (g.stage === "egg") {
+        // The egg needs no care. It only waits to hatch.
         g.timer -= dt;
         if (g.timer <= 0) evolveGame();
-      }
-      if (care <= 0) {
-        if (!sickWarned) {
-          sickWarned = true;
-          sfx("sick", false, "state-sick");
-        }
-        g.zeroTime += dt;
-        if (g.zeroTime >= ANGEL_AFTER) {
-          g.stage = "angel";
-          g.timer = 0;
-          flashGame("Oh no...");
-          saveGame();
-          sfx("angel", false, "state-angel");
-        }
       } else {
-        g.zeroTime = 0;
-        sickWarned = false;
+        if (care > 0) care = Math.max(0, care - CARE_DECAY * dt);
+        if (joy > 0) joy = Math.max(0, joy - JOY_DECAY * dt);
+        if (g.stage === "baby" || g.stage === "child" || g.stage === "teen") {
+          g.careSum += care * dt;
+          g.careTime += dt;
+          g.timer -= dt;
+          if (g.timer <= 0) evolveGame();
+        }
+        if (care <= 0) {
+          if (!sickWarned) {
+            sickWarned = true;
+            sfx("sick", false, "state-sick");
+          }
+          g.zeroTime += dt;
+          if (g.zeroTime >= ANGEL_AFTER) {
+            g.stage = "angel";
+            g.timer = 0;
+            flashGame("Oh no...");
+            saveGame();
+            sfx("angel", false, "state-angel");
+          }
+        } else {
+          g.zeroTime = 0;
+          sickWarned = false;
+        }
       }
     }
     if (g.stage !== "angel" && now - lastSave >= 500) saveGame();

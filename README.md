@@ -50,9 +50,9 @@ python3 files/tamaphony/build_sprites.py
 
 ## Game rules
 
-- Play starts with a hatched Dawn baby. Pick Dawn, Moss or Star to start a fresh baby from another egg line.
+- Play starts with a Dawn egg. It hatches into a baby after 20 seconds. Pick Dawn, Moss or Star to start a fresh egg from another egg line. Start fresh clears the save and starts a new egg.
 - Feed adds care and a little joy. Play adds joy and costs a little care. Both drop over time.
-- Each stage lasts 12 seconds. Average care sets the grade: good ≥ 65, mixed ≥ 30, poor < 30.
+- Play stage timers: egg 20 seconds, baby 1 minute, child 2 minutes, teen 3 minutes. Average care sets the grade: good ≥ 65, mixed ≥ 30, poor < 30. The Sprite demo keeps short timers and has Skip stage.
 - Each stage teaches one named trait from its grade. All three grades good leads to the secret Monarch.
-- The pet saves in the browser. Start fresh clears the save and starts a new baby.
+- The pet saves in the browser. Start fresh clears the save and starts a new egg.
 - Tap the pet to hear its call. Feed, Play, eggs and growing each have their own sound, and every sprite variant has its own voice.
