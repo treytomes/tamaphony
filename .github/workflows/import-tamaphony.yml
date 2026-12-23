@@ -1,0 +1,34 @@
+name: Import Tamaphony site archive
+
+on:
+  push:
+    paths:
+      - '.github/workflows/import-tamaphony.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download the site archive
+        run: curl -fsSL "https://tamagotchi-lcd-demo-ajmr75-preview.freebuff.site/import-tamaphony.tar.gz" -o /tmp/import-tamaphony.tar.gz
+      - name: Unpack and push
+        run: |
+          set -e
+          tar -xzf /tmp/import-tamaphony.tar.gz
+          rm -f site/public/import-tamaphony.tar.gz .github/workflows/import-tamaphony.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to import"
+          else
+            git commit -m "Shape rules and facts into an audited knowledge base"
+            git push origin HEAD:main
+          fi
