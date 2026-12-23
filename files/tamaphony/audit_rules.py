@@ -186,8 +186,8 @@ def main():
     check(play["careDecayPerSecond"] > 0 and play["joyDecayPerSecond"] > 0, "Play decay rates must be positive")
     check(play["feed"]["joyGain"] > 0, "Play feed joy gain must be positive")
     check("careGain" not in play["feed"], "Play feed must not add Care at once; R25 digestion adds it")
-    check(stomach["capacity"] >= 2 * stomach["mealSize"] and stomach["capacity"] < 3 * stomach["mealSize"],
-          "stomach capacity must let two quick meals fit and refuse a third")
+    check(stomach["capacity"] >= 3 * stomach["mealSize"] and stomach["capacity"] < 4 * stomach["mealSize"],
+          "stomach capacity must let three quick meals fit and refuse a fourth")
     check(stomach["mealSize"] > 0 and stomach["digestPerSecond"] > 0, "stomach meal and digestion must be positive")
     check(abs(stomach["mealSize"] / stomach["digestPerSecond"] - 5) < 1e-9,
           "one meal must digest in 5 seconds")
@@ -215,6 +215,8 @@ def main():
     check(set(mins) == set(grades["scale"]), "grade thresholds must match the grade scale")
     check(mins["good"] > mins["mixed"] > mins["poor"] >= 0, "grade thresholds must descend")
     check(mins["poor"] == 0, "poor threshold must be 0 so every average has a grade")
+    check(mins["good"] == 65 and mins["mixed"] == 35,
+          "grade thresholds must be good 65, mixed 35, poor 0")
 
     # ---- 4. lineages, sprites and traits ----------------------------------
     check(len(lineages) == 3, "expected 3 lineages")

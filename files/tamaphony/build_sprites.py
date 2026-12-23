@@ -706,12 +706,14 @@ def build_chart():
     p.append(f'<text x="{lx}" y="113" font-size="11.5" font-weight="700" fill="{INK}">'
              f'BRANCH COLOUR = CARE GRADE FOR THE STAGE JUST FINISHED:</text>')
     lx = 486
+    grade_min = FACTS["grades"]["minimumAverageCare"]
     for g in GRADES:
         col = GRADE_COLORS[g]
         p.append(f'<line x1="{lx}" y1="109" x2="{lx + 22}" y2="109" stroke="{col}" stroke-width="3"/>')
         p.append(f'<path d="M{lx + 30} 109 l-8 -4.5 v9 z" fill="{col}"/>')
+        label = f"&lt; {grade_min['mixed']}" if g == "poor" else f"≥ {grade_min[g]}"
         p.append(f'<text x="{lx + 38}" y="113" font-size="11.5" fill="{INK}">{g} '
-                 f'({"≥ 65" if g == "good" else "≥ 30" if g == "mixed" else "&lt; 30"})</text>')
+                 f'({label})</text>')
         lx += 170
     p.append(f'<text x="1000" y="113" font-size="11.5" fill="{MUTED}">'
              f'corner badges = earlier care grades</text>')
@@ -1058,6 +1060,49 @@ def build_demo_options():
 
     block = start + "\n" + "\n".join(parts) + "\n        " + end
     html = re.sub(re.escape(start) + r".*?" + re.escape(end), lambda _m: block, html, flags=re.S)
+
+    # Refresh the static rule copy from rules.json (the page also repaints it at runtime).
+    g = FACTS["grades"]["minimumAverageCare"]
+    stages = FACTS["stages"]
+    mess = FACTS["mess"]
+    sleep = FACTS["sleep"]
+    gauges = FACTS["gauges"]
+
+    def time_short(sec):
+        if sec >= 60 and sec % 60 == 0:
+            return f"{sec // 60} min"
+        return f"{sec} s"
+
+    care_warn = gauges["care"]["warnBelow"]
+    joy_warn = gauges["joy"]["warnBelow"]
+    call_text = (
+        f"Care or Joy under {care_warn} → the pet calls; tap the pet to answer."
+        if care_warn == joy_warn else
+        f"Care under {care_warn} or Joy under {joy_warn} → the pet calls; tap the pet to answer."
+    )
+    tip = (
+        "New pets start as an egg. Egg: " + time_short(stages["egg"]["playSeconds"]) +
+        " · Baby: " + time_short(stages["baby"]["playSeconds"]) +
+        " · Child: " + time_short(stages["child"]["playSeconds"]) +
+        " · Teen: " + time_short(stages["teen"]["playSeconds"]) +
+        ". Feed fills the stomach; digestion adds Care over time. Feed " +
+        str(mess["feedsPerMess"]) + " times → mess; tap the mess to clean it. " +
+        call_text +
+        f" After {sleep['sleepyAfterAwakeSeconds']} s awake, a {sleep['sleepSeconds']} s nap: "
+        "Care drains slower, Joy refills; tap to wake." +
+        " Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ " +
+        str(g["good"]) + ", mixed ≥ " + str(g["mixed"]) +
+        ", poor &lt; " + str(g["mixed"]) + ". All three good → secret Monarch."
+    )
+    note = (
+        "Stage grade from time-weighted average care: good ≥ " + str(g["good"]) +
+        " · mixed ≥ " + str(g["mixed"]) + " · poor &lt; " + str(g["mixed"]) +
+        ". Route shows baby → child → teen care grades. Perfect care (all three good) → Monarch."
+    )
+    html = re.sub(r'(<p class="game-tip" id="gameTip">).*?(</p>)',
+                  lambda m: m.group(1) + tip + m.group(2), html, count=1, flags=re.S)
+    html = re.sub(r'(<div class="jnote" id="gradesNote">).*?(</div>)',
+                  lambda m: m.group(1) + note + m.group(2), html, count=1, flags=re.S)
     with open(path, "w") as f:
         f.write(html)
 

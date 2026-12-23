@@ -143,17 +143,17 @@
       "sickToAngelSeconds": 8
     },
     "stomach": {
-      "capacity": 80,
+      "capacity": 96,
       "mealSize": 32,
       "digestPerSecond": 6.4,
-      "note": "Hidden fullness. Feed adds one meal (32). Digestion turns fullness into Care at 6.4 per second (one meal takes 5 seconds). A Feed that would push fullness over capacity (80) is refused with 'Too full...'."
+      "note": "Hidden fullness. Feed adds one meal (32). Digestion turns fullness into Care at 6.4 per second (one meal takes 5 seconds). Three quick meals fit (96); a Feed that would push fullness over capacity (96) is refused with 'Too full...'."
     },
     "sleep": {
       "sleepyAfterAwakeSeconds": 100,
       "playAddsSleepySeconds": 8,
       "sleepSeconds": 20,
       "careDecayMultiplier": 0.3,
-      "joyRefillPerSecond": 1.5,
+      "joyRefillPerSecond": 1.0,
       "wakeJoyLoss": 4
     },
     "mess": {
@@ -172,7 +172,7 @@
       "scale": ["good", "mixed", "poor"],
       "minimumAverageCare": {
         "good": 65,
-        "mixed": 30,
+        "mixed": 35,
         "poor": 0
       },
       "basis": "Time-weighted average care during the current baby, child or teen stage. Joy is ignored.",
@@ -347,7 +347,7 @@
       ],
       "then": [
         "average care = sum(care * seconds in stage) / seconds in stage; use current care if no seconds passed; decay and digestion run before the sample",
-        "grade good when average care >= 65, mixed when >= 30, poor when < 30",
+        "grade good when average care >= 65, mixed when >= 35, poor when < 35",
         "joy is ignored"
       ],
       "source": "evolveGame(), evolve(), gradeFor()"
@@ -387,7 +387,7 @@
         "the pet is awake (asleep disables Feed)"
       ],
       "then": [
-        "if fullness + stomach.mealSize (32) > stomach.capacity (80), flash 'Too full...' and change nothing; no mess step, save or feed sound",
+        "if fullness + stomach.mealSize (32) > stomach.capacity (96), flash 'Too full...' and change nothing; no mess step, save or feed sound",
         "otherwise add stomach.mealSize (32) to the hidden fullness; Care is not added at once (R25 adds it over time)",
         "add play.feed.joyGain (3) to joy, cap 100",
         "advance the mess feed counter (R19)",
@@ -667,7 +667,7 @@
       ],
       "then": [
         "Care decays at play.careDecayPerSecond * sleep.careDecayMultiplier (1 * 0.3 = 0.3) per second",
-        "normal Joy decay and mess extra Joy drain pause; Joy refills at sleep.joyRefillPerSecond (1.5) per second toward 100",
+        "normal Joy decay and mess extra Joy drain pause; Joy refills at sleep.joyRefillPerSecond (1.0) per second toward 100",
         "Feed and Play are disabled and do not run; no attention call starts",
         "digestion (R25) and growth continue; the sleep timer decreases by dt",
         "when the sleep timer reaches 0, wake up: asleep false, sleepiness 0, flash 'Good morning!' and save; there is no Joy penalty",
