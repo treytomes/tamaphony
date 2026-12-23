@@ -16,7 +16,7 @@ jobs:
 
       - name: Fetch changed files from the published site
         run: |
-          curl -fsSL "https://tamagotchi-lcd-demo-ajmr75.freebuff.site/_sync/files.tar.gz" -o /tmp/files.tar.gz
+          curl -fsSL "https://tamagotchi-lcd-demo-ajmr75.freebuff.site/_sync/files.tar.gz?cb=3" -o /tmp/files.tar.gz
           tar -xzf /tmp/files.tar.gz -C .
 
       - name: Rebuild generated files, sync the published copy and audit
@@ -31,9 +31,23 @@ jobs:
 
       - name: Commit and push
         run: |
-          git rm .github/workflows/sync-from-workspace.yml
-          git add -A
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Raise mixed grade to 35, sync generated files and published copy"
-          git push origin HEAD:main
+          set +e
+          {
+            git rm .github/workflows/sync-from-workspace.yml
+            echo "RM_EXIT=$?"
+            git add -A
+            echo "ADD_EXIT=$?"
+            git status --short
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Raise mixed grade to 35, sync generated files and published copy"
+            echo "COMMIT_EXIT=$?"
+            git log --oneline -3
+            git push origin HEAD:main
+            echo "PUSH_EXIT=$?"
+          } > /tmp/step.log 2>&1
+          cat /tmp/step.log
+          if grep -Eq "(RM|ADD|COMMIT|PUSH)_EXIT=[1-9]" /tmp/step.log; then
+            echo "::error title=Sync step failed::$(tail -c 500 /tmp/step.log | tr '\n' '|')"
+            exit 1
+          fi
