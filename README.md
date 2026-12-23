@@ -11,7 +11,16 @@ Tamaphony is a virtual pet simulator with a 126-sprite evolution tree. Raise one
 - `files/tamaphony/manifest.json` — sprite list, care rules, named traits and transitions.
 - `files/tamaphony/evolution-chart.svg` — branching growth chart.
 - `files/tamaphony/sprites/` — 16×16 pixel-art sprites.
+- `files/tamaphony/manifest.webmanifest` — app name, colors and icons for installing Tamaphony as an app.
+- `files/tamaphony/sw.js` — service worker that caches the page, icons and all 126 sprites for offline play.
+- `files/tamaphony/icons/` — install icons (192 and 512 px, maskable, and Apple touch).
 - `site/` — static site used for the Freebuff deployment. `site/public/` holds the published copy.
+
+## Install as an app
+
+The live site is an installable web app (PWA). Open it in a browser that offers app install and use the install button in the address bar. After the first load, the page, icons and all sprites are cached, so the game can start and grow offline. The installed app opens in its own window.
+
+For offline support on a local server, use `http://localhost:8000/lcd-demo.html`.
 
 ## Run locally
 

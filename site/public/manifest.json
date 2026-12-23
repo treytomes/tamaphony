@@ -1,0 +1,2560 @@
+{
+  "title": "Tamaphony simulator sprite set",
+  "grid": {
+    "width": 16,
+    "height": 16,
+    "background": "transparent"
+  },
+  "palette": {
+    "k": "#2b2f3a",
+    "w": "#fff8ec",
+    "c": "#ffc2c8",
+    "y": "#ffd34d",
+    "Y": "#e9a92c",
+    "o": "#f9a85c",
+    "O": "#db7a3a",
+    "g": "#8bd882",
+    "G": "#4fa35c",
+    "m": "#d9f2c4",
+    "b": "#7cc0f2",
+    "B": "#4a88cf",
+    "i": "#5a6fc4",
+    "I": "#3f4fa0",
+    "p": "#f7a8c8",
+    "P": "#d76fa3",
+    "u": "#b79cf7",
+    "U": "#8466d6",
+    "s": "#cfd6e0",
+    "S": "#93a0b4",
+    "r": "#ef6b6b",
+    "R": "#b84141",
+    "t": "#5ecfc0",
+    "v": "#93a67a",
+    "V": "#5f7048",
+    "1": "#ffd34d",
+    "2": "#f29b45",
+    "3": "#8bd882",
+    "4": "#4fa35c",
+    "5": "#7cc0f2",
+    "6": "#5a6fc4"
+  },
+  "sprites": [
+    {
+      "id": "egg-dawn",
+      "name": "Dawn Egg",
+      "stage": "egg",
+      "file": "sprites/egg-dawn.svg"
+    },
+    {
+      "id": "egg-moss",
+      "name": "Moss Egg",
+      "stage": "egg",
+      "file": "sprites/egg-moss.svg"
+    },
+    {
+      "id": "egg-star",
+      "name": "Star Egg",
+      "stage": "egg",
+      "file": "sprites/egg-star.svg"
+    },
+    {
+      "id": "baby-ember",
+      "name": "Ember",
+      "stage": "baby",
+      "file": "sprites/baby-ember.svg"
+    },
+    {
+      "id": "baby-sprout",
+      "name": "Sprout",
+      "stage": "baby",
+      "file": "sprites/baby-sprout.svg"
+    },
+    {
+      "id": "baby-twinkle",
+      "name": "Twinkle",
+      "stage": "baby",
+      "file": "sprites/baby-twinkle.svg"
+    },
+    {
+      "id": "child-dawn-good",
+      "name": "Sunny",
+      "stage": "child",
+      "lineage": "dawn",
+      "grade": "good",
+      "path": [
+        "good"
+      ],
+      "traits": [
+        "Sunny Start"
+      ],
+      "file": "sprites/child-dawn-good.svg"
+    },
+    {
+      "id": "child-dawn-mixed",
+      "name": "Drowsy",
+      "stage": "child",
+      "lineage": "dawn",
+      "grade": "mixed",
+      "path": [
+        "mixed"
+      ],
+      "traits": [
+        "Shy Start"
+      ],
+      "file": "sprites/child-dawn-mixed.svg"
+    },
+    {
+      "id": "child-dawn-poor",
+      "name": "Grumpy",
+      "stage": "child",
+      "lineage": "dawn",
+      "grade": "poor",
+      "path": [
+        "poor"
+      ],
+      "traits": [
+        "Tough Start"
+      ],
+      "file": "sprites/child-dawn-poor.svg"
+    },
+    {
+      "id": "child-moss-good",
+      "name": "Bloom",
+      "stage": "child",
+      "lineage": "moss",
+      "grade": "good",
+      "path": [
+        "good"
+      ],
+      "traits": [
+        "Sunny Start"
+      ],
+      "file": "sprites/child-moss-good.svg"
+    },
+    {
+      "id": "child-moss-mixed",
+      "name": "Wilty",
+      "stage": "child",
+      "lineage": "moss",
+      "grade": "mixed",
+      "path": [
+        "mixed"
+      ],
+      "traits": [
+        "Shy Start"
+      ],
+      "file": "sprites/child-moss-mixed.svg"
+    },
+    {
+      "id": "child-moss-poor",
+      "name": "Thorn",
+      "stage": "child",
+      "lineage": "moss",
+      "grade": "poor",
+      "path": [
+        "poor"
+      ],
+      "traits": [
+        "Tough Start"
+      ],
+      "file": "sprites/child-moss-poor.svg"
+    },
+    {
+      "id": "child-star-good",
+      "name": "Comet",
+      "stage": "child",
+      "lineage": "star",
+      "grade": "good",
+      "path": [
+        "good"
+      ],
+      "traits": [
+        "Sunny Start"
+      ],
+      "file": "sprites/child-star-good.svg"
+    },
+    {
+      "id": "child-star-mixed",
+      "name": "Daze",
+      "stage": "child",
+      "lineage": "star",
+      "grade": "mixed",
+      "path": [
+        "mixed"
+      ],
+      "traits": [
+        "Shy Start"
+      ],
+      "file": "sprites/child-star-mixed.svg"
+    },
+    {
+      "id": "child-star-poor",
+      "name": "Pout",
+      "stage": "child",
+      "lineage": "star",
+      "grade": "poor",
+      "path": [
+        "poor"
+      ],
+      "traits": [
+        "Tough Start"
+      ],
+      "file": "sprites/child-star-poor.svg"
+    },
+    {
+      "id": "teen-dawn-good-good",
+      "name": "Cheer",
+      "stage": "teen",
+      "lineage": "dawn",
+      "grade": "good",
+      "path": [
+        "good",
+        "good"
+      ],
+      "traits": [
+        "Sunny Start",
+        "Bright Spark"
+      ],
+      "file": "sprites/teen-dawn-good-good.svg"
+    },
+    {
+      "id": "teen-dawn-good-mixed",
+      "name": "Moody",
+      "stage": "teen",
+      "lineage": "dawn",
+      "grade": "mixed",
+      "path": [
+        "good",
+        "mixed"
+      ],
+      "traits": [
+        "Sunny Start",
+        "Daydreamer"
+      ],
+      "file": "sprites/teen-dawn-good-mixed.svg"
+    },
+    {
+      "id": "teen-dawn-good-poor",
+      "name": "Scruff",
+      "stage": "teen",
+      "lineage": "dawn",
+      "grade": "poor",
+      "path": [
+        "good",
+        "poor"
+      ],
+      "traits": [
+        "Sunny Start",
+        "Stubborn Streak"
+      ],
+      "file": "sprites/teen-dawn-good-poor.svg"
+    },
+    {
+      "id": "teen-dawn-mixed-good",
+      "name": "Dusky",
+      "stage": "teen",
+      "lineage": "dawn",
+      "grade": "good",
+      "path": [
+        "mixed",
+        "good"
+      ],
+      "traits": [
+        "Shy Start",
+        "Bright Spark"
+      ],
+      "file": "sprites/teen-dawn-mixed-good.svg"
+    },
+    {
+      "id": "teen-dawn-mixed-mixed",
+      "name": "Yawny",
+      "stage": "teen",
+      "lineage": "dawn",
+      "grade": "mixed",
+      "path": [
+        "mixed",
+        "mixed"
+      ],
+      "traits": [
+        "Shy Start",
+        "Daydreamer"
+      ],
+      "file": "sprites/teen-dawn-mixed-mixed.svg"
+    },
+    {
+      "id": "teen-dawn-mixed-poor",
+      "name": "Cranky",
+      "stage": "teen",
+      "lineage": "dawn",
+      "grade": "poor",
+      "path": [
+        "mixed",
+        "poor"
+      ],
+      "traits": [
+        "Shy Start",
+        "Stubborn Streak"
+      ],
+      "file": "sprites/teen-dawn-mixed-poor.svg"
+    },
+    {
+      "id": "teen-dawn-poor-good",
+      "name": "Plucky",
+      "stage": "teen",
+      "lineage": "dawn",
+      "grade": "good",
+      "path": [
+        "poor",
+        "good"
+      ],
+      "traits": [
+        "Tough Start",
+        "Bright Spark"
+      ],
+      "file": "sprites/teen-dawn-poor-good.svg"
+    },
+    {
+      "id": "teen-dawn-poor-mixed",
+      "name": "Grumbly",
+      "stage": "teen",
+      "lineage": "dawn",
+      "grade": "mixed",
+      "path": [
+        "poor",
+        "mixed"
+      ],
+      "traits": [
+        "Tough Start",
+        "Daydreamer"
+      ],
+      "file": "sprites/teen-dawn-poor-mixed.svg"
+    },
+    {
+      "id": "teen-dawn-poor-poor",
+      "name": "Snappy",
+      "stage": "teen",
+      "lineage": "dawn",
+      "grade": "poor",
+      "path": [
+        "poor",
+        "poor"
+      ],
+      "traits": [
+        "Tough Start",
+        "Stubborn Streak"
+      ],
+      "file": "sprites/teen-dawn-poor-poor.svg"
+    },
+    {
+      "id": "teen-moss-good-good",
+      "name": "Breezy",
+      "stage": "teen",
+      "lineage": "moss",
+      "grade": "good",
+      "path": [
+        "good",
+        "good"
+      ],
+      "traits": [
+        "Sunny Start",
+        "Bright Spark"
+      ],
+      "file": "sprites/teen-moss-good-good.svg"
+    },
+    {
+      "id": "teen-moss-good-mixed",
+      "name": "Gloomy",
+      "stage": "teen",
+      "lineage": "moss",
+      "grade": "mixed",
+      "path": [
+        "good",
+        "mixed"
+      ],
+      "traits": [
+        "Sunny Start",
+        "Daydreamer"
+      ],
+      "file": "sprites/teen-moss-good-mixed.svg"
+    },
+    {
+      "id": "teen-moss-good-poor",
+      "name": "Bramble",
+      "stage": "teen",
+      "lineage": "moss",
+      "grade": "poor",
+      "path": [
+        "good",
+        "poor"
+      ],
+      "traits": [
+        "Sunny Start",
+        "Stubborn Streak"
+      ],
+      "file": "sprites/teen-moss-good-poor.svg"
+    },
+    {
+      "id": "teen-moss-mixed-good",
+      "name": "Dewy",
+      "stage": "teen",
+      "lineage": "moss",
+      "grade": "good",
+      "path": [
+        "mixed",
+        "good"
+      ],
+      "traits": [
+        "Shy Start",
+        "Bright Spark"
+      ],
+      "file": "sprites/teen-moss-mixed-good.svg"
+    },
+    {
+      "id": "teen-moss-mixed-mixed",
+      "name": "Droopy",
+      "stage": "teen",
+      "lineage": "moss",
+      "grade": "mixed",
+      "path": [
+        "mixed",
+        "mixed"
+      ],
+      "traits": [
+        "Shy Start",
+        "Daydreamer"
+      ],
+      "file": "sprites/teen-moss-mixed-mixed.svg"
+    },
+    {
+      "id": "teen-moss-mixed-poor",
+      "name": "Prickly",
+      "stage": "teen",
+      "lineage": "moss",
+      "grade": "poor",
+      "path": [
+        "mixed",
+        "poor"
+      ],
+      "traits": [
+        "Shy Start",
+        "Stubborn Streak"
+      ],
+      "file": "sprites/teen-moss-mixed-poor.svg"
+    },
+    {
+      "id": "teen-moss-poor-good",
+      "name": "Sprig",
+      "stage": "teen",
+      "lineage": "moss",
+      "grade": "good",
+      "path": [
+        "poor",
+        "good"
+      ],
+      "traits": [
+        "Tough Start",
+        "Bright Spark"
+      ],
+      "file": "sprites/teen-moss-poor-good.svg"
+    },
+    {
+      "id": "teen-moss-poor-mixed",
+      "name": "Soggy",
+      "stage": "teen",
+      "lineage": "moss",
+      "grade": "mixed",
+      "path": [
+        "poor",
+        "mixed"
+      ],
+      "traits": [
+        "Tough Start",
+        "Daydreamer"
+      ],
+      "file": "sprites/teen-moss-poor-mixed.svg"
+    },
+    {
+      "id": "teen-moss-poor-poor",
+      "name": "Tangled",
+      "stage": "teen",
+      "lineage": "moss",
+      "grade": "poor",
+      "path": [
+        "poor",
+        "poor"
+      ],
+      "traits": [
+        "Tough Start",
+        "Stubborn Streak"
+      ],
+      "file": "sprites/teen-moss-poor-poor.svg"
+    },
+    {
+      "id": "teen-star-good-good",
+      "name": "Nova",
+      "stage": "teen",
+      "lineage": "star",
+      "grade": "good",
+      "path": [
+        "good",
+        "good"
+      ],
+      "traits": [
+        "Sunny Start",
+        "Bright Spark"
+      ],
+      "file": "sprites/teen-star-good-good.svg"
+    },
+    {
+      "id": "teen-star-good-mixed",
+      "name": "Lunar",
+      "stage": "teen",
+      "lineage": "star",
+      "grade": "mixed",
+      "path": [
+        "good",
+        "mixed"
+      ],
+      "traits": [
+        "Sunny Start",
+        "Daydreamer"
+      ],
+      "file": "sprites/teen-star-good-mixed.svg"
+    },
+    {
+      "id": "teen-star-good-poor",
+      "name": "Rascal",
+      "stage": "teen",
+      "lineage": "star",
+      "grade": "poor",
+      "path": [
+        "good",
+        "poor"
+      ],
+      "traits": [
+        "Sunny Start",
+        "Stubborn Streak"
+      ],
+      "file": "sprites/teen-star-good-poor.svg"
+    },
+    {
+      "id": "teen-star-mixed-good",
+      "name": "Starry",
+      "stage": "teen",
+      "lineage": "star",
+      "grade": "good",
+      "path": [
+        "mixed",
+        "good"
+      ],
+      "traits": [
+        "Shy Start",
+        "Bright Spark"
+      ],
+      "file": "sprites/teen-star-mixed-good.svg"
+    },
+    {
+      "id": "teen-star-mixed-mixed",
+      "name": "Wispy",
+      "stage": "teen",
+      "lineage": "star",
+      "grade": "mixed",
+      "path": [
+        "mixed",
+        "mixed"
+      ],
+      "traits": [
+        "Shy Start",
+        "Daydreamer"
+      ],
+      "file": "sprites/teen-star-mixed-mixed.svg"
+    },
+    {
+      "id": "teen-star-mixed-poor",
+      "name": "Tizzy",
+      "stage": "teen",
+      "lineage": "star",
+      "grade": "poor",
+      "path": [
+        "mixed",
+        "poor"
+      ],
+      "traits": [
+        "Shy Start",
+        "Stubborn Streak"
+      ],
+      "file": "sprites/teen-star-mixed-poor.svg"
+    },
+    {
+      "id": "teen-star-poor-good",
+      "name": "Shimmer",
+      "stage": "teen",
+      "lineage": "star",
+      "grade": "good",
+      "path": [
+        "poor",
+        "good"
+      ],
+      "traits": [
+        "Tough Start",
+        "Bright Spark"
+      ],
+      "file": "sprites/teen-star-poor-good.svg"
+    },
+    {
+      "id": "teen-star-poor-mixed",
+      "name": "Flicker",
+      "stage": "teen",
+      "lineage": "star",
+      "grade": "mixed",
+      "path": [
+        "poor",
+        "mixed"
+      ],
+      "traits": [
+        "Tough Start",
+        "Daydreamer"
+      ],
+      "file": "sprites/teen-star-poor-mixed.svg"
+    },
+    {
+      "id": "teen-star-poor-poor",
+      "name": "Tantrum",
+      "stage": "teen",
+      "lineage": "star",
+      "grade": "poor",
+      "path": [
+        "poor",
+        "poor"
+      ],
+      "traits": [
+        "Tough Start",
+        "Stubborn Streak"
+      ],
+      "file": "sprites/teen-star-poor-poor.svg"
+    },
+    {
+      "id": "adult-dawn-good-good-good",
+      "name": "Cheer Aurora",
+      "stage": "adult",
+      "lineage": "dawn",
+      "grade": "good",
+      "path": [
+        "good",
+        "good",
+        "good"
+      ],
+      "traits": [
+        "Sunny Start",
+        "Bright Spark",
+        "Kind Heart"
+      ],
+      "file": "sprites/adult-dawn-good-good-good.svg"
+    },
+    {
+      "id": "adult-dawn-good-good-mixed",
+      "name": "Cheer Napper",
+      "stage": "adult",
+      "lineage": "dawn",
+      "grade": "mixed",
+      "path": [
+        "good",
+        "good",
+        "mixed"
+      ],
+      "traits": [
+        "Sunny Start",
+        "Bright Spark",
+        "Quiet Step"
+      ],
+      "file": "sprites/adult-dawn-good-good-mixed.svg"
+    },
+    {
+      "id": "adult-dawn-good-good-poor",
+      "name": "Cheer Gremlin",
+      "stage": "adult",
+      "lineage": "dawn",
+      "grade": "poor",
+      "path": [
+        "good",
+        "good",
+        "poor"
+      ],
+      "traits": [
+        "Sunny Start",
+        "Bright Spark",
+        "Wild Streak"
+      ],
+      "file": "sprites/adult-dawn-good-good-poor.svg"
+    },
+    {
+      "id": "adult-dawn-good-mixed-good",
+      "name": "Moody Aurora",
+      "stage": "adult",
+      "lineage": "dawn",
+      "grade": "good",
+      "path": [
+        "good",
+        "mixed",
+        "good"
+      ],
+      "traits": [
+        "Sunny Start",
+        "Daydreamer",
+        "Kind Heart"
+      ],
+      "file": "sprites/adult-dawn-good-mixed-good.svg"
+    },
+    {
+      "id": "adult-dawn-good-mixed-mixed",
+      "name": "Moody Napper",
+      "stage": "adult",
+      "lineage": "dawn",
+      "grade": "mixed",
+      "path": [
+        "good",
+        "mixed",
+        "mixed"
+      ],
+      "traits": [
+        "Sunny Start",
+        "Daydreamer",
+        "Quiet Step"
+      ],
+      "file": "sprites/adult-dawn-good-mixed-mixed.svg"
+    },
+    {
+      "id": "adult-dawn-good-mixed-poor",
+      "name": "Moody Gremlin",
+      "stage": "adult",
+      "lineage": "dawn",
+      "grade": "poor",
+      "path": [
+        "good",
+        "mixed",
+        "poor"
+      ],
+      "traits": [
+        "Sunny Start",
+        "Daydreamer",
+        "Wild Streak"
+      ],
+      "file": "sprites/adult-dawn-good-mixed-poor.svg"
+    },
+    {
+      "id": "adult-dawn-good-poor-good",
+      "name": "Scruff Aurora",
+      "stage": "adult",
+      "lineage": "dawn",
+      "grade": "good",
+      "path": [
+        "good",
+        "poor",
+        "good"
+      ],
+      "traits": [
+        "Sunny Start",
+        "Stubborn Streak",
+        "Kind Heart"
+      ],
+      "file": "sprites/adult-dawn-good-poor-good.svg"
+    },
+    {
+      "id": "adult-dawn-good-poor-mixed",
+      "name": "Scruff Napper",
+      "stage": "adult",
+      "lineage": "dawn",
+      "grade": "mixed",
+      "path": [
+        "good",
+        "poor",
+        "mixed"
+      ],
+      "traits": [
+        "Sunny Start",
+        "Stubborn Streak",
+        "Quiet Step"
+      ],
+      "file": "sprites/adult-dawn-good-poor-mixed.svg"
+    },
+    {
+      "id": "adult-dawn-good-poor-poor",
+      "name": "Scruff Gremlin",
+      "stage": "adult",
+      "lineage": "dawn",
+      "grade": "poor",
+      "path": [
+        "good",
+        "poor",
+        "poor"
+      ],
+      "traits": [
+        "Sunny Start",
+        "Stubborn Streak",
+        "Wild Streak"
+      ],
+      "file": "sprites/adult-dawn-good-poor-poor.svg"
+    },
+    {
+      "id": "adult-dawn-mixed-good-good",
+      "name": "Dusky Aurora",
+      "stage": "adult",
+      "lineage": "dawn",
+      "grade": "good",
+      "path": [
+        "mixed",
+        "good",
+        "good"
+      ],
+      "traits": [
+        "Shy Start",
+        "Bright Spark",
+        "Kind Heart"
+      ],
+      "file": "sprites/adult-dawn-mixed-good-good.svg"
+    },
+    {
+      "id": "adult-dawn-mixed-good-mixed",
+      "name": "Dusky Napper",
+      "stage": "adult",
+      "lineage": "dawn",
+      "grade": "mixed",
+      "path": [
+        "mixed",
+        "good",
+        "mixed"
+      ],
+      "traits": [
+        "Shy Start",
+        "Bright Spark",
+        "Quiet Step"
+      ],
+      "file": "sprites/adult-dawn-mixed-good-mixed.svg"
+    },
+    {
+      "id": "adult-dawn-mixed-good-poor",
+      "name": "Dusky Gremlin",
+      "stage": "adult",
+      "lineage": "dawn",
+      "grade": "poor",
+      "path": [
+        "mixed",
+        "good",
+        "poor"
+      ],
+      "traits": [
+        "Shy Start",
+        "Bright Spark",
+        "Wild Streak"
+      ],
+      "file": "sprites/adult-dawn-mixed-good-poor.svg"
+    },
+    {
+      "id": "adult-dawn-mixed-mixed-good",
+      "name": "Yawny Aurora",
+      "stage": "adult",
+      "lineage": "dawn",
+      "grade": "good",
+      "path": [
+        "mixed",
+        "mixed",
+        "good"
+      ],
+      "traits": [
+        "Shy Start",
+        "Daydreamer",
+        "Kind Heart"
+      ],
+      "file": "sprites/adult-dawn-mixed-mixed-good.svg"
+    },
+    {
+      "id": "adult-dawn-mixed-mixed-mixed",
+      "name": "Yawny Napper",
+      "stage": "adult",
+      "lineage": "dawn",
+      "grade": "mixed",
+      "path": [
+        "mixed",
+        "mixed",
+        "mixed"
+      ],
+      "traits": [
+        "Shy Start",
+        "Daydreamer",
+        "Quiet Step"
+      ],
+      "file": "sprites/adult-dawn-mixed-mixed-mixed.svg"
+    },
+    {
+      "id": "adult-dawn-mixed-mixed-poor",
+      "name": "Yawny Gremlin",
+      "stage": "adult",
+      "lineage": "dawn",
+      "grade": "poor",
+      "path": [
+        "mixed",
+        "mixed",
+        "poor"
+      ],
+      "traits": [
+        "Shy Start",
+        "Daydreamer",
+        "Wild Streak"
+      ],
+      "file": "sprites/adult-dawn-mixed-mixed-poor.svg"
+    },
+    {
+      "id": "adult-dawn-mixed-poor-good",
+      "name": "Cranky Aurora",
+      "stage": "adult",
+      "lineage": "dawn",
+      "grade": "good",
+      "path": [
+        "mixed",
+        "poor",
+        "good"
+      ],
+      "traits": [
+        "Shy Start",
+        "Stubborn Streak",
+        "Kind Heart"
+      ],
+      "file": "sprites/adult-dawn-mixed-poor-good.svg"
+    },
+    {
+      "id": "adult-dawn-mixed-poor-mixed",
+      "name": "Cranky Napper",
+      "stage": "adult",
+      "lineage": "dawn",
+      "grade": "mixed",
+      "path": [
+        "mixed",
+        "poor",
+        "mixed"
+      ],
+      "traits": [
+        "Shy Start",
+        "Stubborn Streak",
+        "Quiet Step"
+      ],
+      "file": "sprites/adult-dawn-mixed-poor-mixed.svg"
+    },
+    {
+      "id": "adult-dawn-mixed-poor-poor",
+      "name": "Cranky Gremlin",
+      "stage": "adult",
+      "lineage": "dawn",
+      "grade": "poor",
+      "path": [
+        "mixed",
+        "poor",
+        "poor"
+      ],
+      "traits": [
+        "Shy Start",
+        "Stubborn Streak",
+        "Wild Streak"
+      ],
+      "file": "sprites/adult-dawn-mixed-poor-poor.svg"
+    },
+    {
+      "id": "adult-dawn-poor-good-good",
+      "name": "Plucky Aurora",
+      "stage": "adult",
+      "lineage": "dawn",
+      "grade": "good",
+      "path": [
+        "poor",
+        "good",
+        "good"
+      ],
+      "traits": [
+        "Tough Start",
+        "Bright Spark",
+        "Kind Heart"
+      ],
+      "file": "sprites/adult-dawn-poor-good-good.svg"
+    },
+    {
+      "id": "adult-dawn-poor-good-mixed",
+      "name": "Plucky Napper",
+      "stage": "adult",
+      "lineage": "dawn",
+      "grade": "mixed",
+      "path": [
+        "poor",
+        "good",
+        "mixed"
+      ],
+      "traits": [
+        "Tough Start",
+        "Bright Spark",
+        "Quiet Step"
+      ],
+      "file": "sprites/adult-dawn-poor-good-mixed.svg"
+    },
+    {
+      "id": "adult-dawn-poor-good-poor",
+      "name": "Plucky Gremlin",
+      "stage": "adult",
+      "lineage": "dawn",
+      "grade": "poor",
+      "path": [
+        "poor",
+        "good",
+        "poor"
+      ],
+      "traits": [
+        "Tough Start",
+        "Bright Spark",
+        "Wild Streak"
+      ],
+      "file": "sprites/adult-dawn-poor-good-poor.svg"
+    },
+    {
+      "id": "adult-dawn-poor-mixed-good",
+      "name": "Grumbly Aurora",
+      "stage": "adult",
+      "lineage": "dawn",
+      "grade": "good",
+      "path": [
+        "poor",
+        "mixed",
+        "good"
+      ],
+      "traits": [
+        "Tough Start",
+        "Daydreamer",
+        "Kind Heart"
+      ],
+      "file": "sprites/adult-dawn-poor-mixed-good.svg"
+    },
+    {
+      "id": "adult-dawn-poor-mixed-mixed",
+      "name": "Grumbly Napper",
+      "stage": "adult",
+      "lineage": "dawn",
+      "grade": "mixed",
+      "path": [
+        "poor",
+        "mixed",
+        "mixed"
+      ],
+      "traits": [
+        "Tough Start",
+        "Daydreamer",
+        "Quiet Step"
+      ],
+      "file": "sprites/adult-dawn-poor-mixed-mixed.svg"
+    },
+    {
+      "id": "adult-dawn-poor-mixed-poor",
+      "name": "Grumbly Gremlin",
+      "stage": "adult",
+      "lineage": "dawn",
+      "grade": "poor",
+      "path": [
+        "poor",
+        "mixed",
+        "poor"
+      ],
+      "traits": [
+        "Tough Start",
+        "Daydreamer",
+        "Wild Streak"
+      ],
+      "file": "sprites/adult-dawn-poor-mixed-poor.svg"
+    },
+    {
+      "id": "adult-dawn-poor-poor-good",
+      "name": "Snappy Aurora",
+      "stage": "adult",
+      "lineage": "dawn",
+      "grade": "good",
+      "path": [
+        "poor",
+        "poor",
+        "good"
+      ],
+      "traits": [
+        "Tough Start",
+        "Stubborn Streak",
+        "Kind Heart"
+      ],
+      "file": "sprites/adult-dawn-poor-poor-good.svg"
+    },
+    {
+      "id": "adult-dawn-poor-poor-mixed",
+      "name": "Snappy Napper",
+      "stage": "adult",
+      "lineage": "dawn",
+      "grade": "mixed",
+      "path": [
+        "poor",
+        "poor",
+        "mixed"
+      ],
+      "traits": [
+        "Tough Start",
+        "Stubborn Streak",
+        "Quiet Step"
+      ],
+      "file": "sprites/adult-dawn-poor-poor-mixed.svg"
+    },
+    {
+      "id": "adult-dawn-poor-poor-poor",
+      "name": "Snappy Gremlin",
+      "stage": "adult",
+      "lineage": "dawn",
+      "grade": "poor",
+      "path": [
+        "poor",
+        "poor",
+        "poor"
+      ],
+      "traits": [
+        "Tough Start",
+        "Stubborn Streak",
+        "Wild Streak"
+      ],
+      "file": "sprites/adult-dawn-poor-poor-poor.svg"
+    },
+    {
+      "id": "adult-moss-good-good-good",
+      "name": "Breezy Blossom",
+      "stage": "adult",
+      "lineage": "moss",
+      "grade": "good",
+      "path": [
+        "good",
+        "good",
+        "good"
+      ],
+      "traits": [
+        "Sunny Start",
+        "Bright Spark",
+        "Kind Heart"
+      ],
+      "file": "sprites/adult-moss-good-good-good.svg"
+    },
+    {
+      "id": "adult-moss-good-good-mixed",
+      "name": "Breezy Cozy",
+      "stage": "adult",
+      "lineage": "moss",
+      "grade": "mixed",
+      "path": [
+        "good",
+        "good",
+        "mixed"
+      ],
+      "traits": [
+        "Sunny Start",
+        "Bright Spark",
+        "Quiet Step"
+      ],
+      "file": "sprites/adult-moss-good-good-mixed.svg"
+    },
+    {
+      "id": "adult-moss-good-good-poor",
+      "name": "Breezy Boglin",
+      "stage": "adult",
+      "lineage": "moss",
+      "grade": "poor",
+      "path": [
+        "good",
+        "good",
+        "poor"
+      ],
+      "traits": [
+        "Sunny Start",
+        "Bright Spark",
+        "Wild Streak"
+      ],
+      "file": "sprites/adult-moss-good-good-poor.svg"
+    },
+    {
+      "id": "adult-moss-good-mixed-good",
+      "name": "Gloomy Blossom",
+      "stage": "adult",
+      "lineage": "moss",
+      "grade": "good",
+      "path": [
+        "good",
+        "mixed",
+        "good"
+      ],
+      "traits": [
+        "Sunny Start",
+        "Daydreamer",
+        "Kind Heart"
+      ],
+      "file": "sprites/adult-moss-good-mixed-good.svg"
+    },
+    {
+      "id": "adult-moss-good-mixed-mixed",
+      "name": "Gloomy Cozy",
+      "stage": "adult",
+      "lineage": "moss",
+      "grade": "mixed",
+      "path": [
+        "good",
+        "mixed",
+        "mixed"
+      ],
+      "traits": [
+        "Sunny Start",
+        "Daydreamer",
+        "Quiet Step"
+      ],
+      "file": "sprites/adult-moss-good-mixed-mixed.svg"
+    },
+    {
+      "id": "adult-moss-good-mixed-poor",
+      "name": "Gloomy Boglin",
+      "stage": "adult",
+      "lineage": "moss",
+      "grade": "poor",
+      "path": [
+        "good",
+        "mixed",
+        "poor"
+      ],
+      "traits": [
+        "Sunny Start",
+        "Daydreamer",
+        "Wild Streak"
+      ],
+      "file": "sprites/adult-moss-good-mixed-poor.svg"
+    },
+    {
+      "id": "adult-moss-good-poor-good",
+      "name": "Bramble Blossom",
+      "stage": "adult",
+      "lineage": "moss",
+      "grade": "good",
+      "path": [
+        "good",
+        "poor",
+        "good"
+      ],
+      "traits": [
+        "Sunny Start",
+        "Stubborn Streak",
+        "Kind Heart"
+      ],
+      "file": "sprites/adult-moss-good-poor-good.svg"
+    },
+    {
+      "id": "adult-moss-good-poor-mixed",
+      "name": "Bramble Cozy",
+      "stage": "adult",
+      "lineage": "moss",
+      "grade": "mixed",
+      "path": [
+        "good",
+        "poor",
+        "mixed"
+      ],
+      "traits": [
+        "Sunny Start",
+        "Stubborn Streak",
+        "Quiet Step"
+      ],
+      "file": "sprites/adult-moss-good-poor-mixed.svg"
+    },
+    {
+      "id": "adult-moss-good-poor-poor",
+      "name": "Bramble Boglin",
+      "stage": "adult",
+      "lineage": "moss",
+      "grade": "poor",
+      "path": [
+        "good",
+        "poor",
+        "poor"
+      ],
+      "traits": [
+        "Sunny Start",
+        "Stubborn Streak",
+        "Wild Streak"
+      ],
+      "file": "sprites/adult-moss-good-poor-poor.svg"
+    },
+    {
+      "id": "adult-moss-mixed-good-good",
+      "name": "Dewy Blossom",
+      "stage": "adult",
+      "lineage": "moss",
+      "grade": "good",
+      "path": [
+        "mixed",
+        "good",
+        "good"
+      ],
+      "traits": [
+        "Shy Start",
+        "Bright Spark",
+        "Kind Heart"
+      ],
+      "file": "sprites/adult-moss-mixed-good-good.svg"
+    },
+    {
+      "id": "adult-moss-mixed-good-mixed",
+      "name": "Dewy Cozy",
+      "stage": "adult",
+      "lineage": "moss",
+      "grade": "mixed",
+      "path": [
+        "mixed",
+        "good",
+        "mixed"
+      ],
+      "traits": [
+        "Shy Start",
+        "Bright Spark",
+        "Quiet Step"
+      ],
+      "file": "sprites/adult-moss-mixed-good-mixed.svg"
+    },
+    {
+      "id": "adult-moss-mixed-good-poor",
+      "name": "Dewy Boglin",
+      "stage": "adult",
+      "lineage": "moss",
+      "grade": "poor",
+      "path": [
+        "mixed",
+        "good",
+        "poor"
+      ],
+      "traits": [
+        "Shy Start",
+        "Bright Spark",
+        "Wild Streak"
+      ],
+      "file": "sprites/adult-moss-mixed-good-poor.svg"
+    },
+    {
+      "id": "adult-moss-mixed-mixed-good",
+      "name": "Droopy Blossom",
+      "stage": "adult",
+      "lineage": "moss",
+      "grade": "good",
+      "path": [
+        "mixed",
+        "mixed",
+        "good"
+      ],
+      "traits": [
+        "Shy Start",
+        "Daydreamer",
+        "Kind Heart"
+      ],
+      "file": "sprites/adult-moss-mixed-mixed-good.svg"
+    },
+    {
+      "id": "adult-moss-mixed-mixed-mixed",
+      "name": "Droopy Cozy",
+      "stage": "adult",
+      "lineage": "moss",
+      "grade": "mixed",
+      "path": [
+        "mixed",
+        "mixed",
+        "mixed"
+      ],
+      "traits": [
+        "Shy Start",
+        "Daydreamer",
+        "Quiet Step"
+      ],
+      "file": "sprites/adult-moss-mixed-mixed-mixed.svg"
+    },
+    {
+      "id": "adult-moss-mixed-mixed-poor",
+      "name": "Droopy Boglin",
+      "stage": "adult",
+      "lineage": "moss",
+      "grade": "poor",
+      "path": [
+        "mixed",
+        "mixed",
+        "poor"
+      ],
+      "traits": [
+        "Shy Start",
+        "Daydreamer",
+        "Wild Streak"
+      ],
+      "file": "sprites/adult-moss-mixed-mixed-poor.svg"
+    },
+    {
+      "id": "adult-moss-mixed-poor-good",
+      "name": "Prickly Blossom",
+      "stage": "adult",
+      "lineage": "moss",
+      "grade": "good",
+      "path": [
+        "mixed",
+        "poor",
+        "good"
+      ],
+      "traits": [
+        "Shy Start",
+        "Stubborn Streak",
+        "Kind Heart"
+      ],
+      "file": "sprites/adult-moss-mixed-poor-good.svg"
+    },
+    {
+      "id": "adult-moss-mixed-poor-mixed",
+      "name": "Prickly Cozy",
+      "stage": "adult",
+      "lineage": "moss",
+      "grade": "mixed",
+      "path": [
+        "mixed",
+        "poor",
+        "mixed"
+      ],
+      "traits": [
+        "Shy Start",
+        "Stubborn Streak",
+        "Quiet Step"
+      ],
+      "file": "sprites/adult-moss-mixed-poor-mixed.svg"
+    },
+    {
+      "id": "adult-moss-mixed-poor-poor",
+      "name": "Prickly Boglin",
+      "stage": "adult",
+      "lineage": "moss",
+      "grade": "poor",
+      "path": [
+        "mixed",
+        "poor",
+        "poor"
+      ],
+      "traits": [
+        "Shy Start",
+        "Stubborn Streak",
+        "Wild Streak"
+      ],
+      "file": "sprites/adult-moss-mixed-poor-poor.svg"
+    },
+    {
+      "id": "adult-moss-poor-good-good",
+      "name": "Sprig Blossom",
+      "stage": "adult",
+      "lineage": "moss",
+      "grade": "good",
+      "path": [
+        "poor",
+        "good",
+        "good"
+      ],
+      "traits": [
+        "Tough Start",
+        "Bright Spark",
+        "Kind Heart"
+      ],
+      "file": "sprites/adult-moss-poor-good-good.svg"
+    },
+    {
+      "id": "adult-moss-poor-good-mixed",
+      "name": "Sprig Cozy",
+      "stage": "adult",
+      "lineage": "moss",
+      "grade": "mixed",
+      "path": [
+        "poor",
+        "good",
+        "mixed"
+      ],
+      "traits": [
+        "Tough Start",
+        "Bright Spark",
+        "Quiet Step"
+      ],
+      "file": "sprites/adult-moss-poor-good-mixed.svg"
+    },
+    {
+      "id": "adult-moss-poor-good-poor",
+      "name": "Sprig Boglin",
+      "stage": "adult",
+      "lineage": "moss",
+      "grade": "poor",
+      "path": [
+        "poor",
+        "good",
+        "poor"
+      ],
+      "traits": [
+        "Tough Start",
+        "Bright Spark",
+        "Wild Streak"
+      ],
+      "file": "sprites/adult-moss-poor-good-poor.svg"
+    },
+    {
+      "id": "adult-moss-poor-mixed-good",
+      "name": "Soggy Blossom",
+      "stage": "adult",
+      "lineage": "moss",
+      "grade": "good",
+      "path": [
+        "poor",
+        "mixed",
+        "good"
+      ],
+      "traits": [
+        "Tough Start",
+        "Daydreamer",
+        "Kind Heart"
+      ],
+      "file": "sprites/adult-moss-poor-mixed-good.svg"
+    },
+    {
+      "id": "adult-moss-poor-mixed-mixed",
+      "name": "Soggy Cozy",
+      "stage": "adult",
+      "lineage": "moss",
+      "grade": "mixed",
+      "path": [
+        "poor",
+        "mixed",
+        "mixed"
+      ],
+      "traits": [
+        "Tough Start",
+        "Daydreamer",
+        "Quiet Step"
+      ],
+      "file": "sprites/adult-moss-poor-mixed-mixed.svg"
+    },
+    {
+      "id": "adult-moss-poor-mixed-poor",
+      "name": "Soggy Boglin",
+      "stage": "adult",
+      "lineage": "moss",
+      "grade": "poor",
+      "path": [
+        "poor",
+        "mixed",
+        "poor"
+      ],
+      "traits": [
+        "Tough Start",
+        "Daydreamer",
+        "Wild Streak"
+      ],
+      "file": "sprites/adult-moss-poor-mixed-poor.svg"
+    },
+    {
+      "id": "adult-moss-poor-poor-good",
+      "name": "Tangled Blossom",
+      "stage": "adult",
+      "lineage": "moss",
+      "grade": "good",
+      "path": [
+        "poor",
+        "poor",
+        "good"
+      ],
+      "traits": [
+        "Tough Start",
+        "Stubborn Streak",
+        "Kind Heart"
+      ],
+      "file": "sprites/adult-moss-poor-poor-good.svg"
+    },
+    {
+      "id": "adult-moss-poor-poor-mixed",
+      "name": "Tangled Cozy",
+      "stage": "adult",
+      "lineage": "moss",
+      "grade": "mixed",
+      "path": [
+        "poor",
+        "poor",
+        "mixed"
+      ],
+      "traits": [
+        "Tough Start",
+        "Stubborn Streak",
+        "Quiet Step"
+      ],
+      "file": "sprites/adult-moss-poor-poor-mixed.svg"
+    },
+    {
+      "id": "adult-moss-poor-poor-poor",
+      "name": "Tangled Boglin",
+      "stage": "adult",
+      "lineage": "moss",
+      "grade": "poor",
+      "path": [
+        "poor",
+        "poor",
+        "poor"
+      ],
+      "traits": [
+        "Tough Start",
+        "Stubborn Streak",
+        "Wild Streak"
+      ],
+      "file": "sprites/adult-moss-poor-poor-poor.svg"
+    },
+    {
+      "id": "adult-star-good-good-good",
+      "name": "Nova Celest",
+      "stage": "adult",
+      "lineage": "star",
+      "grade": "good",
+      "path": [
+        "good",
+        "good",
+        "good"
+      ],
+      "traits": [
+        "Sunny Start",
+        "Bright Spark",
+        "Kind Heart"
+      ],
+      "file": "sprites/adult-star-good-good-good.svg"
+    },
+    {
+      "id": "adult-star-good-good-mixed",
+      "name": "Nova Dozy",
+      "stage": "adult",
+      "lineage": "star",
+      "grade": "mixed",
+      "path": [
+        "good",
+        "good",
+        "mixed"
+      ],
+      "traits": [
+        "Sunny Start",
+        "Bright Spark",
+        "Quiet Step"
+      ],
+      "file": "sprites/adult-star-good-good-mixed.svg"
+    },
+    {
+      "id": "adult-star-good-good-poor",
+      "name": "Nova Imp",
+      "stage": "adult",
+      "lineage": "star",
+      "grade": "poor",
+      "path": [
+        "good",
+        "good",
+        "poor"
+      ],
+      "traits": [
+        "Sunny Start",
+        "Bright Spark",
+        "Wild Streak"
+      ],
+      "file": "sprites/adult-star-good-good-poor.svg"
+    },
+    {
+      "id": "adult-star-good-mixed-good",
+      "name": "Lunar Celest",
+      "stage": "adult",
+      "lineage": "star",
+      "grade": "good",
+      "path": [
+        "good",
+        "mixed",
+        "good"
+      ],
+      "traits": [
+        "Sunny Start",
+        "Daydreamer",
+        "Kind Heart"
+      ],
+      "file": "sprites/adult-star-good-mixed-good.svg"
+    },
+    {
+      "id": "adult-star-good-mixed-mixed",
+      "name": "Lunar Dozy",
+      "stage": "adult",
+      "lineage": "star",
+      "grade": "mixed",
+      "path": [
+        "good",
+        "mixed",
+        "mixed"
+      ],
+      "traits": [
+        "Sunny Start",
+        "Daydreamer",
+        "Quiet Step"
+      ],
+      "file": "sprites/adult-star-good-mixed-mixed.svg"
+    },
+    {
+      "id": "adult-star-good-mixed-poor",
+      "name": "Lunar Imp",
+      "stage": "adult",
+      "lineage": "star",
+      "grade": "poor",
+      "path": [
+        "good",
+        "mixed",
+        "poor"
+      ],
+      "traits": [
+        "Sunny Start",
+        "Daydreamer",
+        "Wild Streak"
+      ],
+      "file": "sprites/adult-star-good-mixed-poor.svg"
+    },
+    {
+      "id": "adult-star-good-poor-good",
+      "name": "Rascal Celest",
+      "stage": "adult",
+      "lineage": "star",
+      "grade": "good",
+      "path": [
+        "good",
+        "poor",
+        "good"
+      ],
+      "traits": [
+        "Sunny Start",
+        "Stubborn Streak",
+        "Kind Heart"
+      ],
+      "file": "sprites/adult-star-good-poor-good.svg"
+    },
+    {
+      "id": "adult-star-good-poor-mixed",
+      "name": "Rascal Dozy",
+      "stage": "adult",
+      "lineage": "star",
+      "grade": "mixed",
+      "path": [
+        "good",
+        "poor",
+        "mixed"
+      ],
+      "traits": [
+        "Sunny Start",
+        "Stubborn Streak",
+        "Quiet Step"
+      ],
+      "file": "sprites/adult-star-good-poor-mixed.svg"
+    },
+    {
+      "id": "adult-star-good-poor-poor",
+      "name": "Rascal Imp",
+      "stage": "adult",
+      "lineage": "star",
+      "grade": "poor",
+      "path": [
+        "good",
+        "poor",
+        "poor"
+      ],
+      "traits": [
+        "Sunny Start",
+        "Stubborn Streak",
+        "Wild Streak"
+      ],
+      "file": "sprites/adult-star-good-poor-poor.svg"
+    },
+    {
+      "id": "adult-star-mixed-good-good",
+      "name": "Starry Celest",
+      "stage": "adult",
+      "lineage": "star",
+      "grade": "good",
+      "path": [
+        "mixed",
+        "good",
+        "good"
+      ],
+      "traits": [
+        "Shy Start",
+        "Bright Spark",
+        "Kind Heart"
+      ],
+      "file": "sprites/adult-star-mixed-good-good.svg"
+    },
+    {
+      "id": "adult-star-mixed-good-mixed",
+      "name": "Starry Dozy",
+      "stage": "adult",
+      "lineage": "star",
+      "grade": "mixed",
+      "path": [
+        "mixed",
+        "good",
+        "mixed"
+      ],
+      "traits": [
+        "Shy Start",
+        "Bright Spark",
+        "Quiet Step"
+      ],
+      "file": "sprites/adult-star-mixed-good-mixed.svg"
+    },
+    {
+      "id": "adult-star-mixed-good-poor",
+      "name": "Starry Imp",
+      "stage": "adult",
+      "lineage": "star",
+      "grade": "poor",
+      "path": [
+        "mixed",
+        "good",
+        "poor"
+      ],
+      "traits": [
+        "Shy Start",
+        "Bright Spark",
+        "Wild Streak"
+      ],
+      "file": "sprites/adult-star-mixed-good-poor.svg"
+    },
+    {
+      "id": "adult-star-mixed-mixed-good",
+      "name": "Wispy Celest",
+      "stage": "adult",
+      "lineage": "star",
+      "grade": "good",
+      "path": [
+        "mixed",
+        "mixed",
+        "good"
+      ],
+      "traits": [
+        "Shy Start",
+        "Daydreamer",
+        "Kind Heart"
+      ],
+      "file": "sprites/adult-star-mixed-mixed-good.svg"
+    },
+    {
+      "id": "adult-star-mixed-mixed-mixed",
+      "name": "Wispy Dozy",
+      "stage": "adult",
+      "lineage": "star",
+      "grade": "mixed",
+      "path": [
+        "mixed",
+        "mixed",
+        "mixed"
+      ],
+      "traits": [
+        "Shy Start",
+        "Daydreamer",
+        "Quiet Step"
+      ],
+      "file": "sprites/adult-star-mixed-mixed-mixed.svg"
+    },
+    {
+      "id": "adult-star-mixed-mixed-poor",
+      "name": "Wispy Imp",
+      "stage": "adult",
+      "lineage": "star",
+      "grade": "poor",
+      "path": [
+        "mixed",
+        "mixed",
+        "poor"
+      ],
+      "traits": [
+        "Shy Start",
+        "Daydreamer",
+        "Wild Streak"
+      ],
+      "file": "sprites/adult-star-mixed-mixed-poor.svg"
+    },
+    {
+      "id": "adult-star-mixed-poor-good",
+      "name": "Tizzy Celest",
+      "stage": "adult",
+      "lineage": "star",
+      "grade": "good",
+      "path": [
+        "mixed",
+        "poor",
+        "good"
+      ],
+      "traits": [
+        "Shy Start",
+        "Stubborn Streak",
+        "Kind Heart"
+      ],
+      "file": "sprites/adult-star-mixed-poor-good.svg"
+    },
+    {
+      "id": "adult-star-mixed-poor-mixed",
+      "name": "Tizzy Dozy",
+      "stage": "adult",
+      "lineage": "star",
+      "grade": "mixed",
+      "path": [
+        "mixed",
+        "poor",
+        "mixed"
+      ],
+      "traits": [
+        "Shy Start",
+        "Stubborn Streak",
+        "Quiet Step"
+      ],
+      "file": "sprites/adult-star-mixed-poor-mixed.svg"
+    },
+    {
+      "id": "adult-star-mixed-poor-poor",
+      "name": "Tizzy Imp",
+      "stage": "adult",
+      "lineage": "star",
+      "grade": "poor",
+      "path": [
+        "mixed",
+        "poor",
+        "poor"
+      ],
+      "traits": [
+        "Shy Start",
+        "Stubborn Streak",
+        "Wild Streak"
+      ],
+      "file": "sprites/adult-star-mixed-poor-poor.svg"
+    },
+    {
+      "id": "adult-star-poor-good-good",
+      "name": "Shimmer Celest",
+      "stage": "adult",
+      "lineage": "star",
+      "grade": "good",
+      "path": [
+        "poor",
+        "good",
+        "good"
+      ],
+      "traits": [
+        "Tough Start",
+        "Bright Spark",
+        "Kind Heart"
+      ],
+      "file": "sprites/adult-star-poor-good-good.svg"
+    },
+    {
+      "id": "adult-star-poor-good-mixed",
+      "name": "Shimmer Dozy",
+      "stage": "adult",
+      "lineage": "star",
+      "grade": "mixed",
+      "path": [
+        "poor",
+        "good",
+        "mixed"
+      ],
+      "traits": [
+        "Tough Start",
+        "Bright Spark",
+        "Quiet Step"
+      ],
+      "file": "sprites/adult-star-poor-good-mixed.svg"
+    },
+    {
+      "id": "adult-star-poor-good-poor",
+      "name": "Shimmer Imp",
+      "stage": "adult",
+      "lineage": "star",
+      "grade": "poor",
+      "path": [
+        "poor",
+        "good",
+        "poor"
+      ],
+      "traits": [
+        "Tough Start",
+        "Bright Spark",
+        "Wild Streak"
+      ],
+      "file": "sprites/adult-star-poor-good-poor.svg"
+    },
+    {
+      "id": "adult-star-poor-mixed-good",
+      "name": "Flicker Celest",
+      "stage": "adult",
+      "lineage": "star",
+      "grade": "good",
+      "path": [
+        "poor",
+        "mixed",
+        "good"
+      ],
+      "traits": [
+        "Tough Start",
+        "Daydreamer",
+        "Kind Heart"
+      ],
+      "file": "sprites/adult-star-poor-mixed-good.svg"
+    },
+    {
+      "id": "adult-star-poor-mixed-mixed",
+      "name": "Flicker Dozy",
+      "stage": "adult",
+      "lineage": "star",
+      "grade": "mixed",
+      "path": [
+        "poor",
+        "mixed",
+        "mixed"
+      ],
+      "traits": [
+        "Tough Start",
+        "Daydreamer",
+        "Quiet Step"
+      ],
+      "file": "sprites/adult-star-poor-mixed-mixed.svg"
+    },
+    {
+      "id": "adult-star-poor-mixed-poor",
+      "name": "Flicker Imp",
+      "stage": "adult",
+      "lineage": "star",
+      "grade": "poor",
+      "path": [
+        "poor",
+        "mixed",
+        "poor"
+      ],
+      "traits": [
+        "Tough Start",
+        "Daydreamer",
+        "Wild Streak"
+      ],
+      "file": "sprites/adult-star-poor-mixed-poor.svg"
+    },
+    {
+      "id": "adult-star-poor-poor-good",
+      "name": "Tantrum Celest",
+      "stage": "adult",
+      "lineage": "star",
+      "grade": "good",
+      "path": [
+        "poor",
+        "poor",
+        "good"
+      ],
+      "traits": [
+        "Tough Start",
+        "Stubborn Streak",
+        "Kind Heart"
+      ],
+      "file": "sprites/adult-star-poor-poor-good.svg"
+    },
+    {
+      "id": "adult-star-poor-poor-mixed",
+      "name": "Tantrum Dozy",
+      "stage": "adult",
+      "lineage": "star",
+      "grade": "mixed",
+      "path": [
+        "poor",
+        "poor",
+        "mixed"
+      ],
+      "traits": [
+        "Tough Start",
+        "Stubborn Streak",
+        "Quiet Step"
+      ],
+      "file": "sprites/adult-star-poor-poor-mixed.svg"
+    },
+    {
+      "id": "adult-star-poor-poor-poor",
+      "name": "Tantrum Imp",
+      "stage": "adult",
+      "lineage": "star",
+      "grade": "poor",
+      "path": [
+        "poor",
+        "poor",
+        "poor"
+      ],
+      "traits": [
+        "Tough Start",
+        "Stubborn Streak",
+        "Wild Streak"
+      ],
+      "file": "sprites/adult-star-poor-poor-poor.svg"
+    },
+    {
+      "id": "adult-monarch",
+      "name": "Monarch",
+      "stage": "adult",
+      "lineage": "secret",
+      "file": "sprites/adult-monarch.svg"
+    },
+    {
+      "id": "state-sick",
+      "name": "Sick",
+      "stage": "state",
+      "file": "sprites/state-sick.svg"
+    },
+    {
+      "id": "state-angel",
+      "name": "Angel",
+      "stage": "state",
+      "file": "sprites/state-angel.svg"
+    }
+  ],
+  "evolution": {
+    "summary": "Pick an egg. The egg fixes the lineage and the baby. Each form has 3 next forms. At the end of each stage the average care grade picks the next form: good -> first, mixed -> second, poor -> third. So each egg grows into 3 children, 9 teens and 27 adults. If all three stage grades are 'good', the adult becomes the secret Monarch.",
+    "grades": [
+      "good",
+      "mixed",
+      "poor"
+    ],
+    "grade_rule": {
+      "good": "average care >= 65",
+      "mixed": "average care >= 30 and < 65",
+      "poor": "average care < 30"
+    },
+    "traits": {
+      "rule": "Each stage adds one named trait from its average care grade: baby care -> baby trait, child care -> child trait, teen care -> teen trait.",
+      "byStage": {
+        "baby": {
+          "good": {
+            "name": "Sunny Start",
+            "lesson": "Learned to trust and try new things."
+          },
+          "mixed": {
+            "name": "Shy Start",
+            "lesson": "Learned to watch first, then join in."
+          },
+          "poor": {
+            "name": "Tough Start",
+            "lesson": "Learned to guard its food and space."
+          }
+        },
+        "child": {
+          "good": {
+            "name": "Bright Spark",
+            "lesson": "Learned to solve new puzzles fast."
+          },
+          "mixed": {
+            "name": "Daydreamer",
+            "lesson": "Learned to take its time."
+          },
+          "poor": {
+            "name": "Stubborn Streak",
+            "lesson": "Learned to dig in and refuse to move."
+          }
+        },
+        "teen": {
+          "good": {
+            "name": "Kind Heart",
+            "lesson": "Learned to share and cheer for others."
+          },
+          "mixed": {
+            "name": "Quiet Step",
+            "lesson": "Learned to keep its thoughts to itself."
+          },
+          "poor": {
+            "name": "Wild Streak",
+            "lesson": "Learned to chase trouble and break rules."
+          }
+        }
+      }
+    },
+    "counts": {
+      "eggs": 3,
+      "babies": 3,
+      "children": 9,
+      "teens": 27,
+      "adults": 81,
+      "secret": 1,
+      "states": 2
+    },
+    "lineages": {
+      "dawn": {
+        "label": "Dawn",
+        "tone": "warm gold",
+        "egg": "egg-dawn",
+        "baby": "baby-ember",
+        "forms": {
+          "child": [
+            "child-dawn-good",
+            "child-dawn-mixed",
+            "child-dawn-poor"
+          ],
+          "teen": [
+            "teen-dawn-good-good",
+            "teen-dawn-good-mixed",
+            "teen-dawn-good-poor",
+            "teen-dawn-mixed-good",
+            "teen-dawn-mixed-mixed",
+            "teen-dawn-mixed-poor",
+            "teen-dawn-poor-good",
+            "teen-dawn-poor-mixed",
+            "teen-dawn-poor-poor"
+          ],
+          "adult": [
+            "adult-dawn-good-good-good",
+            "adult-dawn-good-good-mixed",
+            "adult-dawn-good-good-poor",
+            "adult-dawn-good-mixed-good",
+            "adult-dawn-good-mixed-mixed",
+            "adult-dawn-good-mixed-poor",
+            "adult-dawn-good-poor-good",
+            "adult-dawn-good-poor-mixed",
+            "adult-dawn-good-poor-poor",
+            "adult-dawn-mixed-good-good",
+            "adult-dawn-mixed-good-mixed",
+            "adult-dawn-mixed-good-poor",
+            "adult-dawn-mixed-mixed-good",
+            "adult-dawn-mixed-mixed-mixed",
+            "adult-dawn-mixed-mixed-poor",
+            "adult-dawn-mixed-poor-good",
+            "adult-dawn-mixed-poor-mixed",
+            "adult-dawn-mixed-poor-poor",
+            "adult-dawn-poor-good-good",
+            "adult-dawn-poor-good-mixed",
+            "adult-dawn-poor-good-poor",
+            "adult-dawn-poor-mixed-good",
+            "adult-dawn-poor-mixed-mixed",
+            "adult-dawn-poor-mixed-poor",
+            "adult-dawn-poor-poor-good",
+            "adult-dawn-poor-poor-mixed",
+            "adult-dawn-poor-poor-poor"
+          ]
+        }
+      },
+      "moss": {
+        "label": "Moss",
+        "tone": "leaf green",
+        "egg": "egg-moss",
+        "baby": "baby-sprout",
+        "forms": {
+          "child": [
+            "child-moss-good",
+            "child-moss-mixed",
+            "child-moss-poor"
+          ],
+          "teen": [
+            "teen-moss-good-good",
+            "teen-moss-good-mixed",
+            "teen-moss-good-poor",
+            "teen-moss-mixed-good",
+            "teen-moss-mixed-mixed",
+            "teen-moss-mixed-poor",
+            "teen-moss-poor-good",
+            "teen-moss-poor-mixed",
+            "teen-moss-poor-poor"
+          ],
+          "adult": [
+            "adult-moss-good-good-good",
+            "adult-moss-good-good-mixed",
+            "adult-moss-good-good-poor",
+            "adult-moss-good-mixed-good",
+            "adult-moss-good-mixed-mixed",
+            "adult-moss-good-mixed-poor",
+            "adult-moss-good-poor-good",
+            "adult-moss-good-poor-mixed",
+            "adult-moss-good-poor-poor",
+            "adult-moss-mixed-good-good",
+            "adult-moss-mixed-good-mixed",
+            "adult-moss-mixed-good-poor",
+            "adult-moss-mixed-mixed-good",
+            "adult-moss-mixed-mixed-mixed",
+            "adult-moss-mixed-mixed-poor",
+            "adult-moss-mixed-poor-good",
+            "adult-moss-mixed-poor-mixed",
+            "adult-moss-mixed-poor-poor",
+            "adult-moss-poor-good-good",
+            "adult-moss-poor-good-mixed",
+            "adult-moss-poor-good-poor",
+            "adult-moss-poor-mixed-good",
+            "adult-moss-poor-mixed-mixed",
+            "adult-moss-poor-mixed-poor",
+            "adult-moss-poor-poor-good",
+            "adult-moss-poor-poor-mixed",
+            "adult-moss-poor-poor-poor"
+          ]
+        }
+      },
+      "star": {
+        "label": "Star",
+        "tone": "sky blue",
+        "egg": "egg-star",
+        "baby": "baby-twinkle",
+        "forms": {
+          "child": [
+            "child-star-good",
+            "child-star-mixed",
+            "child-star-poor"
+          ],
+          "teen": [
+            "teen-star-good-good",
+            "teen-star-good-mixed",
+            "teen-star-good-poor",
+            "teen-star-mixed-good",
+            "teen-star-mixed-mixed",
+            "teen-star-mixed-poor",
+            "teen-star-poor-good",
+            "teen-star-poor-mixed",
+            "teen-star-poor-poor"
+          ],
+          "adult": [
+            "adult-star-good-good-good",
+            "adult-star-good-good-mixed",
+            "adult-star-good-good-poor",
+            "adult-star-good-mixed-good",
+            "adult-star-good-mixed-mixed",
+            "adult-star-good-mixed-poor",
+            "adult-star-good-poor-good",
+            "adult-star-good-poor-mixed",
+            "adult-star-good-poor-poor",
+            "adult-star-mixed-good-good",
+            "adult-star-mixed-good-mixed",
+            "adult-star-mixed-good-poor",
+            "adult-star-mixed-mixed-good",
+            "adult-star-mixed-mixed-mixed",
+            "adult-star-mixed-mixed-poor",
+            "adult-star-mixed-poor-good",
+            "adult-star-mixed-poor-mixed",
+            "adult-star-mixed-poor-poor",
+            "adult-star-poor-good-good",
+            "adult-star-poor-good-mixed",
+            "adult-star-poor-good-poor",
+            "adult-star-poor-mixed-good",
+            "adult-star-poor-mixed-mixed",
+            "adult-star-poor-mixed-poor",
+            "adult-star-poor-poor-good",
+            "adult-star-poor-poor-mixed",
+            "adult-star-poor-poor-poor"
+          ]
+        }
+      }
+    },
+    "start": {
+      "egg-dawn": "baby-ember",
+      "egg-moss": "baby-sprout",
+      "egg-star": "baby-twinkle"
+    },
+    "transitions": {
+      "baby-ember": {
+        "good": "child-dawn-good",
+        "mixed": "child-dawn-mixed",
+        "poor": "child-dawn-poor"
+      },
+      "baby-sprout": {
+        "good": "child-moss-good",
+        "mixed": "child-moss-mixed",
+        "poor": "child-moss-poor"
+      },
+      "baby-twinkle": {
+        "good": "child-star-good",
+        "mixed": "child-star-mixed",
+        "poor": "child-star-poor"
+      },
+      "child-dawn-good": {
+        "good": "teen-dawn-good-good",
+        "mixed": "teen-dawn-good-mixed",
+        "poor": "teen-dawn-good-poor"
+      },
+      "child-dawn-mixed": {
+        "good": "teen-dawn-mixed-good",
+        "mixed": "teen-dawn-mixed-mixed",
+        "poor": "teen-dawn-mixed-poor"
+      },
+      "child-dawn-poor": {
+        "good": "teen-dawn-poor-good",
+        "mixed": "teen-dawn-poor-mixed",
+        "poor": "teen-dawn-poor-poor"
+      },
+      "child-moss-good": {
+        "good": "teen-moss-good-good",
+        "mixed": "teen-moss-good-mixed",
+        "poor": "teen-moss-good-poor"
+      },
+      "child-moss-mixed": {
+        "good": "teen-moss-mixed-good",
+        "mixed": "teen-moss-mixed-mixed",
+        "poor": "teen-moss-mixed-poor"
+      },
+      "child-moss-poor": {
+        "good": "teen-moss-poor-good",
+        "mixed": "teen-moss-poor-mixed",
+        "poor": "teen-moss-poor-poor"
+      },
+      "child-star-good": {
+        "good": "teen-star-good-good",
+        "mixed": "teen-star-good-mixed",
+        "poor": "teen-star-good-poor"
+      },
+      "child-star-mixed": {
+        "good": "teen-star-mixed-good",
+        "mixed": "teen-star-mixed-mixed",
+        "poor": "teen-star-mixed-poor"
+      },
+      "child-star-poor": {
+        "good": "teen-star-poor-good",
+        "mixed": "teen-star-poor-mixed",
+        "poor": "teen-star-poor-poor"
+      },
+      "teen-dawn-good-good": {
+        "good": "adult-dawn-good-good-good",
+        "mixed": "adult-dawn-good-good-mixed",
+        "poor": "adult-dawn-good-good-poor"
+      },
+      "teen-dawn-good-mixed": {
+        "good": "adult-dawn-good-mixed-good",
+        "mixed": "adult-dawn-good-mixed-mixed",
+        "poor": "adult-dawn-good-mixed-poor"
+      },
+      "teen-dawn-good-poor": {
+        "good": "adult-dawn-good-poor-good",
+        "mixed": "adult-dawn-good-poor-mixed",
+        "poor": "adult-dawn-good-poor-poor"
+      },
+      "teen-dawn-mixed-good": {
+        "good": "adult-dawn-mixed-good-good",
+        "mixed": "adult-dawn-mixed-good-mixed",
+        "poor": "adult-dawn-mixed-good-poor"
+      },
+      "teen-dawn-mixed-mixed": {
+        "good": "adult-dawn-mixed-mixed-good",
+        "mixed": "adult-dawn-mixed-mixed-mixed",
+        "poor": "adult-dawn-mixed-mixed-poor"
+      },
+      "teen-dawn-mixed-poor": {
+        "good": "adult-dawn-mixed-poor-good",
+        "mixed": "adult-dawn-mixed-poor-mixed",
+        "poor": "adult-dawn-mixed-poor-poor"
+      },
+      "teen-dawn-poor-good": {
+        "good": "adult-dawn-poor-good-good",
+        "mixed": "adult-dawn-poor-good-mixed",
+        "poor": "adult-dawn-poor-good-poor"
+      },
+      "teen-dawn-poor-mixed": {
+        "good": "adult-dawn-poor-mixed-good",
+        "mixed": "adult-dawn-poor-mixed-mixed",
+        "poor": "adult-dawn-poor-mixed-poor"
+      },
+      "teen-dawn-poor-poor": {
+        "good": "adult-dawn-poor-poor-good",
+        "mixed": "adult-dawn-poor-poor-mixed",
+        "poor": "adult-dawn-poor-poor-poor"
+      },
+      "teen-moss-good-good": {
+        "good": "adult-moss-good-good-good",
+        "mixed": "adult-moss-good-good-mixed",
+        "poor": "adult-moss-good-good-poor"
+      },
+      "teen-moss-good-mixed": {
+        "good": "adult-moss-good-mixed-good",
+        "mixed": "adult-moss-good-mixed-mixed",
+        "poor": "adult-moss-good-mixed-poor"
+      },
+      "teen-moss-good-poor": {
+        "good": "adult-moss-good-poor-good",
+        "mixed": "adult-moss-good-poor-mixed",
+        "poor": "adult-moss-good-poor-poor"
+      },
+      "teen-moss-mixed-good": {
+        "good": "adult-moss-mixed-good-good",
+        "mixed": "adult-moss-mixed-good-mixed",
+        "poor": "adult-moss-mixed-good-poor"
+      },
+      "teen-moss-mixed-mixed": {
+        "good": "adult-moss-mixed-mixed-good",
+        "mixed": "adult-moss-mixed-mixed-mixed",
+        "poor": "adult-moss-mixed-mixed-poor"
+      },
+      "teen-moss-mixed-poor": {
+        "good": "adult-moss-mixed-poor-good",
+        "mixed": "adult-moss-mixed-poor-mixed",
+        "poor": "adult-moss-mixed-poor-poor"
+      },
+      "teen-moss-poor-good": {
+        "good": "adult-moss-poor-good-good",
+        "mixed": "adult-moss-poor-good-mixed",
+        "poor": "adult-moss-poor-good-poor"
+      },
+      "teen-moss-poor-mixed": {
+        "good": "adult-moss-poor-mixed-good",
+        "mixed": "adult-moss-poor-mixed-mixed",
+        "poor": "adult-moss-poor-mixed-poor"
+      },
+      "teen-moss-poor-poor": {
+        "good": "adult-moss-poor-poor-good",
+        "mixed": "adult-moss-poor-poor-mixed",
+        "poor": "adult-moss-poor-poor-poor"
+      },
+      "teen-star-good-good": {
+        "good": "adult-star-good-good-good",
+        "mixed": "adult-star-good-good-mixed",
+        "poor": "adult-star-good-good-poor"
+      },
+      "teen-star-good-mixed": {
+        "good": "adult-star-good-mixed-good",
+        "mixed": "adult-star-good-mixed-mixed",
+        "poor": "adult-star-good-mixed-poor"
+      },
+      "teen-star-good-poor": {
+        "good": "adult-star-good-poor-good",
+        "mixed": "adult-star-good-poor-mixed",
+        "poor": "adult-star-good-poor-poor"
+      },
+      "teen-star-mixed-good": {
+        "good": "adult-star-mixed-good-good",
+        "mixed": "adult-star-mixed-good-mixed",
+        "poor": "adult-star-mixed-good-poor"
+      },
+      "teen-star-mixed-mixed": {
+        "good": "adult-star-mixed-mixed-good",
+        "mixed": "adult-star-mixed-mixed-mixed",
+        "poor": "adult-star-mixed-mixed-poor"
+      },
+      "teen-star-mixed-poor": {
+        "good": "adult-star-mixed-poor-good",
+        "mixed": "adult-star-mixed-poor-mixed",
+        "poor": "adult-star-mixed-poor-poor"
+      },
+      "teen-star-poor-good": {
+        "good": "adult-star-poor-good-good",
+        "mixed": "adult-star-poor-good-mixed",
+        "poor": "adult-star-poor-good-poor"
+      },
+      "teen-star-poor-mixed": {
+        "good": "adult-star-poor-mixed-good",
+        "mixed": "adult-star-poor-mixed-mixed",
+        "poor": "adult-star-poor-mixed-poor"
+      },
+      "teen-star-poor-poor": {
+        "good": "adult-star-poor-poor-good",
+        "mixed": "adult-star-poor-poor-mixed",
+        "poor": "adult-star-poor-poor-poor"
+      }
+    },
+    "special": {
+      "rule": "all three stage grades are 'good'",
+      "replaces": [
+        "adult-dawn-good-good-good",
+        "adult-moss-good-good-good",
+        "adult-star-good-good-good"
+      ],
+      "becomes": "adult-monarch"
+    },
+    "states": {
+      "sick": "state-sick",
+      "angel": "state-angel",
+      "note": "care level 0 -> state-sick; keep neglecting while sick -> state-angel (game over)"
+    }
+  }
+}

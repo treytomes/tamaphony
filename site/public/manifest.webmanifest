@@ -1,0 +1,20 @@
+{
+  "id": "./lcd-demo.html",
+  "name": "Tamaphony",
+  "short_name": "Tamaphony",
+  "description": "Raise a pixel-art pet, watch it grow and collect named traits.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "./lcd-demo.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f0e4",
+  "theme_color": "#f4f0e4",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

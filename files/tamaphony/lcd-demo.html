@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tamaphony · Play and sprite demo</title>
+<meta name="description" content="Tamaphony is a virtual pet simulator. Raise a pet, watch it grow and collect named traits.">
+<meta name="theme-color" content="#f4f0e4">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="sprites/baby-ember.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tamaphony">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
   :root {
     --ink: #2b2f3a;
@@ -1453,6 +1462,15 @@
   showView("play");
   requestAnimationFrame(gameTick);
 })();
+</script>
+<script>
+  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("sw.js").catch(() => {
+        // Offline support is optional; the game still works without it.
+      });
+    });
+  }
 </script>
 </body>
 </html>

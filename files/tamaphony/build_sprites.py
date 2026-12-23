@@ -6,6 +6,7 @@ Outputs (next to this script):
   manifest.json           names, stages and the full evolution tree
   evolution-chart.svg     one-page evolution chart poster (3 lineage panels)
   preview.png             9-column contact sheet (for quick visual checks)
+  icons/*.png             PWA install icons (192/512 px, maskable, Apple touch)
   lcd-demo.html           sprite picker options are refreshed between markers,
                           keeping the standalone demo in sync with the sprites
 
@@ -29,6 +30,7 @@ import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SPRITE_DIR = os.path.join(HERE, "sprites")
+ICON_DIR = os.path.join(HERE, "icons")
 
 PALETTE = {
     "k": "#2b2f3a",  # ink / outline
@@ -1087,6 +1089,83 @@ def build_preview():
     write_png(os.path.join(HERE, "preview.png"), W, H, img)
 
 
+def draw_icon_grid(maskable=False):
+    """Draw a 64x64 handheld-device icon with Ember on the screen."""
+    paper = hex_rgb("#f4f0e4")
+    ink = hex_rgb("#2b2f3a")
+    rose = hex_rgb("#f4b8c8")
+    lcd = hex_rgb("#a9c096")
+    cream = hex_rgb("#fff8ec")
+    img = [[paper for _ in range(64)] for _ in range(64)]
+
+    if maskable:
+        cx, cy, r_fill, r_edge = 32, 33.5, 20.6, 22.6
+        sx, sy, sw, sh = 19, 18, 26, 24
+        pet_x, pet_y = 24, 20
+        key_y, key_xs, key_r = 48.5, (24, 32, 40), 2.2
+    else:
+        cx, cy, r_fill, r_edge = 32, 34, 24, 26
+        sx, sy, sw, sh = 15, 16, 34, 30
+        pet_x, pet_y = 24, 23
+        key_y, key_xs, key_r = 52, (22, 32, 42), 2.4
+
+    # Device body: ink outline with a rose fill.
+    for y in range(64):
+        for x in range(64):
+            d2 = (x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2
+            if d2 <= r_edge ** 2:
+                img[y][x] = ink
+                if d2 <= r_fill ** 2:
+                    img[y][x] = rose
+
+    # LCD screen: 2px ink border around the green screen.
+    for y in range(sy, sy + sh):
+        for x in range(sx, sx + sw):
+            border = x < sx + 2 or x >= sx + sw - 2 or y < sy + 2 or y >= sy + sh - 2
+            img[y][x] = ink if border else lcd
+
+    # Baby Ember from the sprite set, centered on the screen.
+    ember = next(sp["rows"] for sp in LITERAL if sp["id"] == "baby-ember")
+    for y, row in enumerate(ember):
+        for x, ch in enumerate(row):
+            if ch != ".":
+                img[pet_y + y][pet_x + x] = hex_rgb(PALETTE[ch])
+
+    # Three buttons under the screen.
+    for kx in key_xs:
+        for y in range(64):
+            for x in range(64):
+                d2 = (x + 0.5 - kx) ** 2 + (y + 0.5 - key_y) ** 2
+                if d2 <= (key_r + 0.9) ** 2:
+                    img[y][x] = ink
+                    if d2 <= key_r ** 2:
+                        img[y][x] = cream
+    return img
+
+
+def build_icons():
+    os.makedirs(ICON_DIR, exist_ok=True)
+    any_icon = draw_icon_grid(maskable=False)
+    mask_icon = draw_icon_grid(maskable=True)
+    outputs = [
+        ("icon-192.png", any_icon, 192),
+        ("icon-512.png", any_icon, 512),
+        ("icon-maskable-192.png", mask_icon, 192),
+        ("icon-maskable-512.png", mask_icon, 512),
+        ("apple-touch-icon.png", any_icon, 180),
+    ]
+    for name, grid, size in outputs:
+        rows = []
+        for y in range(size):
+            gy = y * 64 // size
+            line = []
+            for x in range(size):
+                gx = x * 64 // size
+                line.append(grid[gy][gx])
+            rows.append(line)
+        write_png(os.path.join(ICON_DIR, name), size, size, rows)
+
+
 def main():
     validate()
     os.makedirs(SPRITE_DIR, exist_ok=True)
@@ -1098,8 +1177,9 @@ def main():
     build_manifest()
     build_chart()
     build_preview()
+    build_icons()
     build_demo_options()
-    print(f"built {len(SPRITES)} sprites, manifest, chart, preview and demo options")
+    print(f"built {len(SPRITES)} sprites, manifest, chart, preview, icons and demo options")
 
 
 if __name__ == "__main__":
