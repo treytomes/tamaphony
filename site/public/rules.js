@@ -108,12 +108,14 @@ window.TamaphonyRules = {
       "tickOrder": [
         "decay",
         "mess",
+        "digest",
         "growth",
         "sick",
         "angel",
+        "sleep",
         "call"
       ],
-      "note": "On one game tick: decay, mess extra Joy drain, growth, sickness, angel, then attention call. Growth is checked before the angel rule. A new stage resets the sick clock. Egg skips decay, mess, sickness and calls. Angel freezes."
+      "note": "On one game tick: decay, mess extra Joy drain, digestion, growth, sickness, angel, sleep, then attention call. Growth is checked before the angel rule. A new stage resets the sick clock. Egg skips decay, mess, digestion, sickness, sleep and calls. Angel freezes."
     },
     "gauges": {
       "care": {
@@ -139,10 +141,9 @@ window.TamaphonyRules = {
       }
     },
     "play": {
-      "careDecayPerSecond": 2.5,
+      "careDecayPerSecond": 1,
       "joyDecayPerSecond": 1.3,
       "feed": {
-        "careGain": 22,
         "joyGain": 3
       },
       "play": {
@@ -164,6 +165,20 @@ window.TamaphonyRules = {
     },
     "timers": {
       "sickToAngelSeconds": 8
+    },
+    "stomach": {
+      "capacity": 80,
+      "mealSize": 32,
+      "digestPerSecond": 6.4,
+      "note": "Hidden fullness. Feed adds one meal (32). Digestion turns fullness into Care at 6.4 per second (one meal takes 5 seconds). A Feed that would push fullness over capacity (80) is refused with 'Too full...'."
+    },
+    "sleep": {
+      "sleepyAfterAwakeSeconds": 100,
+      "playAddsSleepySeconds": 8,
+      "sleepSeconds": 20,
+      "careDecayMultiplier": 0.3,
+      "joyRefillPerSecond": 1.5,
+      "wakeJoyLoss": 4
     },
     "mess": {
       "feedsPerMess": 3,
@@ -289,7 +304,7 @@ window.TamaphonyRules = {
         "create stage egg with the chosen egg sprite",
         "timer = stages.egg.playSeconds",
         "care = gauges.care.playStart and joy = gauges.joy.playStart",
-        "reset route, grades, averages and sick clock",
+        "reset route, grades, averages, sick clock, mess, call, stomach and sleep state",
         "save the new egg and play the fresh or egg voice"
       ],
       "source": "startGame()"
@@ -302,8 +317,8 @@ window.TamaphonyRules = {
       ],
       "then": [
         "only the open view's clock runs",
-        "no game time advances while the page is closed or browser timers are paused",
-        "loading a save restores the saved timer exactly, with no offline catch-up"
+        "growth, decay, digestion, sleep and call clocks pause when the page is closed or browser timers are paused; no game time advances offline",
+        "loading a save restores the saved timers exactly, with no offline catch-up"
       ],
       "source": "gameTick(), tick(), loadGame()"
     },
@@ -314,9 +329,10 @@ window.TamaphonyRules = {
         "stage = egg"
       ],
       "then": [
-        "care and joy do not decay; the egg never shows sick or angel",
+        "care and joy do not decay; the egg never shows sick, asleep or angel",
         "the hatch timer runs",
-        "Play disables Feed and Play; tapping the pet still plays the egg voice"
+        "Play disables Feed and Play; tapping the pet still plays the egg voice",
+        "the egg has no stomach fullness, sleepiness or sleep timer; a new egg starts with fullness 0, sleepiness 0, asleep false and sleep timer 0"
       ],
       "source": "gameTick(), tick(), renderGame(), displaySpriteId()"
     },
@@ -348,6 +364,7 @@ window.TamaphonyRules = {
         "append grade to the route and store it for the finished stage",
         "baby -> child, child -> teen, teen -> adult; choose the next sprite from the route",
         "timer := next stage's Play or demo seconds, or 0 for adult",
+        "fullness, sleepiness, an active sleep and the call cooldown carry over to the next stage",
         "reset stage averages and the sick clock",
         "Play saves, shows the trait lesson and plays the evolve sound; Sprite demo plays the evolve sound"
       ],
@@ -360,7 +377,7 @@ window.TamaphonyRules = {
         "a baby, child or teen stage ends"
       ],
       "then": [
-        "average care = sum(care * seconds in stage) / seconds in stage; use current care if no seconds passed",
+        "average care = sum(care * seconds in stage) / seconds in stage; use current care if no seconds passed; decay and digestion run before the sample",
         "grade good when average care >= 65, mixed when >= 30, poor when < 30",
         "joy is ignored"
       ],
@@ -387,8 +404,8 @@ window.TamaphonyRules = {
         "Play view is open"
       ],
       "then": [
-        "care := max(0, care - play.careDecayPerSecond * dt)",
-        "joy := max(0, joy - play.joyDecayPerSecond * dt)",
+        "care := max(0, care - play.careDecayPerSecond * (sleep.careDecayMultiplier if asleep else 1) * dt): 1 per second awake, 0.3 per second asleep",
+        "when awake, joy := max(0, joy - play.joyDecayPerSecond * dt); when asleep, Joy does not decay and refills in R27",
         "decay continues in adult"
       ],
       "source": "gameTick()"
@@ -397,13 +414,16 @@ window.TamaphonyRules = {
       "id": "R09-FEED",
       "scope": "play",
       "when": [
-        "stage.feedAllowed is true (baby, child, teen or adult)"
+        "stage.feedAllowed is true (baby, child, teen or adult)",
+        "the pet is awake (asleep disables Feed)"
       ],
       "then": [
-        "care := min(100, care + play.feed.careGain)",
-        "joy := min(100, joy + play.feed.joyGain)",
-        "works at care 0, at full gauges, and with no cooldown",
-        "save, show Yum!, and play the feed sound"
+        "if fullness + stomach.mealSize (32) > stomach.capacity (80), flash 'Too full...' and change nothing; no mess step, save or feed sound",
+        "otherwise add stomach.mealSize (32) to the hidden fullness; Care is not added at once (R25 adds it over time)",
+        "add play.feed.joyGain (3) to joy, cap 100",
+        "advance the mess feed counter (R19)",
+        "works at care 0: the next tick of digestion raises care above 0 and clears the sick clock",
+        "save, show Yum! (or Yum! Uh oh... when R19 makes a mess), and play the feed sound"
       ],
       "source": "feed()"
     },
@@ -411,13 +431,15 @@ window.TamaphonyRules = {
       "id": "R10-PLAY-ACTION",
       "scope": "play",
       "when": [
-        "stage.playAllowed is true and care > 0"
+        "stage.playAllowed is true, the pet is awake, and care > 0"
       ],
       "then": [
-        "joy := min(100, joy + play.play.joyGain)",
-        "care := max(0, care - play.play.careCost)",
+        "joy := min(100, joy + play.play.joyGain (24))",
+        "care := max(0, care - play.play.careCost (3))",
+        "add sleep.playAddsSleepySeconds (8) to sleepiness, capped at sleep.sleepyAfterAwakeSeconds (100); R26 starts a nap at the threshold",
         "save, show Wheee!, and play the play sound",
-        "when care <= 0: no gain, show Too weak..., play the sick voice"
+        "when care <= 0: no gain, show Too weak..., play the sick voice",
+        "when asleep: Play is disabled and does nothing"
       ],
       "source": "playWithPet()"
     },
@@ -431,7 +453,8 @@ window.TamaphonyRules = {
       "then": [
         "show the state-sick sprite",
         "start or continue the sick clock and play the sick warning once",
-        "Play disables Play and keeps Feed available; feeding raises care above 0 and clears the sick clock on the next tick",
+        "Play disables Play and keeps Feed available; feeding raises fullness, and digestion raises care above 0 on the next tick and clears the sick clock",
+        "care 0 wakes a sleeping pet with no Joy loss (R27), so the sick state replaces sleep and Feed becomes available",
         "Sprite demo free mode shows sick at care 0 but has no angel clock; growth mode runs R12"
       ],
       "source": "gameTick(), tick(), renderGame(), currentSprite()"
@@ -446,8 +469,8 @@ window.TamaphonyRules = {
       "then": [
         "stage := angel",
         "timer := 0, terminal state; the pet can no longer be fed or played",
-        "sprite := state-angel; play the angel sound; Play saves once",
-        "sick clock resets to 0 when care > 0, after feeding, or when a new stage starts"
+        "clear mess, call, stomach fullness, sleepiness and sleep state; sprite := state-angel; play the angel sound; Play saves once",
+        "sick clock resets to 0 when digestion raises care > 0 after feeding, or when a new stage starts"
       ],
       "source": "gameTick(), tick()"
     },
@@ -459,7 +482,7 @@ window.TamaphonyRules = {
       ],
       "then": [
         "growth (R05) happens first and resets the sick clock, so the pet enters the new stage instead of becoming an angel",
-        "tick order is decay -> growth -> sick -> angel"
+        "tick order is decay -> mess -> digest -> growth -> sick -> angel -> sleep -> call"
       ],
       "source": "gameTick(), tick()"
     },
@@ -472,7 +495,8 @@ window.TamaphonyRules = {
       "then": [
         "no stage timer; final form",
         "care and joy still decay in Play; care can reach 0, and R11 and R12 still apply",
-        "Play shows GROWN UP and keeps Feed and Play available"
+        "stomach (R25) and sleep (R26-R28) still apply to an adult",
+        "Play shows GROWN UP when awake and keeps Feed and Play available"
       ],
       "source": "renderGame(), gameTick(), tick()"
     },
@@ -496,9 +520,10 @@ window.TamaphonyRules = {
         "Play renders the live pill and status line"
       ],
       "then": [
-        "priority: egg -> angel -> sick -> adult -> care < gauges.care.warnBelow (HUNGRY) -> joy < gauges.joy.warnBelow (BORED) -> HAPPY",
-        "HUNGRY and BORED show only in growing stages; adult shows GROWN UP when not sick",
+        "priority: egg -> angel -> sick -> asleep (ASLEEP) -> adult (GROWN UP) -> care < gauges.care.warnBelow (HUNGRY) -> joy < gauges.joy.warnBelow (BORED) -> HAPPY",
+        "HUNGRY and BORED show only in growing stages; adult shows GROWN UP when not sick or asleep",
         "joy below 30 is only a mood warning; it never causes sickness, angel or a lower grade",
+        "when asleep, the live pill is ASLEEP and the status says the pet is asleep, Care drains slower, Joy refills and tapping wakes it; Feed and Play are disabled",
         "when the pet is dirty and not egg, angel or sick, the status adds 'Clean the mess!'",
         "when a call is active, the HUNGRY or BORED status adds 'Tap the pet to answer.'"
       ],
@@ -513,7 +538,8 @@ window.TamaphonyRules = {
       "then": [
         "write the pet to localStorage key save.key (tamaphony-pet-v1) and remove legacyKey",
         "autosave every play.autosaveMs milliseconds while not angel",
-        "load accepts a valid version, known egg, known stage, grades in the scale, path length matching routeLengthByStage, and gauges clamped to their ranges",
+        "load accepts a valid version, known egg, known stage, grades in the scale, path length matching routeLengthByStage, gauges clamped, and optional mess, call, fullness and sleep fields clamped to their ranges",
+        "missing, invalid or older mess, call, fullness and sleep fields load with safe defaults (clean, no call, fullness 0, awake, sleepiness 0)",
         "invalid saves are ignored and Play starts a new Dawn egg",
         "Start fresh removes the save; load restores the saved timer with no offline progress"
       ],
@@ -526,10 +552,10 @@ window.TamaphonyRules = {
         "the Sprite demo view is open"
       ],
       "then": [
-        "it is an unsaved test bench: no localStorage save, no joy gauge, no mess and no attention call",
+        "it is an unsaved test bench: no localStorage save, no joy gauge, no mess, no attention call, no full stomach and no sleep",
         "growth mode uses stages.*.demoSeconds, starts care at gauges.care.demoStart, and follows R03-R06, R11-R15",
         "growth mode does not decay care during egg; after hatching it decays at the slider rate, default demo.careDecayDefaultPerSecond",
-        "Feed adds demo.feed.careGain and is allowed in every stage; Skip stage forces the next transition using the current average or current care",
+        "Feed adds demo.feed.careGain (15) to Care at once and is allowed in every stage; Skip stage forces the next transition using the current average or current care",
         "free play lets the player pick any sprite and move the Care slider; care 0 shows sick but never advances to angel"
       ],
       "source": "newLife(), evolve(), tick(), #feed, #skip, #mode"
@@ -540,11 +566,11 @@ window.TamaphonyRules = {
       "when": [
         "stage.feedAllowed is true (baby, child, teen or adult)",
         "the pet is not dirty",
-        "Feed is used and the mess feed counter reaches mess.feedsPerMess (3)"
+        "Feed is accepted by R09 and the mess feed counter reaches mess.feedsPerMess (3)"
       ],
       "then": [
         "set dirty := true and reset the mess feed counter to 0",
-        "Feed still adds its normal care and joy",
+        "the accepted Feed still adds its normal fullness and joy",
         "save, show the mess icon, flash 'Yum! Uh oh...' and play the feed sound",
         "the mess feed counter does not grow while dirty; a new egg resets dirty and the counter to 0"
       ],
@@ -554,15 +580,16 @@ window.TamaphonyRules = {
       "id": "R20-MESS-DRAIN",
       "scope": "play",
       "when": [
-        "the pet is dirty",
+        "the pet is dirty and awake",
         "stage is baby, child, teen or adult",
         "Play view is open"
       ],
       "then": [
         "Joy decays at play.joyDecayPerSecond + mess.joyDecayExtraPerSecond (1.3 + 1 = 2.3) per second, floor 0",
-        "this runs in the mess step after decay and before growth",
+        "this runs in the mess step after decay and before digestion",
         "Care decay, grades, sickness, angel and growth do not change",
-        "Joy 0 from a mess is only a mood warning; it never causes sickness, angel or a lower grade"
+        "Joy 0 from a mess is only a mood warning; it never causes sickness, angel or a lower grade",
+        "while asleep, Joy does not drain from a mess and instead refills by R27"
       ],
       "source": "gameTick(), renderGame()"
     },
@@ -587,15 +614,16 @@ window.TamaphonyRules = {
       "when": [
         "stage is baby, child, teen or adult",
         "care > 0 (not sick)",
+        "the pet is awake (not asleep)",
         "no call is active and the call cooldown is 0"
       ],
       "then": [
         "if care < gauges.care.warnBelow (30), start a 'hungry' call",
         "otherwise, if joy < gauges.joy.warnBelow (30), start a 'bored' call",
         "set call time := 0, show the call bubble, play the pet voice once and run the call clock",
-        "an active call ends quietly when its trigger clears (care >= 30 for hungry, joy >= 30 for bored), when the pet becomes sick (care <= 0) or an angel, or when a new egg starts",
+        "an active call ends quietly when its trigger clears (care >= 30 for hungry, joy >= 30 for bored), when the pet becomes sick (care <= 0), an angel or asleep, or when a new egg starts",
         "the pet can call again when the cooldown reaches 0; growth does not reset the call or cooldown",
-        "the cooldown ticks down only while the stage is baby, child, teen or adult"
+        "the cooldown ticks down while the stage is baby, child, teen or adult and care > 0, awake or asleep"
       ],
       "source": "gameTick(), clearCallIfSatisfied(), startGame(), loadGame(), renderGame()"
     },
@@ -628,6 +656,72 @@ window.TamaphonyRules = {
         "this runs in the call step after angel; a pet that is sick or angel does not sulk"
       ],
       "source": "gameTick(), renderGame()"
+    },
+    {
+      "id": "R25-DIGEST",
+      "scope": "play",
+      "when": [
+        "stage is baby, child, teen or adult",
+        "fullness > 0"
+      ],
+      "then": [
+        "fullness := max(0, fullness - stomach.digestPerSecond (6.4) * dt)",
+        "care := min(gauges.care.max, care + the digested amount)",
+        "one meal of stomach.mealSize (32) takes about 5 seconds at 6.4 per second",
+        "this runs in the digest step after mess and before growth, awake or asleep; digestion pauses in egg and angel",
+        "Care above 100 from digestion is lost; fullness carries across growth stages, resets to 0 on a new egg and is cleared when the pet becomes an angel"
+      ],
+      "source": "gameTick(), feed(), startGame(), loadGame(), saveGame()"
+    },
+    {
+      "id": "R26-SLEEP-START",
+      "scope": "play",
+      "when": [
+        "stage is baby, child, teen or adult",
+        "the pet is awake and care > 0"
+      ],
+      "then": [
+        "sleepiness increases by dt while care > 0, capped at sleep.sleepyAfterAwakeSeconds (100); it pauses while asleep or at care 0",
+        "each Play adds sleep.playAddsSleepySeconds (8) to sleepiness",
+        "when sleepiness reaches 100 and care >= gauges.care.warnBelow (30), set asleep := true, sleep timer := sleep.sleepSeconds (20), sleepiness := 0, end any active call quietly, flash 'Zzz...' and save",
+        "if care is below 30, sleepiness holds at 100 until care reaches 30",
+        "growth does not reset sleepiness or an active sleep; a new egg resets sleepiness to 0, asleep false and the sleep timer to 0"
+      ],
+      "source": "gameTick(), playWithPet(), startGame(), loadGame(), renderGame()"
+    },
+    {
+      "id": "R27-SLEEP-EFFECTS",
+      "scope": "play",
+      "when": [
+        "asleep is true",
+        "stage is baby, child, teen or adult"
+      ],
+      "then": [
+        "Care decays at play.careDecayPerSecond * sleep.careDecayMultiplier (1 * 0.3 = 0.3) per second",
+        "normal Joy decay and mess extra Joy drain pause; Joy refills at sleep.joyRefillPerSecond (1.5) per second toward 100",
+        "Feed and Play are disabled and do not run; no attention call starts",
+        "digestion (R25) and growth continue; the sleep timer decreases by dt",
+        "when the sleep timer reaches 0, wake up: asleep false, sleepiness 0, flash 'Good morning!' and save; there is no Joy penalty",
+        "if care reaches 0, wake at once with no Joy penalty so sickness and feeding take over; clear the call quietly",
+        "while asleep the live pill is ASLEEP; tapping the pet runs R28; a new egg resets sleep and an angel clears it"
+      ],
+      "source": "gameTick(), renderGame(), startGame(), loadGame()"
+    },
+    {
+      "id": "R28-SLEEP-WAKE",
+      "scope": "play",
+      "when": [
+        "asleep is true",
+        "care > 0",
+        "the player taps the pet"
+      ],
+      "then": [
+        "wake early: asleep := false, sleep timer := 0, sleepiness := 0",
+        "joy := max(gauges.joy.min, joy - sleep.wakeJoyLoss (4))",
+        "save, flash 'Grumble...', pop the pet and play the pet voice",
+        "Feed and Play become available again when awake; an awake pet that is calling answers with R23, and an awake pet that is not calling just plays its voice"
+      ],
+      "source": "petTap(), renderGame()"
     }
   ]
 };

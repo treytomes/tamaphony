@@ -100,6 +100,8 @@ def main():
     gauges = facts["gauges"]
     mess = facts["mess"]
     call = facts["attentionCall"]
+    stomach = facts["stomach"]
+    sleep = facts["sleep"]
     lineages = facts["lineages"]
     sprites = manifest["sprites"]
     sprite_ids = {s["id"]: s for s in sprites}
@@ -121,26 +123,28 @@ def main():
                   f"{rid}: {field} must be a non-empty list of strings")
         check(isinstance(rule.get("source"), str) and rule["source"].strip(), f"{rid}: missing source")
     check(rule_ids == sorted(rule_ids), "rules should stay in id order")
-    new_rules = [
+    added_rules = [
         "R19-MESS-APPEAR", "R20-MESS-DRAIN", "R21-CLEAN-MESS",
         "R22-ATTENTION-CALL", "R23-CALL-ANSWER", "R24-CALL-SULK",
+        "R25-DIGEST", "R26-SLEEP-START", "R27-SLEEP-EFFECTS", "R28-SLEEP-WAKE",
     ]
-    check(rule_ids[-len(new_rules):] == new_rules, "rules must end with the mess and attention call rules R19-R24")
+    check(rule_ids[-len(added_rules):] == added_rules,
+          "rules must end with the mess, call, stomach and sleep rules R19-R28")
     for rule in rules["rules"]:
-        if rule["id"] in new_rules:
-            check(rule["scope"] == "play", f"{rule['id']}: mess and attention call rules are Play only")
+        if rule["id"] in added_rules:
+            check(rule["scope"] == "play", f"{rule['id']}: mess, call, stomach and sleep rules are Play only")
     for rid in rule_ids:
         check(rid in rules_md, f"RULES.md rule map is missing {rid}")
-    check("Mess" in backlog and "Attention call" in backlog,
-          "BACKLOG.md must record the done mess and attention call tasks")
+    for done in ("Mess", "Attention call", "Full stomach", "Sleep"):
+        check(done in backlog, f"BACKLOG.md must record the done task: {done}")
     check(len(re.findall(r"- \[ \] (.+)", backlog)) >= 5,
           "BACKLOG.md must keep the remaining follow-up ideas as open checkboxes")
 
     # ---- 2. stage and progression facts -----------------------------------
     check(list(stages.keys()) == progression["order"] + ["angel"],
           "stages must be progression.order plus angel")
-    check(progression["tickOrder"] == ["decay", "mess", "growth", "sick", "angel", "call"],
-          "tick order must be decay -> mess -> growth -> sick -> angel -> call")
+    check(progression["tickOrder"] == ["decay", "mess", "digest", "growth", "sick", "angel", "sleep", "call"],
+          "tick order must be decay -> mess -> digest -> growth -> sick -> angel -> sleep -> call")
     graded = [k for k, v in stages.items() if v["graded"]]
     trait_stages = [k for k, v in stages.items() if v["teachesTrait"]]
     check(graded == progression["gradedStages"], "gradedStages must match stages with graded=true")
@@ -180,7 +184,19 @@ def main():
     check(gauges["care"]["min"] <= gauges["care"]["demoStart"] <= gauges["care"]["max"], "care: bad demo start")
     play, demo = facts["play"], facts["demo"]
     check(play["careDecayPerSecond"] > 0 and play["joyDecayPerSecond"] > 0, "Play decay rates must be positive")
-    check(play["feed"]["careGain"] > 0 and play["feed"]["joyGain"] > 0, "Play feed gains must be positive")
+    check(play["feed"]["joyGain"] > 0, "Play feed joy gain must be positive")
+    check("careGain" not in play["feed"], "Play feed must not add Care at once; R25 digestion adds it")
+    check(stomach["capacity"] >= 2 * stomach["mealSize"] and stomach["capacity"] < 3 * stomach["mealSize"],
+          "stomach capacity must let two quick meals fit and refuse a third")
+    check(stomach["mealSize"] > 0 and stomach["digestPerSecond"] > 0, "stomach meal and digestion must be positive")
+    check(abs(stomach["mealSize"] / stomach["digestPerSecond"] - 5) < 1e-9,
+          "one meal must digest in 5 seconds")
+    for key in ("sleepyAfterAwakeSeconds", "playAddsSleepySeconds", "sleepSeconds",
+                "joyRefillPerSecond", "wakeJoyLoss"):
+        check(isinstance(sleep.get(key), (int, float)) and sleep[key] > 0, f"sleep.{key} must be positive")
+    check(0 < sleep["careDecayMultiplier"] < 1, "sleep Care decay multiplier must be between 0 and 1")
+    check(sleep["playAddsSleepySeconds"] < sleep["sleepyAfterAwakeSeconds"],
+          "one Play must add less sleepiness than the full nap threshold")
     check(play["play"]["joyGain"] > 0 and play["play"]["careCost"] > 0, "Play action amounts must be positive")
     check(play["autosaveMs"] > 0, "autosave interval must be positive")
     slider = demo["careDecaySlider"]
@@ -336,7 +352,7 @@ def main():
         check(html.find(rules_tag) < html.find(sfx_tag) < first_inline, "rules.js must load before sfx.js and game scripts")
     check(html.count("window.TamaphonyRules") == 2, "both game scripts must read window.TamaphonyRules")
     for bad in ("const TRAITS = {", "const PLAY_TIME = {", "const STAGES = {", "avg >= 65",
-                "CARE_DECAY = 2.5", "ANGEL_AFTER = 8", "let care = 78", "let joy = 70"):
+                "CARE_DECAY = 1", "ANGEL_AFTER = 8", "let care = 78", "let joy = 70"):
         check(bad not in html, f"lcd-demo.html still hardcodes a rule value: {bad}")
 
     g = mins
@@ -352,8 +368,11 @@ def main():
         " · Baby: " + time_short(stages["baby"]["playSeconds"]) +
         " · Child: " + time_short(stages["child"]["playSeconds"]) +
         " · Teen: " + time_short(stages["teen"]["playSeconds"]) +
-        ". Feed " + str(mess["feedsPerMess"]) + " times → mess; tap the mess to clean it. " +
+        ". Feed fills the stomach; digestion adds Care over time. Feed " +
+        str(mess["feedsPerMess"]) + " times → mess; tap the mess to clean it. " +
         call_text +
+        f" After {sleep['sleepyAfterAwakeSeconds']} s awake, a {sleep['sleepSeconds']} s nap: "
+        "Care drains slower, Joy refills; tap to wake." +
         " Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ " +
         str(g["good"]) + ", mixed ≥ " + str(g["mixed"]) +
         ", poor < " + str(g["mixed"]) + ". All three good → secret Monarch."
@@ -389,11 +408,19 @@ def main():
     for token in ("F.mess.feedsPerMess", "F.mess.joyDecayExtraPerSecond", "const CALL = F.attentionCall",
                   "CALL.answerJoyGain", "CALL.giveUpSeconds", "CALL.sulkJoyLoss", "CALL.cooldownSeconds",
                   'id="gameMess"', 'id="gameCall"', "function cleanMess", "function clearCallIfSatisfied",
-                  "Tap the pet to answer.", "Clean the mess!"):
-        check(token in html, f"lcd-demo.html is missing mess or attention call wiring: {token}")
+                  "Tap the pet to answer.", "Clean the mess!",
+                  "F.play.careDecayPerSecond", "const STOMACH = F.stomach", "STOMACH.capacity",
+                  "STOMACH.mealSize", "STOMACH.digestPerSecond", "const SLEEP = F.sleep",
+                  "SLEEP.sleepyAfterAwakeSeconds", "SLEEP.playAddsSleepySeconds", "SLEEP.sleepSeconds",
+                  "SLEEP.careDecayMultiplier", "SLEEP.joyRefillPerSecond", "SLEEP.wakeJoyLoss",
+                  'id="gameZzz"', "Too full...", "Grumble...", "Good morning!", "Zzz...", "ASLEEP",
+                  "g.asleep", "g.fullness", "g.sleepTimer", "g.sleepiness"):
+        check(token in html, f"lcd-demo.html is missing stomach, sleep, mess or call wiring: {token}")
     for field, load_expr in (("dirty", "s.dirty === true"), ("feedCount", "s.feedCount"),
                              ("callReason", "s.callReason"), ("callTime", "s.callTime"),
-                             ("callCooldown", "s.callCooldown")):
+                             ("callCooldown", "s.callCooldown"), ("fullness", "s.fullness"),
+                             ("asleep", "s.asleep === true"), ("sleepTimer", "s.sleepTimer"),
+                             ("sleepiness", "s.sleepiness")):
         check(f"{field}: g.{field}" in html, f"saveGame must store {field}")
         check(load_expr in html, f"loadGame must read {field} with a safe default")
 
@@ -404,6 +431,11 @@ def main():
     check("VOICE_STAGES" in sfx and "const STAGES = {" not in sfx,
           "sfx.js voice blocks must use VOICE_STAGES, not the growth-stage word STAGES")
 
+    care_decay = play["careDecayPerSecond"]
+    care_decay_unit = "point" if care_decay == 1 else "points"
+    digest_seconds = stomach["mealSize"] / stomach["digestPerSecond"]
+    sleep_rate = round(play["careDecayPerSecond"] * sleep["careDecayMultiplier"], 3)
+    sleep_pct = int(round(sleep["careDecayMultiplier"] * 100))
     readme_tokens = [
         "rules.json", "rules.js", "RULES.md", "audit_rules.py",
         "Play timers: egg " + time_long(stages["egg"]["playSeconds"]) +
@@ -415,22 +447,35 @@ def main():
         " · child " + time_long(stages["child"]["demoSeconds"]) +
         " · teen " + time_long(stages["teen"]["demoSeconds"]) + ".",
         f"Care starts at {gauges['care']['playStart']} and Joy starts at {gauges['joy']['playStart']}.",
-        f"Care drains {play['careDecayPerSecond']} points per second. Joy drains {play['joyDecayPerSecond']} points per second.",
-        f"Feed: +{play['feed']['careGain']} care, +{play['feed']['joyGain']} joy. "
+        f"Care drains {care_decay} {care_decay_unit} per second. Joy drains {play['joyDecayPerSecond']} points per second.",
+        f"Feed: fills the hidden stomach by {stomach['mealSize']} and adds +{play['feed']['joyGain']} joy.",
+        f"If the meal would push fullness over {stomach['capacity']}, Feed shows \"Too full...\" and does nothing.",
+        f"Digestion adds that {stomach['mealSize']} as Care at {stomach['digestPerSecond']} per second "
+        f"(about {digest_seconds:g} seconds), even during sleep.",
         f"Play: +{play['play']['joyGain']} joy, -{play['play']['careCost']} care.",
+        f"Sleep: while awake and healthy, sleepiness grows 1 second per second; each Play adds {sleep['playAddsSleepySeconds']} seconds.",
+        f"At {sleep['sleepyAfterAwakeSeconds']} seconds of sleepiness, if Care is at least {care_warn}, "
+        f"the pet sleeps for {sleep['sleepSeconds']} seconds.",
+        f"While asleep, Care drains at {sleep_rate:g} points per second ({sleep_pct}% of normal), "
+        f"Joy stops draining and refills at {sleep['joyRefillPerSecond']} points per second, "
+        f"Feed and Play are off, and attention calls stop.",
+        f"Tap a sleeping pet to wake it early: {sleep['wakeJoyLoss']} Joy is lost and it grumbles.",
         f"time-weighted average care over the baby, child or teen stage: good ≥ {g['good']}, "
         f"mixed ≥ {g['mixed']}, poor < {g['mixed']}.",
         f"After {sick_s} consecutive seconds at care 0 → angel (game over).",
         f"time-weighted", "no offline progress",
         f"Mess: every {mess['feedsPerMess']} Feeds (while the pet is clean) it makes a mess.",
-        f"A dirty pet loses Joy {mess['joyDecayExtraPerSecond']} point per second faster.",
-        f"Attention call: a healthy baby, child, teen or adult calls when Care is under {care_warn}, "
+        f"An awake dirty pet loses Joy {mess['joyDecayExtraPerSecond']} point per second faster.",
+        f"Attention call: an awake healthy baby, child, teen or adult calls when Care is under {care_warn}, "
         f"or else when Joy is under {joy_warn}.",
+        "The save also stores mess, attention call, stomach and sleep state; older saves load with clean defaults.",
+        "While it is asleep, a tap wakes it early.",
+        "It has no mess, calls, stomach or sleep.",
         f"Tap the pet within {call['giveUpSeconds']} seconds to answer: +{call['answerJoyGain']} Joy, "
         f"then a {call['cooldownSeconds']}-second cooldown.",
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
-        "`R01` to `R24`", "BACKLOG.md",
+        "`R01` to `R28`", "BACKLOG.md",
     ]
     for token in readme_tokens:
         check(token in readme, f"README is missing or contradicts a rule fact: {token!r}")

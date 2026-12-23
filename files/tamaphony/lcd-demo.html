@@ -265,6 +265,7 @@
   .game-live.sick { background: #fde8e8; color: #a52a2a; border-color: rgba(165, 42, 42, .14); }
   .game-live.egg { background: #fff5dd; color: #8a5a12; border-color: rgba(138, 90, 18, .14); }
   .game-live.adult { background: #f3ead2; color: #7c5a16; border-color: rgba(124, 90, 22, .14); }
+  .game-live.sleep { background: #e6eefc; color: #2f4b7a; border-color: rgba(47, 75, 122, .14); }
   .stage-body {
     position: relative; flex: 1 1 auto; min-height: 0;
     display: grid; place-items: center; padding: 4px 0;
@@ -352,6 +353,17 @@
     transform-origin: 50% 100%; animation: g-mess-wiggle 1.4s ease-in-out infinite;
   }
   @keyframes g-mess-wiggle { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+  .g-zzz {
+    position: absolute; top: clamp(8px, 1.2vw, 14px); left: clamp(10px, 1.5vw, 18px); z-index: 4;
+    padding: 3px 7px; border-radius: 999px;
+    background: #dbe7ff; border: 2px solid var(--ink);
+    color: #2f4b7a; font-size: clamp(10px, 1.3vw, 14px); font-weight: 800; line-height: 1.1;
+    pointer-events: none; animation: g-zzz-float 2.2s ease-in-out infinite;
+  }
+  .g-zzz[hidden] { display: none !important; }
+  @keyframes g-zzz-float { 50% { transform: translateY(-3px); } }
+  .game-pet.sleeping img { animation: g-sleep-breathe 3.6s ease-in-out infinite; }
+  @keyframes g-sleep-breathe { 50% { transform: translateY(2%) scale(1.015, .97); } }
   .g-meter {
     position: absolute; left: 14px; right: 14px; bottom: 12px; height: 10px;
     border: 2px solid var(--ink); border-radius: 7px;
@@ -588,6 +600,7 @@
             <div class="game-pet" id="gamePetWrap" role="button" tabindex="0" aria-label="Pet Dawn Egg: tap to hear its sound" title="Tap to hear Dawn Egg"><img id="gamePet" src="sprites/egg-dawn.svg" alt="Dawn Egg" width="16" height="16"></div>
             <div class="gmsg" id="gameMsg" aria-hidden="true"></div>
             <div class="g-call" id="gameCall" aria-hidden="true" hidden>!</div>
+            <div class="g-zzz" id="gameZzz" aria-hidden="true" hidden>Zzz</div>
             <button type="button" class="g-mess" id="gameMess" aria-label="Clean the mess" title="Clean the mess" hidden>
               <svg viewBox="0 0 16 16" aria-hidden="true">
                 <g fill="#2b2f3a">
@@ -624,7 +637,7 @@
       <div class="actions">
         <button type="button" class="action feed" id="gameFeed">
           <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="6" y="1" width="4" height="2" fill="#3f8f4f"/><rect x="4" y="3" width="8" height="2" fill="#2b2f3a"/><rect x="2" y="5" width="2" height="6" fill="#2b2f3a"/><rect x="12" y="5" width="2" height="6" fill="#2b2f3a"/><rect x="4" y="5" width="8" height="8" fill="#ef6b6b"/><rect x="4" y="13" width="8" height="2" fill="#2b2f3a"/><rect x="6" y="5" width="2" height="2" fill="#ffc2c8"/></svg>
-          <span><b>Feed</b><small>+ care, + a little joy</small></span>
+          <span><b>Feed</b><small>+ care over time, + a little joy</small></span>
         </button>
         <button type="button" class="action play" id="gamePlay">
           <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="2" width="8" height="2" fill="#2b2f3a"/><rect x="2" y="4" width="2" height="8" fill="#2b2f3a"/><rect x="12" y="4" width="2" height="8" fill="#2b2f3a"/><rect x="4" y="12" width="8" height="2" fill="#2b2f3a"/><rect x="4" y="4" width="8" height="8" fill="#8466d6"/><rect x="5" y="5" width="2" height="2" fill="#b79cf7"/><rect x="8" y="7" width="3" height="3" fill="#fff8ec"/></svg>
@@ -665,7 +678,7 @@
           <small>Clears the saved pet. The game saves by itself.</small>
         </div>
       </div>
-      <p class="game-tip" id="gameTip">New pets start as an egg. Egg: 20 s · Baby: 1 min · Child: 2 min · Teen: 3 min. Feed 3 times → mess; tap the mess to clean it. Care or Joy under 30 → the pet calls; tap the pet to answer. Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ 65, mixed ≥ 30, poor &lt; 30. All three good → secret Monarch.</p>
+      <p class="game-tip" id="gameTip">New pets start as an egg. Egg: 20 s · Baby: 1 min · Child: 2 min · Teen: 3 min. Feed fills the stomach; digestion adds Care over time. Feed 3 times → mess; tap the mess to clean it. Care or Joy under 30 → the pet calls; tap the pet to answer. After 100 s awake, a 20 s nap: Care drains slower, Joy refills; tap to wake. Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ 65, mixed ≥ 30, poor &lt; 30. All three good → secret Monarch.</p>
     </aside>
   </div>
 </section>
@@ -1360,7 +1373,8 @@
   // ---- game tuning (facts come from rules.js; rule IDs match rules.json) ----
   const CARE_DECAY = F.play.careDecayPerSecond;
   const JOY_DECAY = F.play.joyDecayPerSecond;
-  const FEED_CARE = F.play.feed.careGain;
+  const STOMACH = F.stomach;
+  const SLEEP = F.sleep;
   const FEED_JOY = F.play.feed.joyGain;
   const PLAY_JOY = F.play.play.joyGain;
   const PLAY_CARE_COST = F.play.play.careCost;
@@ -1447,6 +1461,10 @@
         callReason: g.callReason,
         callTime: g.callTime,
         callCooldown: g.callCooldown,
+        fullness: g.fullness,
+        asleep: g.asleep,
+        sleepTimer: g.sleepTimer,
+        sleepiness: g.sleepiness,
         care: care,
         joy: joy,
       }));
@@ -1511,6 +1529,20 @@
       if (callReason === "hungry" && savedCare >= CARE.warnBelow) callReason = "";
       if (callReason === "bored" && savedJoy >= JOY.warnBelow) callReason = "";
       if (!callReason) callTime = 0;
+      // Stomach and sleep fields are optional so older saves load clean and awake.
+      let fullness = clampNumber(s.fullness, 0, STOMACH.capacity, 0);
+      let asleep = s.asleep === true;
+      let sleepTimer = clampNumber(s.sleepTimer, 0, SLEEP.sleepSeconds, 0);
+      let sleepiness = clampNumber(s.sleepiness, 0, SLEEP.sleepyAfterAwakeSeconds, 0);
+      if (s.stage === "egg" || s.stage === "angel") {
+        fullness = 0;
+        asleep = false;
+        sleepTimer = 0;
+        sleepiness = 0;
+      }
+      if (asleep && (sleepTimer <= 0 || savedCare <= 0)) asleep = false;
+      if (!asleep) sleepTimer = 0;
+      if (asleep) sleepiness = 0;
       let careTime = 0, careSum = 0;
       if (isGrowing) {
         careTime = clampNumber(s.careTime, 0, timerMax, 0);
@@ -1555,6 +1587,10 @@
         callReason,
         callTime,
         callCooldown,
+        fullness,
+        asleep,
+        sleepTimer,
+        sleepiness,
         perfect,
       };
       care = savedCare;
@@ -1638,6 +1674,10 @@
       callReason: "",
       callTime: 0,
       callCooldown: 0,
+      fullness: 0,
+      asleep: false,
+      sleepTimer: 0,
+      sleepiness: 0,
       perfect: false,
     };
     care = CARE.playStart;
@@ -1705,19 +1745,24 @@
     const id = st === "angel" ? ANGEL_SPRITE : sick ? SICK_SPRITE : g.sprite;
     if (id !== shown) {
       shown = id;
-      const shownName = shortName(id);
       petImg.src = "sprites/" + id + ".svg";
-      petImg.alt = shownName;
-      petWrap.setAttribute("aria-label", "Pet " + shownName + ": tap to hear its sound");
-      petWrap.title = "Tap to hear " + shownName;
+      petImg.alt = shortName(id);
     }
+    const asleep = g.asleep && !sick && st !== "egg" && st !== "angel";
     lcd.classList.toggle("sick", sick);
+    petWrap.classList.toggle("sleeping", asleep);
+    petWrap.setAttribute("aria-label", asleep
+      ? "Pet " + shortName(id) + " is asleep: tap to wake"
+      : "Pet " + shortName(id) + ": tap to hear its sound");
+    petWrap.title = asleep ? "Tap to wake " + shortName(id) : "Tap to hear " + shortName(id);
     const showMess = g.dirty && st !== "egg" && st !== "angel";
     const calling = !!g.callReason;
     const messEl = $("gameMess");
     if (messEl.hidden === showMess) messEl.hidden = !showMess;
     const callEl = $("gameCall");
     if (callEl.hidden === calling) callEl.hidden = !calling;
+    const zzzEl = $("gameZzz");
+    if (zzzEl.hidden === asleep) zzzEl.hidden = !asleep;
 
     const careShown = Math.ceil(care);
     $("gameCareOut").textContent = careShown;
@@ -1787,6 +1832,9 @@
       status = "Care is 0! Feed " + name + " within " +
         Math.max(0, ANGEL_AFTER - g.zeroTime).toFixed(1) + " s.";
       statusCls += " bad";
+    } else if (asleep) {
+      live = "ASLEEP"; liveCls += " sleep";
+      status = name + " is asleep. Care drains slower and Joy refills. Tap the pet to wake." + messNote;
     } else if (st === "adult") {
       live = "GROWN UP"; liveCls += " adult";
       status = g.perfect
@@ -1811,8 +1859,8 @@
     if (statusEl.textContent !== status) statusEl.textContent = status;
     if (statusEl.className !== statusCls) statusEl.className = statusCls;
 
-    $("gameFeed").disabled = !F.stages[st].feedAllowed;
-    $("gamePlay").disabled = !F.stages[st].playAllowed || care <= 0;
+    $("gameFeed").disabled = !F.stages[st].feedAllowed || g.asleep;
+    $("gamePlay").disabled = !F.stages[st].playAllowed || care <= 0 || g.asleep;
   }
 
   function clearCallIfSatisfied() {
@@ -1838,12 +1886,14 @@
   }
 
   function feed() {
-    if (!g || !F.stages[g.stage].feedAllowed) return;
+    if (!g || !F.stages[g.stage].feedAllowed || g.asleep) return;
+    if (g.fullness + STOMACH.mealSize > STOMACH.capacity) {
+      flashGame("Too full...");
+      return;
+    }
     const voice = displaySpriteId();
-    const wasSick = care <= 0;
-    care = Math.min(CARE.max, care + FEED_CARE);
+    g.fullness = Math.min(STOMACH.capacity, g.fullness + STOMACH.mealSize);
     joy = Math.min(JOY.max, joy + FEED_JOY);
-    if (wasSick) sickWarned = false;
     let madeMess = false;
     if (!g.dirty) {
       g.feedCount += 1;
@@ -1862,7 +1912,7 @@
   }
 
   function playWithPet() {
-    if (!g || !F.stages[g.stage].playAllowed) return;
+    if (!g || !F.stages[g.stage].playAllowed || g.asleep) return;
     if (care <= 0) {
       flashGame("Too weak...");
       popPet();
@@ -1873,6 +1923,7 @@
     joy = Math.min(JOY.max, joy + PLAY_JOY);
     care = Math.max(CARE.min, care - PLAY_CARE_COST);
     if (care > 0) sickWarned = false;
+    g.sleepiness = Math.min(SLEEP.sleepyAfterAwakeSeconds, g.sleepiness + SLEEP.playAddsSleepySeconds);
     clearCallIfSatisfied();
     saveGame();
     flashGame("Wheee!");
@@ -1884,6 +1935,17 @@
   function petTap() {
     if (!g) return;
     popPet();
+    if (g.asleep) {
+      g.asleep = false;
+      g.sleepTimer = 0;
+      g.sleepiness = 0;
+      joy = Math.max(JOY.min, joy - SLEEP.wakeJoyLoss);
+      saveGame();
+      flashGame("Grumble...");
+      renderGame();
+      sfx("pet");
+      return;
+    }
     if (g.callReason) {
       joy = Math.min(JOY.max, joy + CALL.answerJoyGain);
       g.callReason = "";
@@ -1907,11 +1969,18 @@
         g.timer -= dt;
         if (g.timer <= 0) evolveGame();
       } else {
-        // R08 decay runs before R06 care sampling and growth (R13).
-        if (care > 0) care = Math.max(CARE.min, care - CARE_DECAY * dt);
-        if (joy > 0) joy = Math.max(JOY.min, joy - JOY_DECAY * dt);
-        // R20: a dirty pet loses extra Joy before growth is checked.
-        if (g.dirty && joy > 0) joy = Math.max(JOY.min, joy - MESS_JOY_DECAY * dt);
+        // R08/R27 decay runs before R06 care sampling and growth (R13).
+        const decay = CARE_DECAY * (g.asleep ? SLEEP.careDecayMultiplier : 1);
+        if (care > 0) care = Math.max(CARE.min, care - decay * dt);
+        if (!g.asleep && joy > 0) joy = Math.max(JOY.min, joy - JOY_DECAY * dt);
+        // R20/R27: a dirty awake pet loses extra Joy before growth is checked.
+        if (!g.asleep && g.dirty && joy > 0) joy = Math.max(JOY.min, joy - MESS_JOY_DECAY * dt);
+        // R25 digest: fullness turns into Care over time, awake or asleep.
+        if (F.stages[g.stage].feedAllowed && g.fullness > 0) {
+          const digested = Math.min(g.fullness, STOMACH.digestPerSecond * dt);
+          g.fullness = Math.max(0, g.fullness - digested);
+          care = Math.min(CARE.max, care + digested);
+        }
         if (GROWING_STAGES.includes(g.stage)) {
           g.careSum += care * dt;
           g.careTime += dt;
@@ -1927,6 +1996,15 @@
           if (g.zeroTime >= ANGEL_AFTER) {
             g.stage = "angel";
             g.timer = 0;
+            g.dirty = false;
+            g.feedCount = 0;
+            g.callReason = "";
+            g.callTime = 0;
+            g.callCooldown = 0;
+            g.fullness = 0;
+            g.asleep = false;
+            g.sleepTimer = 0;
+            g.sleepiness = 0;
             flashGame("Oh no...");
             saveGame();
             sfx("angel", false, ANGEL_SPRITE);
@@ -1935,9 +2013,39 @@
           g.zeroTime = 0;
           sickWarned = false;
         }
-        // R22-R24: attention call runs after growth, sickness and angel.
-        if (F.stages[g.stage].feedAllowed && care > 0) {
-          if (g.callCooldown > 0) g.callCooldown = Math.max(0, g.callCooldown - dt);
+        // R26-R28: sleep runs after growth, sickness and angel.
+        if (g.asleep && (!F.stages[g.stage].feedAllowed || care <= 0)) {
+          g.asleep = false;
+          g.sleepTimer = 0;
+          g.sleepiness = 0;
+        }
+        if (g.asleep) {
+          if (joy < JOY.max) joy = Math.min(JOY.max, joy + SLEEP.joyRefillPerSecond * dt);
+          g.sleepTimer -= dt;
+          if (g.sleepTimer <= 0) {
+            g.asleep = false;
+            g.sleepTimer = 0;
+            g.sleepiness = 0;
+            flashGame("Good morning!");
+            saveGame();
+          }
+        } else if (F.stages[g.stage].feedAllowed && care > 0) {
+          g.sleepiness = Math.min(SLEEP.sleepyAfterAwakeSeconds, g.sleepiness + dt);
+          if (g.sleepiness >= SLEEP.sleepyAfterAwakeSeconds && care >= CARE.warnBelow) {
+            g.asleep = true;
+            g.sleepTimer = SLEEP.sleepSeconds;
+            g.sleepiness = 0;
+            g.callReason = "";
+            g.callTime = 0;
+            flashGame("Zzz...");
+            saveGame();
+          }
+        }
+        // R22-R24: attention call runs after growth, sickness, angel and sleep.
+        if (F.stages[g.stage].feedAllowed && care > 0 && g.callCooldown > 0) {
+          g.callCooldown = Math.max(0, g.callCooldown - dt);
+        }
+        if (F.stages[g.stage].feedAllowed && care > 0 && !g.asleep) {
           clearCallIfSatisfied();
           if (g.callReason) {
             g.callTime += dt;
@@ -2062,7 +2170,8 @@
       " · Baby: " + t(s.baby.playSeconds) +
       " · Child: " + t(s.child.playSeconds) +
       " · Teen: " + t(s.teen.playSeconds) +
-      ". Feed " + FEEDS_PER_MESS + " times → mess; tap the mess to clean it. " + warn +
+      ". Feed fills the stomach; digestion adds Care over time. Feed " + FEEDS_PER_MESS + " times → mess; tap the mess to clean it. " + warn +
+      " After " + F.sleep.sleepyAfterAwakeSeconds + " s awake, a " + F.sleep.sleepSeconds + " s nap: Care drains slower, Joy refills; tap to wake." +
       " Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ " +
       g.good + ", mixed ≥ " + g.mixed + ", poor < " + g.mixed + ". All three good → secret Monarch.";
   }
