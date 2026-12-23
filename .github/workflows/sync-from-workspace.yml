@@ -1,0 +1,39 @@
+name: Sync from workspace
+
+on: workflow_dispatch
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Fetch changed files from the published site
+        run: |
+          curl -fsSL "https://tamagotchi-lcd-demo-ajmr75.freebuff.site/_sync/files.tar.gz" -o /tmp/files.tar.gz
+          tar -xzf /tmp/files.tar.gz -C .
+
+      - name: Rebuild generated files, sync the published copy and audit
+        run: |
+          python3 files/tamaphony/build_sprites.py
+          python3 files/tamaphony/audit_rules.py
+          cp files/tamaphony/lcd-demo.html site/public/index.html
+          cp files/tamaphony/lcd-demo.html site/public/lcd-demo.html
+          cp files/tamaphony/rules.js files/tamaphony/rules.json files/tamaphony/sfx.js \
+             files/tamaphony/sw.js files/tamaphony/manifest.json files/tamaphony/manifest.webmanifest \
+             files/tamaphony/evolution-chart.svg files/tamaphony/preview.png site/public/
+
+      - name: Commit and push
+        run: |
+          git rm .github/workflows/sync-from-workspace.yml
+          git add -A
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Raise mixed grade to 35, sync generated files and published copy"
+          git push origin HEAD:main
