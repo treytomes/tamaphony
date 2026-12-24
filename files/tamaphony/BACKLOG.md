@@ -7,6 +7,8 @@ When an idea is built, add its facts and IF-THEN rules to `rules.json`, update t
 
 ## Done
 
+- [x] **Reactions to care.** Issue [#2](https://github.com/treytomes/tamaphony/issues/2). Rules R30–R32. An accepted Feed at Care 90 or more does a happy bounce and flashes "Yum! So happy!". Play is refused with "Too hungry..." when Care is 1–29 (no Joy, no Care cost, no sleepiness). A Feed refused as too full shows a sleepy face badge for 2 seconds. Sprite demo is unchanged. See the reactions to care section of `RULES.md`.
+
 - [x] **Mess.** Rules R19–R21. After 3 Feeds while clean, the pet makes a mess. An awake dirty pet loses 1 extra Joy per second. Tap the mess icon to clean it. Mess affects Joy only.
 - [x] **Attention call.** Rules R22–R24. When Care is under 30, or else Joy is under 30, an awake healthy pet calls. Tap the pet within 10 seconds for +6 Joy; if ignored, it sulks for -8 Joy. Both set a 20-second cooldown.
 - [x] **Full stomach (digestion).** Rules R09 and R25. Hidden fullness runs 0–96. Feed adds 32 fullness and +3 Joy, or says "Too full..." when 32 would pass 96. Three quick meals fit. Digestion turns fullness into Care at 6.4/s (one meal takes 5 s), even during sleep. This resolves the old "no Feed cooldown" question.
@@ -23,11 +25,15 @@ These ideas moved to GitHub Issues on 2026-12-23: https://github.com/treytomes/t
 - [ ] **Favorites by lineage** — [#7](https://github.com/treytomes/tamaphony/issues/7)
 - [ ] **Overweight / tummy ache** — [#8](https://github.com/treytomes/tamaphony/issues/8)
 - [ ] **Traits change behavior** — [#6](https://github.com/treytomes/tamaphony/issues/6)
-- [ ] **Reactions to care** — [#2](https://github.com/treytomes/tamaphony/issues/2)
 - [ ] **Music / rhythm toy** — [#3](https://github.com/treytomes/tamaphony/issues/3)
 - [ ] **Memories after an angel** — [#4](https://github.com/treytomes/tamaphony/issues/4)
 - [ ] **Dreams after sleep** — [#5](https://github.com/treytomes/tamaphony/issues/5)
 - [ ] **Growth checkpoints** — [#1](https://github.com/treytomes/tamaphony/issues/1)
+- [ ] **Check every growth path** — [#9](https://github.com/treytomes/tamaphony/issues/9)
+- [ ] **Offline angel rule** — [#10](https://github.com/treytomes/tamaphony/issues/10)
+- [ ] **Sick clock reset at a new stage** — [#11](https://github.com/treytomes/tamaphony/issues/11)
+- [ ] **Human playtesting** — [#12](https://github.com/treytomes/tamaphony/issues/12)
+- [ ] **Play limit** — [#13](https://github.com/treytomes/tamaphony/issues/13)
 
 ## Not a fun task
 

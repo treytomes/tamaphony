@@ -1,7 +1,7 @@
 // Generated from rules.json by build_sprites.py. Do not edit by hand.
 window.TamaphonyRules = {
   "schema": "tamaphony-rules/1",
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "description": "Declarative facts and IF-THEN rules for Tamaphony. This is a knowledge base, not an inference engine: the page reads facts from the generated rules.js and applies the rules directly.",
   "facts": {
     "stages": {
@@ -194,6 +194,22 @@ window.TamaphonyRules = {
         "hungry",
         "bored"
       ]
+    },
+    "reactions": {
+      "happyBounce": {
+        "careAtLeast": 90,
+        "message": "Yum! So happy!",
+        "note": "When Feed is accepted at Care 90 or more, the pet does a happy bounce and flashes 'Yum! So happy!'. If that Feed makes a mess (R19), the flash stays 'Yum! Uh oh...' and the pet still bounces."
+      },
+      "refusePlay": {
+        "careBelow": 30,
+        "message": "Too hungry...",
+        "note": "Play is refused when Care is under 30 and above 0: no Joy gain, no Care cost and no sleepiness. Care 0 still shows 'Too weak...' (R10)."
+      },
+      "sleepyFace": {
+        "showSeconds": 2,
+        "note": "When Feed is refused because the stomach is too full (R09), the pet shows a sleepy face badge for 2 seconds. Tapping Feed again restarts the timer."
+      }
     },
     "grades": {
       "scale": [
@@ -426,12 +442,13 @@ window.TamaphonyRules = {
         "the pet is awake (asleep disables Feed)"
       ],
       "then": [
-        "if fullness + stomach.mealSize (32) > stomach.capacity (96), flash 'Too full...' and change nothing; no mess step, save or feed sound",
+        "if fullness + stomach.mealSize (32) > stomach.capacity (96), flash 'Too full...', show the sleepy face (R32) and change nothing; no mess step, save or feed sound",
         "otherwise add stomach.mealSize (32) to the hidden fullness; Care is not added at once (R25 adds it over time)",
         "add play.feed.joyGain (3) to joy, cap 100",
         "advance the mess feed counter (R19)",
         "works at care 0: the next tick of digestion raises care above 0 and clears the sick clock",
-        "save, show Yum! (or Yum! Uh oh... when R19 makes a mess), and play the feed sound"
+        "save, show Yum! (or Yum! Uh oh... when R19 makes a mess), and play the feed sound",
+        "when care >= reactions.happyBounce.careAtLeast (90), the pet does a happy bounce instead of the normal pop (R30)"
       ],
       "source": "feed()"
     },
@@ -439,14 +456,15 @@ window.TamaphonyRules = {
       "id": "R10-PLAY-ACTION",
       "scope": "play",
       "when": [
-        "stage.playAllowed is true, the pet is awake, and care > 0"
+        "stage.playAllowed is true, the pet is awake, and care >= reactions.refusePlay.careBelow (30)"
       ],
       "then": [
         "joy := min(100, joy + play.play.joyGain (24))",
         "care := max(0, care - play.play.careCost (3))",
         "add sleep.playAddsSleepySeconds (8) to sleepiness, capped at sleep.sleepyAfterAwakeSeconds (100); R26 starts a nap at the threshold",
         "save, show Wheee!, and play the play sound",
-        "when care <= 0: no gain, show Too weak..., play the sick voice",
+        "when care <= 0: no gain, show Too weak..., play the sick voice (R31)",
+        "when 0 < care < reactions.refusePlay.careBelow (30): refuse Play with Too hungry... and change nothing (R31)",
         "when asleep: Play is disabled and does nothing"
       ],
       "source": "playWithPet()"
@@ -561,7 +579,7 @@ window.TamaphonyRules = {
         "the Sprite demo view is open"
       ],
       "then": [
-        "it is an unsaved test bench: no localStorage save, no joy gauge, no mess, no attention call, no full stomach and no sleep",
+        "it is an unsaved test bench: no localStorage save, no joy gauge, no mess, no attention call, no full stomach, no sleep and no reactions to care (R30-R32)",
         "growth mode uses stages.*.demoSeconds, starts care at gauges.care.demoStart, and follows R03-R06, R11-R15",
         "growth mode does not decay care during egg; after hatching it decays at the slider rate, default demo.careDecayDefaultPerSecond",
         "Feed adds demo.feed.careGain (15) to Care at once and is allowed in every stage; Skip stage forces the next transition using the current average or current care",
@@ -750,6 +768,57 @@ window.TamaphonyRules = {
         "Sprite demo is unsaved and gets no offline progress"
       ],
       "source": "loadGame(), applyOffline(), stepGame(), saveGame()"
+    },
+    {
+      "id": "R30-HAPPY-BOUNCE",
+      "scope": "play",
+      "when": [
+        "stage.feedAllowed is true (baby, child, teen or adult)",
+        "the pet is awake",
+        "Feed is accepted by R09",
+        "care >= reactions.happyBounce.careAtLeast (90)"
+      ],
+      "then": [
+        "the pet does a happy bounce animation instead of the normal pop",
+        "flash reactions.happyBounce.message ('Yum! So happy!') when no mess was made; R19's 'Yum! Uh oh...' stays when a mess was made and the pet still bounces",
+        "Feed amounts, Care, Joy, fullness and grade rules do not change",
+        "reactions are Play only; Sprite demo is unchanged"
+      ],
+      "source": "feed(), happyBounce()"
+    },
+    {
+      "id": "R31-REFUSE-PLAY",
+      "scope": "play",
+      "when": [
+        "stage.playAllowed is true (baby, child, teen or adult)",
+        "the pet is awake",
+        "the player taps Play",
+        "care > 0 and care < reactions.refusePlay.careBelow (30)"
+      ],
+      "then": [
+        "refuse Play: no Joy gain, no Care cost and no sleepiness",
+        "flash reactions.refusePlay.message ('Too hungry...'), pop the pet and play the pet voice",
+        "the Play button stays enabled while the pet is awake so the refusal message can show; it is disabled for egg, angel and asleep",
+        "when care <= 0, R10 still applies: show 'Too weak...' and play the sick voice"
+      ],
+      "source": "playWithPet(), renderGame()"
+    },
+    {
+      "id": "R32-SLEEPY-FACE",
+      "scope": "play",
+      "when": [
+        "stage.feedAllowed is true (baby, child, teen or adult)",
+        "the pet is awake",
+        "the player taps Feed and R09 refuses it because fullness + stomach.mealSize > stomach.capacity"
+      ],
+      "then": [
+        "flash 'Too full...' and change nothing, as in R09",
+        "show the sleepy face badge near the pet for reactions.sleepyFace.showSeconds (2 seconds), then hide it",
+        "tapping Feed again while the badge is shown restarts the 2-second timer",
+        "no feed sound, mess step, fed amount, save or Joy change",
+        "reactions are Play only; Sprite demo is unchanged"
+      ],
+      "source": "feed(), showSleepyFace()"
     }
   ]
 };

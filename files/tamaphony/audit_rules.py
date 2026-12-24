@@ -106,6 +106,7 @@ def main():
     call = facts["attentionCall"]
     stomach = facts["stomach"]
     sleep = facts["sleep"]
+    reactions = facts["reactions"]
     offline = facts["offline"]
     lineages = facts["lineages"]
     sprites = manifest["sprites"]
@@ -132,16 +133,16 @@ def main():
         "R19-MESS-APPEAR", "R20-MESS-DRAIN", "R21-CLEAN-MESS",
         "R22-ATTENTION-CALL", "R23-CALL-ANSWER", "R24-CALL-SULK",
         "R25-DIGEST", "R26-SLEEP-START", "R27-SLEEP-EFFECTS", "R28-SLEEP-WAKE",
-        "R29-OFFLINE-PROGRESS",
+        "R29-OFFLINE-PROGRESS", "R30-HAPPY-BOUNCE", "R31-REFUSE-PLAY", "R32-SLEEPY-FACE",
     ]
     check(rule_ids[-len(added_rules):] == added_rules,
-          "rules must end with the mess, call, stomach, sleep and offline rules R19-R29")
+          "rules must end with the mess, call, stomach, sleep, offline and reaction rules R19-R32")
     for rule in rules["rules"]:
         if rule["id"] in added_rules:
             check(rule["scope"] == "play", f"{rule['id']}: mess, call, stomach and sleep rules are Play only")
     for rid in rule_ids:
         check(rid in rules_md, f"RULES.md rule map is missing {rid}")
-    for done in ("Mess", "Attention call", "Full stomach", "Sleep", "Shorter Play timers", "Mixed grade threshold 40"):
+    for done in ("Mess", "Attention call", "Full stomach", "Sleep", "Shorter Play timers", "Mixed grade threshold 40", "Reactions to care"):
         check(done in backlog, f"BACKLOG.md must record the done task: {done}")
     check(len(re.findall(r"- \[ \] (.+)", backlog)) >= 5,
           "BACKLOG.md must keep the remaining follow-up ideas as open checkboxes")
@@ -222,6 +223,14 @@ def main():
     for key in ("answerJoyGain", "giveUpSeconds", "sulkJoyLoss", "cooldownSeconds"):
         check(isinstance(call.get(key), (int, float)) and call[key] > 0, f"attentionCall.{key} must be positive")
     check(call.get("reasons") == ["hungry", "bored"], "attention call reasons must be hungry and bored")
+    happy = reactions.get("happyBounce", {})
+    refuse = reactions.get("refusePlay", {})
+    sleepy = reactions.get("sleepyFace", {})
+    check(happy.get("careAtLeast") == 90 and happy.get("message") == "Yum! So happy!",
+          "reactions.happyBounce must trigger at Care 90 or more with the message Yum! So happy!")
+    check(refuse.get("careBelow") == gauges["care"]["warnBelow"] and refuse.get("message") == "Too hungry...",
+          "reactions.refusePlay must refuse Play under the HUNGRY line with Too hungry...")
+    check(sleepy.get("showSeconds") == 2, "reactions.sleepyFace.showSeconds must be 2")
     check(facts["save"]["offlineProgress"] is True, "offline progress must be documented as true")
     check(facts["save"].get("savedAtField") == "savedAt", "save.savedAtField must be savedAt")
     check(isinstance(offline.get("maxSeconds"), (int, float)) and offline["maxSeconds"] > 0 and
@@ -443,8 +452,17 @@ def main():
                   "g.asleep", "g.fullness", "g.sleepTimer", "g.sleepiness",
                   "const OFFLINE = F.offline", "OFFLINE.maxSeconds", "OFFLINE.stepSeconds",
                   "function applyOffline", "function stepGame", "offline = true",
-                  "savedAt: Date.now()", "s.savedAt", "Welcome back! ", "offline.pauseSickClock"):
-        check(token in html, f"lcd-demo.html is missing stomach, sleep, mess, call or offline wiring: {token}")
+                  "savedAt: Date.now()", "s.savedAt", "Welcome back! ", "offline.pauseSickClock",
+                  "const REACTIONS = F.reactions", "REACTIONS.happyBounce.careAtLeast",
+                  "REACTIONS.refusePlay.careBelow", "REACTIONS.refusePlay.message",
+                  "REACTIONS.happyBounce.message", "REACTIONS.sleepyFace.showSeconds",
+                  "function happyBounce", "function showSleepyFace", 'id="gameFace"',
+                  "g-happy", "g-face-in"):
+        check(token in html, f"lcd-demo.html is missing stomach, sleep, mess, call, offline or reaction wiring: {token}")
+    check('$("gamePlay").disabled = !F.stages[st].playAllowed || care <= 0 || g.asleep' not in html,
+          "Play button must stay enabled under Care 30 so the refusal message can show (R31)")
+    check('$("gamePlay").disabled = !F.stages[st].playAllowed || g.asleep' in html,
+          "Play button must be disabled only for egg, angel and asleep (R31)")
     for field, load_expr in (("dirty", "s.dirty === true"), ("feedCount", "s.feedCount"),
                              ("callReason", "s.callReason"), ("callTime", "s.callTime"),
                              ("callCooldown", "s.callCooldown"), ("fullness", "s.fullness"),
@@ -480,7 +498,11 @@ def main():
         f"Care starts at {gauges['care']['playStart']} and Joy starts at {gauges['joy']['playStart']}.",
         f"Care drains {care_decay} {care_decay_unit} per second. Joy drains {play['joyDecayPerSecond']} points per second.",
         f"Feed: fills the hidden stomach by {stomach['mealSize']} and adds +{play['feed']['joyGain']} joy.",
-        f"If the meal would push fullness over {stomach['capacity']}, Feed shows \"Too full...\" and does nothing.",
+        f"If the meal would push fullness over {stomach['capacity']}, Feed shows \"Too full...\" and the pet shows a sleepy face for {sleepy['showSeconds']} seconds; nothing else changes.",
+        f"An accepted Feed at Care {happy['careAtLeast']} or more makes the pet do a happy bounce and flashes \"{happy['message']}\"",
+        f"Play needs Care {refuse['careBelow']} or more: at Care 1 to {refuse['careBelow'] - 1} the pet refuses with \"{refuse['message']}\" and nothing changes (no Joy, no Care cost, no sleepiness).",
+        "At Care 0 Play shows \"Too weak...\".",
+        "It has no mess, calls, stomach, sleep or reactions to care.",
         f"Digestion adds that {stomach['mealSize']} as Care at {stomach['digestPerSecond']} per second "
         f"(about {digest_seconds:g} seconds), even during sleep.",
         f"Play: +{play['play']['joyGain']} joy, -{play['play']['careCost']} care.",
@@ -504,12 +526,11 @@ def main():
         f"or else when Joy is under {joy_warn}.",
         "The save also stores mess, attention call, stomach, sleep state and the savedAt time; older saves load with clean defaults and no offline progress.",
         "While it is asleep, a tap wakes it early.",
-        "It has no mess, calls, stomach or sleep.",
         f"Tap the pet within {call['giveUpSeconds']} seconds to answer: +{call['answerJoyGain']} Joy, "
         f"then a {call['cooldownSeconds']}-second cooldown.",
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
-        "`R01` to `R29`", "BACKLOG.md",
+        "`R01` to `R32`", "BACKLOG.md",
     ]
     for token in readme_tokens:
         check(token in readme, f"README is missing or contradicts a rule fact: {token!r}")
@@ -520,6 +541,13 @@ def main():
           "RULES.md must record the mixed grade threshold pass")
     check("raised from 35 to 40" in rules_md,
           "RULES.md must state that the mixed grade line was raised from 35 to 40")
+    check("### Added in this pass (reactions to care)" in rules_md,
+          "RULES.md must record the reactions to care pass")
+    for rid in ("R30-HAPPY-BOUNCE", "R31-REFUSE-PLAY", "R32-SLEEPY-FACE"):
+        check(rid in rules_md, f"RULES.md must describe {rid}")
+    check("tamaphony-v13" in rules_md, "RULES.md must state the reactions to care cache version tamaphony-v13")
+    check("Too hungry..." in rules_md and "Yum! So happy!" in rules_md and "sleepy face" in rules_md,
+          "RULES.md must state the reaction messages and the sleepy face")
 
     return report()
 
