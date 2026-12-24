@@ -7,6 +7,7 @@ When an idea is built, add its facts and IF-THEN rules to `rules.json`, update t
 
 ## Done
 
+- [x] **Dreams after sleep.** Issue [#5](https://github.com/treytomes/tamaphony/issues/5). Rule R33. When a full nap ends, the pet wakes with one random small event: a dream bubble for 3 seconds, +5 Joy, or a hint about its next stage (name and length; an adult gets a Monarch hint). An early tap wake gets no dream event. During offline catch-up the event still applies, but no bubble or flash shows. Sprite demo is unchanged. See the dreams after sleep section of `RULES.md`.
 - [x] **Reactions to care.** Issue [#2](https://github.com/treytomes/tamaphony/issues/2). Rules R30–R32. An accepted Feed at Care 90 or more does a happy bounce and flashes "Yum! So happy!". Play is refused with "Too hungry..." when Care is 1–29 (no Joy, no Care cost, no sleepiness). A Feed refused as too full shows a sleepy face badge for 2 seconds. Sprite demo is unchanged. See the reactions to care section of `RULES.md`.
 
 - [x] **Mess.** Rules R19–R21. After 3 Feeds while clean, the pet makes a mess. An awake dirty pet loses 1 extra Joy per second. Tap the mess icon to clean it. Mess affects Joy only.
@@ -27,7 +28,6 @@ These ideas moved to GitHub Issues on 2026-12-23: https://github.com/treytomes/t
 - [ ] **Traits change behavior** — [#6](https://github.com/treytomes/tamaphony/issues/6)
 - [ ] **Music / rhythm toy** — [#3](https://github.com/treytomes/tamaphony/issues/3)
 - [ ] **Memories after an angel** — [#4](https://github.com/treytomes/tamaphony/issues/4)
-- [ ] **Dreams after sleep** — [#5](https://github.com/treytomes/tamaphony/issues/5)
 - [ ] **Growth checkpoints** — [#1](https://github.com/treytomes/tamaphony/issues/1)
 - [ ] **Check every growth path** — [#9](https://github.com/treytomes/tamaphony/issues/9)
 - [ ] **Offline angel rule** — [#10](https://github.com/treytomes/tamaphony/issues/10)

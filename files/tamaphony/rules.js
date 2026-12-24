@@ -211,6 +211,20 @@ window.TamaphonyRules = {
         "note": "When Feed is refused because the stomach is too full (R09), the pet shows a sleepy face badge for 2 seconds. Tapping Feed again restarts the timer."
       }
     },
+    "dreams": {
+      "joyGain": 5,
+      "showSeconds": 3,
+      "events": [
+        "dream",
+        "joy",
+        "hint"
+      ],
+      "dreamText": "Dreamed of a sunny hill and a full bowl.",
+      "joyMessage": "Sweet dream! +5 Joy",
+      "hintLabel": "Dream hint: ",
+      "adultHint": "the secret Monarch needs three good stages",
+      "note": "When a full nap ends (the sleep timer reaches 0), the pet wakes with one random small event. Math.random picks evenly from events: dream shows the dream bubble with dreamText for showSeconds; joy adds joyGain to Joy (cap 100) and flashes joyMessage instead of 'Good morning!'; hint shows the dream bubble with the next stage label and Play length (an adult gets adultHint). An early tap wake (R28) and the Care 0 wake (R27) get no dream event. During offline catch-up (R29) the event still applies (the Joy gain counts), but no bubble, flash or sound shows."
+    },
     "grades": {
       "scale": [
         "good",
@@ -579,7 +593,7 @@ window.TamaphonyRules = {
         "the Sprite demo view is open"
       ],
       "then": [
-        "it is an unsaved test bench: no localStorage save, no joy gauge, no mess, no attention call, no full stomach, no sleep and no reactions to care (R30-R32)",
+        "it is an unsaved test bench: no localStorage save, no joy gauge, no mess, no attention call, no full stomach, no sleep, no reactions to care (R30-R32) and no dreams (R33)",
         "growth mode uses stages.*.demoSeconds, starts care at gauges.care.demoStart, and follows R03-R06, R11-R15",
         "growth mode does not decay care during egg; after hatching it decays at the slider rate, default demo.careDecayDefaultPerSecond",
         "Feed adds demo.feed.careGain (15) to Care at once and is allowed in every stage; Skip stage forces the next transition using the current average or current care",
@@ -728,7 +742,7 @@ window.TamaphonyRules = {
         "normal Joy decay and mess extra Joy drain pause; Joy refills at sleep.joyRefillPerSecond (1.0) per second toward 100",
         "Feed and Play are disabled and do not run; no attention call starts",
         "digestion (R25) and growth continue; the sleep timer decreases by dt",
-        "when the sleep timer reaches 0, wake up: asleep false, sleepiness 0, flash 'Good morning!' and save; there is no Joy penalty",
+        "when the sleep timer reaches 0, wake up: asleep false, sleepiness 0, run the R33 dream wake (flash 'Good morning!' or the dream result), then save; there is no Joy penalty",
         "if care reaches 0, wake at once with no Joy penalty so sickness and feeding take over; clear the call quietly",
         "while asleep the live pill is ASLEEP; tapping the pet runs R28; a new egg resets sleep and an angel clears it"
       ],
@@ -746,7 +760,7 @@ window.TamaphonyRules = {
         "wake early: asleep := false, sleep timer := 0, sleepiness := 0",
         "joy := max(gauges.joy.min, joy - sleep.wakeJoyLoss (4))",
         "save, flash 'Grumble...', pop the pet and play the pet voice",
-        "Feed and Play become available again when awake; an awake pet that is calling answers with R23, and an awake pet that is not calling just plays its voice"
+        "Feed and Play become available again when awake; an awake pet that is calling answers with R23, and an awake pet that is not calling just plays its voice; an early tap wake gets no R33 dream event"
       ],
       "source": "petTap(), renderGame()"
     },
@@ -759,7 +773,7 @@ window.TamaphonyRules = {
         "elapsed = clamp((Date.now() - savedAt) / 1000, 0, offline.maxSeconds) is greater than 0"
       ],
       "then": [
-        "run the normal Play tick rules for the elapsed time in steps of offline.stepSeconds (0.1 s): R08 decay, R20 mess drain, R25 digest, R05/R06 growth and grades, R11 sickness, R26-R28 sleep and R22-R24 calls",
+        "run the normal Play tick rules for the elapsed time in steps of offline.stepSeconds (0.1 s): R08 decay, R20 mess drain, R25 digest, R05/R06 growth and grades, R11 sickness, R26-R28 sleep (a full nap runs the R33 dream wake; the Joy gain applies, but no bubble or flash shows) and R22-R24 calls",
         "the egg timer also runs: the egg hatches after its timer and the baby continues to age",
         "time-weighted care averages include the offline time, so an ignored offline stage lowers its grade",
         "the sick clock pauses offline (offline.pauseSickClock): the pet can get sick while the page is closed but cannot become an angel; if Care is 0 on return, the sick clock restarts at 0 so the player gets the full sick window",
@@ -819,6 +833,25 @@ window.TamaphonyRules = {
         "reactions are Play only; Sprite demo is unchanged"
       ],
       "source": "feed(), showSleepyFace()"
+    },
+    {
+      "id": "R33-DREAM-WAKE",
+      "scope": "play",
+      "when": [
+        "a full nap ends: asleep is true, stage is baby, child, teen or adult, and the sleep timer reaches 0"
+      ],
+      "then": [
+        "wake as in R27: asleep false, sleepiness 0, sleep timer 0",
+        "pick one of dreams.events (dream, joy, hint) with Math.random, evenly",
+        "dream: flash 'Good morning!' and show the dream bubble with dreams.dreamText for dreams.showSeconds (3 s)",
+        "joy: joy := min(gauges.joy.max, joy + dreams.joyGain (5)) and flash dreams.joyMessage ('Sweet dream! +5 Joy') instead of 'Good morning!'",
+        "hint: flash 'Good morning!' and show the dream bubble with dreams.hintLabel and the next stage: stage label and Play length from stages; when the next stage is adult (no Play timer) the bubble says it is the final form; an adult gets dreams.adultHint instead",
+        "an early tap wake (R28) and the Care 0 wake (R27) do not run R33",
+        "during offline catch-up (R29) the event still applies (the Joy gain counts) but no bubble, sound or flash shows",
+        "the bubble hides after dreams.showSeconds, on a new dream, or when a new egg starts; only the joy event changes a number (Joy +5)",
+        "Sprite demo has no sleep and no dreams; Care, grades, sleepiness, mess and calls do not change"
+      ],
+      "source": "gameTick(), stepGame(), dreamWake(), showDream()"
     }
   ]
 };

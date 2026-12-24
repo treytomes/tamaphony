@@ -386,6 +386,20 @@
     12%, 82% { opacity: 1; transform: scale(1) translateY(0); }
     100% { opacity: 0; transform: translateY(-3px); }
   }
+  .g-dream {
+    position: absolute; top: clamp(34px, 4.4vw, 52px); left: 50%; z-index: 4; max-width: 76%;
+    padding: 5px 10px; border-radius: 12px; text-align: center;
+    background: #f3e8ff; border: 2px solid var(--ink); color: #4a3570;
+    font-size: clamp(10px, 1.25vw, 13px); font-weight: 700; line-height: 1.25;
+    box-shadow: 0 2px 0 rgba(43, 47, 58, .25); pointer-events: none;
+    transform: translateX(-50%); animation: g-dream-in 3s ease forwards;
+  }
+  .g-dream[hidden] { display: none !important; }
+  @keyframes g-dream-in {
+    0% { opacity: 0; transform: translate(-50%, 4px) scale(.85); }
+    10%, 85% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -3px); }
+  }
   .game-pet.sleeping img { animation: g-sleep-breathe 3.6s ease-in-out infinite; }
   @keyframes g-sleep-breathe { 50% { transform: translateY(2%) scale(1.015, .97); } }
   .g-meter {
@@ -649,6 +663,7 @@
                 </g>
               </svg>
             </button>
+            <div class="g-dream" id="gameDream" aria-hidden="true" hidden></div>
             <div class="g-meter" aria-hidden="true"><span id="gameCareFill"></span></div>
           </div>
           <div class="keys" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -1392,6 +1407,7 @@
   const petImg = $("gamePet");
   const petWrap = $("gamePetWrap");
   const faceEl = $("gameFace");
+  const dreamEl = $("gameDream");
   const lcd = $("gameLcd");
   const R = window.TamaphonyRules;
   if (!R) throw new Error("rules.js must load before Play");
@@ -1424,6 +1440,7 @@
   const MESS_JOY_DECAY = F.mess.joyDecayExtraPerSecond;
   const CALL = F.attentionCall;
   const REACTIONS = F.reactions;
+  const DREAMS = F.dreams;
   const GRADES = F.grades.scale;
   const GROWING_STAGES = F.progression.gradedStages;
   const ROUTE_LENGTH = F.progression.routeLengthByStage;
@@ -1452,6 +1469,7 @@
   let offline = false;          // true during R29 offline catch-up (no sounds, flashes or saves)
   let faceTimer = 0;            // R32 sleepy face hide timer
   let happyTimer = 0;           // R30 happy bounce class timer
+  let dreamTimer = 0;           // R33 dream bubble hide timer
 
   const shortName = (id) => (NAMES[id] || id).split(" (")[0];
 
@@ -1707,6 +1725,48 @@
     faceTimer = setTimeout(() => { faceEl.hidden = true; }, seconds * 1000);
   }
 
+  function shortTime(sec) {
+    if (sec >= 60) {
+      const m = Math.floor(sec / 60), r = sec % 60;
+      return m + " min" + (r ? " " + r + " s" : "");
+    }
+    return sec + " s";
+  }
+
+  // R33: show the dream bubble for a dream or a next-stage hint.
+  function showDream(text) {
+    if (offline) return;
+    dreamEl.textContent = text;
+    dreamEl.hidden = true;
+    void dreamEl.offsetWidth;
+    dreamEl.hidden = false;
+    clearTimeout(dreamTimer);
+    dreamTimer = setTimeout(() => { dreamEl.hidden = true; }, DREAMS.showSeconds * 1000);
+  }
+
+  // R33: a full nap ends with one random small event.
+  function dreamWake() {
+    const roll = Math.min(DREAMS.events.length - 1, Math.floor(Math.random() * DREAMS.events.length));
+    const event = DREAMS.events[roll];
+    if (event === "joy") {
+      joy = Math.min(JOY.max, joy + DREAMS.joyGain);
+      flashGame(DREAMS.joyMessage);
+    } else if (event === "hint") {
+      const nxt = F.stages[g.stage].next;
+      const nxtStage = nxt ? F.stages[nxt] : null;
+      const hint = !nxtStage
+        ? DREAMS.hintLabel + DREAMS.adultHint + "."
+        : typeof nxtStage.playSeconds === "number"
+          ? DREAMS.hintLabel + nxtStage.label + " is next and lasts " + shortTime(nxtStage.playSeconds) + "."
+          : DREAMS.hintLabel + nxtStage.label + " is next and is the final form.";
+      flashGame("Good morning!");
+      showDream(hint);
+    } else {
+      flashGame("Good morning!");
+      showDream(DREAMS.dreamText);
+    }
+  }
+
   // Show the latest trait the pet learned. Animate it only when it is new.
   function setLesson(stageKey, grade, animate) {
     const info = TRAITS[stageKey][grade];
@@ -1767,7 +1827,9 @@
     sickWarned = false;
     clearTimeout(faceTimer);
     clearTimeout(happyTimer);
+    clearTimeout(dreamTimer);
     faceEl.hidden = true;
+    dreamEl.hidden = true;
     petWrap.classList.remove("happy");
     gLast = performance.now();
     lastSave = 0;
@@ -2145,7 +2207,7 @@
             g.asleep = false;
             g.sleepTimer = 0;
             g.sleepiness = 0;
-            flashGame("Good morning!");
+            dreamWake();
             saveGame();
           }
         } else if (F.stages[g.stage].feedAllowed && care > 0) {
