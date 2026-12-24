@@ -1073,6 +1073,7 @@ def build_demo_options():
     stuffy = FACTS["stuffy"]
     rhythm = FACTS["rhythm"]
     checkpoints = FACTS["checkpoints"]
+    memories = FACTS["memories"]
     play_feed_joy = FACTS["play"]["feed"]["joyGain"]
 
     def time_short(sec):
@@ -1115,6 +1116,7 @@ def build_demo_options():
             for lin, cfg in lineages.items()) +
         ". A favorite gives +" + str(favorites["joyBonus"]) + " Joy and a happy bounce." +
         " " + checkpoints["tip"] +
+        " " + memories["tip"] +
         " If the page is closed, the pet still ages and loses Care (up to " +
         str(offline["maxSeconds"] // 3600) + " hours); it cannot become an angel while you are away."
     )

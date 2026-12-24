@@ -427,6 +427,15 @@ window.TamaphonyRules = {
       "stepSeconds": 0.1,
       "pauseSickClock": true,
       "note": "When Play loads a save, the time since savedAt (epoch milliseconds, capped at maxSeconds = 8 hours) runs forward under the normal Play rules in stepSeconds (0.1 s) steps. The pet ages, hatches, decays, digests, sleeps, makes a mess, gets sick and calls. The sick clock pauses offline, so the pet cannot become an angel while the page is closed; if Care is 0 on return, the player gets the full sick window. A save with no savedAt gets no offline progress."
+    },
+    "memories": {
+      "storageKey": "tamaphony-angels-v1",
+      "version": 1,
+      "maxEntries": 5,
+      "headStartJoy": 5,
+      "memoryTitle": "In memory of",
+      "tip": "Each pet that becomes an angel goes into a short memory list, and the next new egg starts with +5 Joy and an \"In memory of...\" flash.",
+      "note": "When a pet becomes an angel (R12), Play adds one memory to a short local list saved under tamaphony-angels-v1: its name (the short name of its last form sprite), its lineage, the traits it learned (R07, in order) and its lifespan in seconds (from egg start to angel). The list keeps the newest memories.maxEntries (5) entries and drops the oldest. When the next new egg starts (R01, Start fresh or an egg button), the newest memory that has not given a head start yet is used once: Joy starts at gauges.joy.playStart + memories.headStartJoy (75, capped at 100), the memory is marked as given in the list, and the flash area shows 'In memory of <name>! +5 Joy' instead of 'An egg!'. Each memory gives a head start to one egg only; other memories stay in the list. While the egg is on screen, the memory card (#gameMemory) shows the name, lifespan and traits of the honored pet. The list is checked on load: bad JSON, a wrong version, a bad list and bad entries are ignored or dropped; a missing list loads as empty. The pet save adds the pet's age (for lifespan) and the honored memory while it is an egg (R17). Offline catch-up cannot make an angel (R29), so it adds no memory. Sprite demo has none (R18)."
     }
   },
   "rules": [
@@ -441,7 +450,8 @@ window.TamaphonyRules = {
         "create stage egg with the chosen egg sprite",
         "timer = stages.egg.playSeconds",
         "care = gauges.care.playStart and joy = gauges.joy.playStart",
-        "reset route, grades, averages, sick clock, mess, call, stomach, stuffy, sleep state, checkpoint flags (R38) and any rhythm round (R37)",
+        "reset route, grades, averages, sick clock, mess, call, stomach, stuffy, sleep state, checkpoint flags (R38), any rhythm round (R37) and the R39 memory card",
+        "if a remembered angel has not given a head start yet, the newest such memory gives it to this egg once: joy starts at gauges.joy.playStart + memories.headStartJoy (5), capped at gauges.joy.max (100), the memory is marked as given, and the flash area shows 'In memory of <name>! +5 Joy' instead of 'An egg!' (R39)",
         "save the new egg and play the fresh or egg voice"
       ],
       "source": "startGame()"
@@ -533,7 +543,8 @@ window.TamaphonyRules = {
         "show its lesson banner and mark the matching trait chip",
         "the pet has 0, 1, 2 or 3 traits from its path",
         "each trait also has one small effect in facts.traits[stage][grade].effect; it applies from then on (R34); Shy Start adds its +2 Care cushion at once",
-        "the lesson banner and trait chip show the effect text: lesson + effect.text"
+        "the lesson banner and trait chip show the effect text: lesson + effect.text",
+        "the learned traits, in order, are stored in the pet's R39 memory when it becomes an angel"
       ],
       "source": "evolveGame(), setLesson(), renderGame()"
     },
@@ -621,6 +632,7 @@ window.TamaphonyRules = {
         "stage := angel",
         "timer := 0, terminal state; the pet can no longer be fed or played",
         "clear mess, call, stomach fullness, stuffy timer, sleepiness, sleep state and any rhythm round (R37); sprite := state-angel; play the angel sound; Play saves once",
+        "when the pet becomes an angel, add its R39 memory to the local memory list: name (short name of its last form sprite), lineage, learned traits and lifespan (seconds from egg start to angel)",
         "sick clock resets to 0 when digestion raises care > 0 after feeding, or when a new stage starts"
       ],
       "source": "gameTick(), tick()"
@@ -691,15 +703,17 @@ window.TamaphonyRules = {
         "write the pet and savedAt (Date.now() in epoch milliseconds) to localStorage key save.key (tamaphony-pet-v1) and remove legacyKey",
         "autosave every play.autosaveMs milliseconds while not angel",
         "the save also stores the checkpoint flags as checkpoints (R38)",
-        "load accepts a valid version, known egg, known stage, grades in the scale, path length matching routeLengthByStage, gauges clamped, and optional mess, call, fullness, stuffy, sleep, savedAt and checkpoint fields clamped to their ranges",
+        "the save also stores age (seconds since the new egg, for R39 lifespan) and, while the pet is an egg, the honored memory card data as memorial (R39)",
+        "load accepts a valid version, known egg, known stage, grades in the scale, path length matching routeLengthByStage, gauges clamped, and optional mess, call, fullness, stuffy, sleep, savedAt, checkpoint, age and memorial fields clamped to their ranges",
         "missing, invalid or older mess, call, fullness, stuffy and sleep fields load with safe defaults (clean, no call, fullness 0, stuffy timer 0, awake, sleepiness 0)",
         "missing or invalid checkpoint flags load as false, and an egg save clears them, so a loaded pet still gets each celebration once (R38)",
         "missing or invalid savedAt loads with no offline progress",
         "invalid saves are ignored and Play starts a new Dawn egg",
         "Start fresh removes the save; load restores the saved pet, applies offline progress (R29) for the time since savedAt, saves once and shows a welcome message",
-        "a rhythm round is not saved: loading or reloading starts no active round (R37)"
+        "a rhythm round is not saved: loading or reloading starts no active round (R37)",
+        "the R39 angel memory list is saved under memories.storageKey (tamaphony-angels-v1) and checked on load: bad JSON, a wrong version, a bad list or bad entries are ignored or dropped; a missing list loads as empty"
       ],
-      "source": "saveGame(), loadGame(), clearSavedPet(), applyOffline()"
+      "source": "saveGame(), loadGame(), clearSavedPet(), applyOffline(), loadMemories(), saveMemories()"
     },
     {
       "id": "R18-DEMO-BENCH",
@@ -708,7 +722,7 @@ window.TamaphonyRules = {
         "the Sprite demo view is open"
       ],
       "then": [
-        "it is an unsaved test bench: no localStorage save, no joy gauge, no mess, no attention call, no full stomach, no stuffy tummy (R36), no sleep, no reactions to care (R30-R32), no dreams (R33), no trait effects (R34), no rhythm toy (R37), no favorites (R35) and no growth checkpoints (R38)",
+        "it is an unsaved test bench: no localStorage save, no joy gauge, no mess, no attention call, no full stomach, no stuffy tummy (R36), no sleep, no reactions to care (R30-R32), no dreams (R33), no trait effects (R34), no rhythm toy (R37), no favorites (R35) no growth checkpoints (R38) and no memories of angels (R39)",
         "growth mode uses stages.*.demoSeconds, starts care at gauges.care.demoStart, and follows R03-R06, R11-R15",
         "growth mode does not decay care during egg; after hatching it decays at the slider rate, default demo.careDecayDefaultPerSecond",
         "Feed adds demo.feed.careGain (15) to Care at once and is allowed in every stage; Skip stage forces the next transition using the current average or current care",
@@ -902,9 +916,10 @@ window.TamaphonyRules = {
         "trait effects (R34) run during catch-up too (gift timer, Joy decay, sleep length, first-Play flag); gift Joy applies but its flash does not show",
         "the stuffy timer counts down during catch-up too (R36), but no Feed taps happen offline, so the lower stuffy Feed Joy does not apply there",
         "no rhythm round runs offline and none is saved: a round ends at once when the page closes or loads (R37)",
-        "growth checkpoints (R38) never fire or flash during catch-up; full Care reached offline fires on the next online tick only if Care is still at 100"
+        "growth checkpoints (R38) never fire or flash during catch-up; full Care reached offline fires on the next online tick only if Care is still at 100",
+        "offline time counts in the pet's age (R39), and the sick clock pauses, so offline catch-up cannot make an angel and adds no R39 memory"
       ],
-      "source": "loadGame(), applyOffline(), stepGame(), saveGame()"
+      "source": "loadGame(), applyOffline(), stepGame(), saveGame(), defaultAge()"
     },
     {
       "id": "R30-HAPPY-BOUNCE",
@@ -1089,6 +1104,26 @@ window.TamaphonyRules = {
         "growth checkpoints are Play only and add no new sound; Sprite demo has none (R18)"
       ],
       "source": "markCheckpoint(), feed(), startRhythm(), cleanMess(), stepGame(), startGame(), loadGame(), saveGame()"
+    },
+    {
+      "id": "R39-MEMORY-ANGEL",
+      "scope": "play",
+      "when": [
+        "a pet becomes an angel (R12)",
+        "a new egg starts (R01): Play opens with no valid save, Start fresh or an egg button"
+      ],
+      "then": [
+        "when a pet becomes an angel, add one memory to a short local list saved under memories.storageKey (tamaphony-angels-v1): name (the short name of the pet's last form sprite), lineage, traits (the learned trait names from R07, in order) and lifespanSeconds (whole seconds from the new egg to the angel; age counts offline too, R29)",
+        "keep the newest memories.maxEntries (5) memories and drop the oldest",
+        "each memory starts as not given; when a new egg starts, the newest memory that has not given a head start yet gives it to that egg once: joy starts at gauges.joy.playStart + memories.headStartJoy (70 + 5 = 75, capped at 100), the memory is marked as given and saved, and the flash area (#gameMsg) shows 'In memory of <name>! +5 Joy' instead of 'An egg!'",
+        "each memory gives a head start to one egg only; other memories stay in the list; an egg with no ungiven memory starts with joy = gauges.joy.playStart (70) and the normal 'An egg!' flash",
+        "while the egg is on screen, the memory card (#gameMemory) shows 'In memory of <name> (lived <lifespan>). Traits: <traits>. This egg starts with +5 Joy.'; the card hides at hatch and does not show on later stages",
+        "the memory list is validated on load: bad JSON, a wrong version, a bad list or bad entries are ignored or dropped; a missing list loads as empty; the list stays when Start fresh or an egg button clears the saved pet",
+        "the pet save also stores age (seconds since the new egg, for lifespan) and memorial (the honored memory while the pet is an egg) (R17); older saves with no age estimate it from the stage timers and load with no memorial",
+        "offline catch-up cannot make an angel (R29), so it adds no memory; starting the next egg is the only rule that gives the head start",
+        "memories change no Care, grade, timer or sound; the +5 starting Joy is the only number change; a fresh egg without a memory is unchanged; Sprite demo has none (R18)"
+      ],
+      "source": "recordMemory(), loadMemories(), saveMemories(), takeMemory(), defaultAge(), formatLifespan(), startGame(), loadGame(), saveGame(), stepGame(), renderGame()"
     }
   ]
 };

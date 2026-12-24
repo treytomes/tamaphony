@@ -7,6 +7,7 @@ When an idea is built, add its facts and IF-THEN rules to `rules.json`, update t
 
 ## Done
 
+- [x] **Memories after an angel.** Issue [#4](https://github.com/treytomes/tamaphony/issues/4). Rule R39. When a pet becomes an angel, the game adds one memory to a short local list saved as `tamaphony-angels-v1` (newest 5 kept): name (its last form), traits learned and lifespan in seconds. Starting the next new egg uses the newest memory that has not given a head start yet: Joy starts at 75 instead of 70 (+5, cap 100), the flash shows "In memory of <name>! +5 Joy" instead of "An egg!", and an egg card shows the name, lifespan and traits until hatch. Each memory gives one head start to one egg only. The pet save adds `age` and `memorial`; older saves load with no memorial and an age estimated from the stage timers. Offline catch-up cannot make an angel, so it adds no memory. Sprite demo is unchanged. See the memories after an angel section of `RULES.md`.
 - [x] **Growth checkpoints.** Issue [#1](https://github.com/treytomes/tamaphony/issues/1). Rule R38. Each pet gets four one-time small celebrations: first Feed, first Play, first clean and the first time Care reaches 100. Each one flashes a gold message in the existing flash area ("First Feed! ★", "First Play! ★", "First Clean! ★", "Care is full! ★") instead of that action's normal flash for that one time. Pure feedback: no rule numbers, sounds or animations change. Flags are saved as `checkpoints`, reset on a new egg and load as false from older saves. Offline catch-up does not fire them. Sprite demo is unchanged. See the growth checkpoints section of `RULES.md`.
 - [x] **Music / rhythm toy.** Issue [#3](https://github.com/treytomes/tamaphony/issues/3). Rule R37. Play starts a 3-hop rhythm round: tap the pet or Play when the pet hops. A good hit in the 0.3 s window gives +10 Joy; an early tap or a missed window gives +4 Joy. Three good hits give 30 Joy, two good hits and one miss give 24, and three misses give 12. Care cost (3), sleepiness (+8 s), trait modifiers, the first-Play flag and the lineage favorite (+4) apply once when the round starts; the favorite message and bounce show at round end. A round is not saved and ends early if the pet sleeps, gets sick, grows, becomes an angel, starts a new egg, loads a save or switches to Sprite demo. A small overlay shows the prompt and one dot per beat. Sprite demo is unchanged. See the rhythm toy section of `RULES.md`.
 - [x] **Overweight / tummy ache.** Issue [#8](https://github.com/treytomes/tamaphony/issues/8). Rule R36. Three quick Feeds (fullness 80 or more) make a short 12-second stuffy state. While it lasts, Feed gives +1 Joy instead of +3 (a favorite Feed gives +1 + 4 = 5). A stuffy face badge and a status note show while the pet is awake and healthy; the timer counts down awake or asleep and is saved. Care, Play, sleep and grades do not change. Sprite demo is unchanged. See the stuffy tummy section of `RULES.md`.
@@ -28,12 +29,12 @@ When an idea is built, add its facts and IF-THEN rules to `rules.json`, update t
 
 These ideas moved to GitHub Issues on 2026-12-23: https://github.com/treytomes/tamaphony/issues
 
-- [ ] **Memories after an angel** — [#4](https://github.com/treytomes/tamaphony/issues/4)
 - [ ] **Check every growth path** — [#9](https://github.com/treytomes/tamaphony/issues/9)
 - [ ] **Offline angel rule** — [#10](https://github.com/treytomes/tamaphony/issues/10)
 - [ ] **Sick clock reset at a new stage** — [#11](https://github.com/treytomes/tamaphony/issues/11)
 - [ ] **Human playtesting** — [#12](https://github.com/treytomes/tamaphony/issues/12)
 - [ ] **Play limit** — [#13](https://github.com/treytomes/tamaphony/issues/13)
+- [ ] **Independent Android app** — [#14](https://github.com/treytomes/tamaphony/issues/14)
 
 ## Not a fun task
 

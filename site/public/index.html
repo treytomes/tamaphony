@@ -463,6 +463,12 @@
   .game-status.warn { background: #fff5dd; color: #8a5a12; border-color: #ead7a3; }
   .game-status.bad { background: #fde8e8; color: #a52a2a; border-color: #efc4c4; font-weight: 700; }
   .game-status.good { background: #f3ead2; color: #7c5a16; border-color: #e5d5a8; font-weight: 700; }
+  .game-memory {
+    margin: 0; padding: 8px 12px; border-radius: 14px; text-align: center;
+    background: #f3ead2; border: 2px solid #e5d5a8; color: #7c5a16;
+    font-size: 12px; line-height: 1.45; backdrop-filter: blur(8px);
+  }
+  .game-memory[hidden] { display: none !important; }
   .lesson {
     display: grid; gap: 2px; padding: 8px 12px; border-radius: 14px;
     border: 2px solid var(--line); border-left-width: 6px; background: rgba(255, 255, 255, .88);
@@ -609,6 +615,7 @@
     .gmsg { font-size: 14px; top: 10px; }
     .stage-foot { gap: 6px; }
     .game-status { padding: 7px 10px; font-size: 11px; line-height: 1.4; border-radius: 12px; }
+    .game-memory { padding: 6px 10px; font-size: 10.5px; line-height: 1.4; border-radius: 12px; }
     .lesson { padding: 6px 10px; border-radius: 12px; }
     .lesson-kicker { font-size: 9px; }
     .lesson b { font-size: 13px; }
@@ -728,6 +735,7 @@
       </div>
       <div class="stage-foot">
         <p class="game-status" id="gameStatus" role="status">Dawn Egg is warm. Hatch in 0:20.</p>
+        <p class="game-memory" id="gameMemory" role="note" hidden></p>
         <div class="lesson" id="gameLesson" hidden>
           <span class="lesson-kicker" id="gameLessonKicker">Trait learned</span>
           <b id="gameLessonName">Sunny Start</b>
@@ -781,7 +789,7 @@
           <small>Clears the saved pet. The game saves by itself.</small>
         </div>
       </div>
-      <p class="game-tip" id="gameTip">New pets start as an egg. Egg: 10 s · Baby: 30 s · Child: 1 min · Teen: 1 min 30 s. A full egg-to-adult run takes 3 min 10 s. Play starts a 3-hop rhythm toy: tap the pet or Play when it hops. A good hit gives +10 Joy; a miss gives +4 Joy. Feed fills the stomach; digestion adds Care over time. Three quick Feeds make a 12 s tummy ache: Feed gives +1 Joy instead of +3 until it passes. Feed 3 times → mess; tap the mess to clean it. Care or Joy under 30 → the pet calls; tap the pet to answer. After 100 s awake, a 20 s nap: Care drains slower, Joy refills; tap to wake. Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ 65, mixed ≥ 40, poor &lt; 40. All three good → secret Monarch. Each trait also changes one small number. Each lineage has a favorite: Dawn loves the sunrise snack (Feed), Moss loves leaf chase (Play), Star loves star tag (Play). A favorite gives +4 Joy and a happy bounce. First Feed, first Play, first clean and first full Care each flash a one-time celebration. If the page is closed, the pet still ages and loses Care (up to 8 hours); it cannot become an angel while you are away.</p>
+      <p class="game-tip" id="gameTip">New pets start as an egg. Egg: 10 s · Baby: 30 s · Child: 1 min · Teen: 1 min 30 s. A full egg-to-adult run takes 3 min 10 s. Play starts a 3-hop rhythm toy: tap the pet or Play when it hops. A good hit gives +10 Joy; a miss gives +4 Joy. Feed fills the stomach; digestion adds Care over time. Three quick Feeds make a 12 s tummy ache: Feed gives +1 Joy instead of +3 until it passes. Feed 3 times → mess; tap the mess to clean it. Care or Joy under 30 → the pet calls; tap the pet to answer. After 100 s awake, a 20 s nap: Care drains slower, Joy refills; tap to wake. Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ 65, mixed ≥ 40, poor &lt; 40. All three good → secret Monarch. Each trait also changes one small number. Each lineage has a favorite: Dawn loves the sunrise snack (Feed), Moss loves leaf chase (Play), Star loves star tag (Play). A favorite gives +4 Joy and a happy bounce. First Feed, first Play, first clean and first full Care each flash a one-time celebration. Each pet that becomes an angel goes into a short memory list, and the next new egg starts with +5 Joy and an "In memory of..." flash. If the page is closed, the pet still ages and loses Care (up to 8 hours); it cannot become an angel while you are away.</p>
     </aside>
   </div>
 </section>
@@ -1504,6 +1512,7 @@
   const DREAMS = F.dreams;
   const FAVORITES = F.favorites;
   const CHECKPOINTS = F.checkpoints;
+  const MEMORIES = F.memories;
   const GRADES = F.grades.scale;
   const GROWING_STAGES = F.progression.gradedStages;
   const ROUTE_LENGTH = F.progression.routeLengthByStage;
@@ -1513,6 +1522,7 @@
   const TRAIT_STAGE = Object.fromEntries(F.progression.traitStages.map((stage) => [stage, F.stages[stage].label]));
   const TRAIT_CHIP = { baby: "gameTraitBaby", child: "gameTraitChild", teen: "gameTraitTeen" };
   const TRAITS = F.traits;
+  const TRAIT_NAMES = Object.values(TRAITS).flatMap((byGrade) => Object.values(byGrade).map((t) => t.name));
   const TRAIT_EFFECTS = Object.values(TRAITS).flatMap((byGrade) => Object.values(byGrade).map((t) => t.effect));
   const effectAmount = (type) => TRAIT_EFFECTS.filter((e) => e.type === type).reduce((sum, e) => sum + (e.amount || 0), 0);
   const GIFT = TRAIT_EFFECTS.find((e) => e.type === "gift");
@@ -1615,6 +1625,91 @@
     return true;
   }
 
+  // R39: memories after an angel. A short local list of name, lineage, traits and lifespan.
+  function freshMemoryList() { return { v: MEMORIES.version, list: [] }; }
+  function loadMemories() {
+    let raw;
+    try { raw = localStorage.getItem(MEMORIES.storageKey); } catch (e) { return freshMemoryList(); }
+    if (!raw) return freshMemoryList();
+    try {
+      const data = JSON.parse(raw);
+      if (!data || typeof data !== "object" || data.v !== MEMORIES.version || !Array.isArray(data.list)) return freshMemoryList();
+      const list = [];
+      data.list.forEach((m) => {
+        if (!m || typeof m !== "object") return;
+        if (typeof m.name !== "string" || !m.name.trim()) return;
+        if (!F.lineages[m.lineage]) return;
+        const traits = Array.isArray(m.traits) ? m.traits.filter((t) => TRAIT_NAMES.includes(t)).slice(0, 3) : [];
+        list.push({
+          name: m.name.trim().slice(0, 40),
+          lineage: m.lineage,
+          traits,
+          lifespanSeconds: Math.round(clampNumber(m.lifespanSeconds, 0, 86400, 0)),
+          given: m.given === true,
+        });
+      });
+      return { v: MEMORIES.version, list: list.slice(-MEMORIES.maxEntries) };
+    } catch (e) {
+      return freshMemoryList();
+    }
+  }
+  function saveMemories(mem) {
+    try {
+      localStorage.setItem(MEMORIES.storageKey, JSON.stringify({ v: MEMORIES.version, list: mem.list.slice(-MEMORIES.maxEntries) }));
+    } catch (e) {
+      // Storage can be blocked or full. The game still works without a memory list.
+    }
+  }
+  function recordMemory() {
+    if (!g) return;
+    const mem = loadMemories();
+    mem.list.push({
+      name: shortName(g.sprite),
+      lineage: g.lineage,
+      traits: g.path.map((grade, i) => TRAITS[["baby", "child", "teen"][i]][grade].name),
+      lifespanSeconds: Math.max(0, Math.round(g.age)),
+      given: false,
+    });
+    if (mem.list.length > MEMORIES.maxEntries) mem.list = mem.list.slice(-MEMORIES.maxEntries);
+    saveMemories(mem);
+  }
+  function takeMemory() {
+    const mem = loadMemories();
+    for (let i = mem.list.length - 1; i >= 0; i--) {
+      if (!mem.list[i].given) {
+        mem.list[i].given = true;
+        saveMemories(mem);
+        return mem.list[i];
+      }
+    }
+    return null;
+  }
+  // Older saves have no age; estimate it from the stage timers.
+  function defaultAge(stage, timer) {
+    let total = 0;
+    for (const key of ["egg", "baby", "child", "teen"]) {
+      if (key === stage) return total + (PLAY_TIME[key] - timer);
+      total += PLAY_TIME[key];
+    }
+    return total;
+  }
+  function formatLifespan(sec) {
+    const total = Math.max(0, Math.round(sec));
+    if (total >= 60) {
+      const m = Math.floor(total / 60), r = total % 60;
+      return m + " min" + (r ? " " + r + " s" : "");
+    }
+    return total + " s";
+  }
+  function memoryFlash(memory) {
+    return MEMORIES.memoryTitle + " " + memory.name + "! +" + MEMORIES.headStartJoy + " Joy";
+  }
+  function memoryCard(memory) {
+    return MEMORIES.memoryTitle + " " + memory.name + " (lived " + formatLifespan(memory.lifespanSeconds) +
+      "). Traits: " + (memory.traits.length ? memory.traits.join(", ") : "none") +
+      ". This egg starts with +" + MEMORIES.headStartJoy + " Joy.";
+  }
+
   // ---- browser save (localStorage) ----
   function saveGame() {
     if (!g || offline) return;
@@ -1642,6 +1737,8 @@
         shyBonus: g.shyBonus,
         giftTimer: g.giftTimer,
         checkpoints: g.checkpoints,
+        age: g.age,
+        memorial: g.memorial,
         care: care,
         joy: joy,
         savedAt: Date.now(),
@@ -1732,6 +1829,18 @@
       const checkpoints = freshCheckpoints();
       CHECKPOINTS.events.forEach((name) => { checkpoints[name] = savedCheck[name] === true; });
       if (s.stage === "egg") CHECKPOINTS.events.forEach((name) => { checkpoints[name] = false; });
+      // R39: age and the honored memory are optional so older saves load clean.
+      const age = clampNumber(s.age, 0, 86400, defaultAge(s.stage, timer));
+      let memorial = null;
+      if (s.stage === "egg" && s.memorial && typeof s.memorial === "object" &&
+          typeof s.memorial.name === "string" && s.memorial.name.trim()) {
+        memorial = {
+          name: s.memorial.name.trim().slice(0, 40),
+          traits: Array.isArray(s.memorial.traits)
+            ? s.memorial.traits.filter((t) => TRAIT_NAMES.includes(t)).slice(0, 3) : [],
+          lifespanSeconds: Math.round(clampNumber(s.memorial.lifespanSeconds, 0, 86400, 0)),
+        };
+      }
       if (asleep && (sleepTimer <= 0 || savedCare <= 0)) asleep = false;
       if (!asleep) sleepTimer = 0;
       if (asleep) sleepiness = 0;
@@ -1789,6 +1898,8 @@
         shyBonus,
         giftTimer,
         checkpoints,
+        age,
+        memorial,
         perfect,
       };
       if (!["baby", "child", "teen"].some((k) => g.grades[k] && TRAITS[k][g.grades[k]].effect.type === "gift")) g.giftTimer = 0;
@@ -1930,6 +2041,7 @@
     opts = opts || {};
     const id = GAME_EGGS[eggId] ? eggId : "egg-dawn";
     const info = GAME_EGGS[id];
+    const memory = takeMemory(); // R39: one remembered angel gives this new egg its head start.
     g = {
       egg: id,
       lineage: info.lin,
@@ -1955,10 +2067,12 @@
       shyBonus: false,
       giftTimer: 0,
       checkpoints: freshCheckpoints(),
+      age: 0,
+      memorial: memory ? { name: memory.name, traits: memory.traits, lifespanSeconds: memory.lifespanSeconds } : null,
       perfect: false,
     };
     care = CARE.playStart;
-    joy = JOY.playStart;
+    joy = Math.min(JOY.max, JOY.playStart + (memory ? MEMORIES.headStartJoy : 0));
     sickWarned = false;
     cancelRhythm();
     clearTimeout(faceTimer);
@@ -1973,7 +2087,7 @@
       b.classList.toggle("active", b.dataset.gameEgg === id)
     );
     saveGame();
-    flashGame("An egg!");
+    flashGame(memory ? memoryFlash(memory) : "An egg!");
     renderGame();
     if (opts.action) sfx(opts.action, true, g.sprite);
   }
@@ -1994,6 +2108,7 @@
       g.stagePlayed = false;
       g.shyBonus = false;
       g.giftTimer = 0;
+      g.memorial = null; // R39: the memory card shows on the egg only.
       saveGame();
       flashGame("Hatched!");
       popPet();
@@ -2113,6 +2228,15 @@
     }
     $("gamePathCount").textContent = g.path.length + " of 3 traits";
     updateLesson();
+
+    // R39: the memory card shows on the egg that got a head start from a remembered angel.
+    const memEl = $("gameMemory");
+    const showMemory = st === "egg" && !!g.memorial;
+    if (memEl.hidden === showMemory) memEl.hidden = !showMemory;
+    if (showMemory) {
+      const card = memoryCard(g.memorial);
+      if (memEl.textContent !== card) memEl.textContent = card;
+    }
 
     // live pill + status text
     let live = "HAPPY", liveCls = "game-live";
@@ -2425,10 +2549,12 @@
     if (g.stage === "egg") {
       // R03/R04: the egg needs no care. It only waits to hatch.
       g.timer -= dt;
+      g.age += dt; // R39: lifespan counts from the new egg.
       if (g.timer <= 0) evolveGame();
       return;
     }
     {
+        g.age += dt; // R39: lifespan counts every Play second from the new egg.
         // R08/R27 decay runs before R06 care sampling and growth (R13).
         // R34: Wild Streak speeds awake Joy decay.
         const decay = CARE_DECAY * (g.asleep ? SLEEP.careDecayMultiplier : 1);
@@ -2477,6 +2603,7 @@
             g.shyBonus = false;
             g.giftTimer = 0;
             cancelRhythm(); // R37: the angel state ends any rhythm round.
+            recordMemory(); // R39: keep a short memory of this angel.
             flashGame("Oh no...");
             saveGame();
             sfx("angel", false, ANGEL_SPRITE);
@@ -2679,6 +2806,7 @@
         cfg.label + " loves " + FAVORITES.byLineage[key].label + " (" + (FAVORITES.byLineage[key].action === "feed" ? "Feed" : "Play") + ")").join(", ") +
       ". A favorite gives +" + FAVORITES.joyBonus + " Joy and a happy bounce." +
       " " + CHECKPOINTS.tip +
+      " " + MEMORIES.tip +
       " If the page is closed, the pet still ages and loses Care (up to " +
       (F.offline.maxSeconds / 3600) + " hours); it cannot become an angel while you are away.";
   }

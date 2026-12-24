@@ -108,6 +108,7 @@ def main():
     stuffy = facts["stuffy"]
     rhythm = facts["rhythm"]
     checkpoints = facts["checkpoints"]
+    memories = facts["memories"]
     sleep = facts["sleep"]
     reactions = facts["reactions"]
     dreams = facts["dreams"]
@@ -140,16 +141,16 @@ def main():
         "R25-DIGEST", "R26-SLEEP-START", "R27-SLEEP-EFFECTS", "R28-SLEEP-WAKE",
         "R29-OFFLINE-PROGRESS", "R30-HAPPY-BOUNCE", "R31-REFUSE-PLAY", "R32-SLEEPY-FACE",
         "R33-DREAM-WAKE", "R34-TRAIT-EFFECTS", "R35-FAVORITE-LINEAGE", "R36-STUFFY-TUMMY",
-        "R37-RHYTHM-PLAY", "R38-GROWTH-CHECKPOINT",
+        "R37-RHYTHM-PLAY", "R38-GROWTH-CHECKPOINT", "R39-MEMORY-ANGEL",
     ]
     check(rule_ids[-len(added_rules):] == added_rules,
-          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm and checkpoint rules R19-R38")
+          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint and memory rules R19-R39")
     for rule in rules["rules"]:
         if rule["id"] in added_rules:
             check(rule["scope"] == "play", f"{rule['id']}: mess, call, stomach and sleep rules are Play only")
     for rid in rule_ids:
         check(rid in rules_md, f"RULES.md rule map is missing {rid}")
-    for done in ("Mess", "Attention call", "Full stomach", "Sleep", "Shorter Play timers", "Mixed grade threshold 40", "Reactions to care", "Dreams after sleep", "Trait effects", "Favorites by lineage", "Overweight / tummy ache", "Music / rhythm toy", "Growth checkpoints"):
+    for done in ("Mess", "Attention call", "Full stomach", "Sleep", "Shorter Play timers", "Mixed grade threshold 40", "Reactions to care", "Dreams after sleep", "Trait effects", "Favorites by lineage", "Overweight / tummy ache", "Music / rhythm toy", "Growth checkpoints", "Memories after an angel"):
         check(done in backlog, f"BACKLOG.md must record the done task: {done}")
     check(len(re.findall(r"- \[ \] (.+)", backlog)) >= 5,
           "BACKLOG.md must keep the remaining follow-up ideas as open checkboxes")
@@ -251,6 +252,17 @@ def main():
     check(isinstance(checkpoints.get("note"), str) and "new egg" in checkpoints["note"] and
           "#gameMsg" in checkpoints["note"] and "Sprite demo" in checkpoints["note"],
           "checkpoints.note must cover the new egg, flash area and Sprite demo")
+    check(memories.get("storageKey") == "tamaphony-angels-v1", "memories.storageKey must be tamaphony-angels-v1")
+    check(memories.get("version") == 1, "memories.version must be 1")
+    check(memories.get("maxEntries") == 5, "memories.maxEntries must be 5")
+    check(memories.get("headStartJoy") == 5, "memories.headStartJoy must be 5")
+    check(memories.get("memoryTitle") == "In memory of", "memories.memoryTitle must be In memory of")
+    check(memories.get("tip") ==
+          "Each pet that becomes an angel goes into a short memory list, and the next new egg starts with +5 Joy and an \"In memory of...\" flash.",
+          "memories.tip must describe the memory list and the head start")
+    check(isinstance(memories.get("note"), str) and "tamaphony-angels-v1" in memories["note"] and
+          "#gameMemory" in memories["note"] and "Sprite demo" in memories["note"] and "age" in memories["note"],
+          "memories.note must cover the list key, memory card, age and Sprite demo")
     for key in ("sleepyAfterAwakeSeconds", "playAddsSleepySeconds", "sleepSeconds",
                 "joyRefillPerSecond", "wakeJoyLoss"):
         check(isinstance(sleep.get(key), (int, float)) and sleep[key] > 0, f"sleep.{key} must be positive")
@@ -445,6 +457,18 @@ def main():
                 "R37-RHYTHM-PLAY"):
         rule = next((r for r in rules["rules"] if r["id"] == rid), {})
         check("R38" in json.dumps(rule), f"{rid} must note its R38 growth checkpoint modifier")
+    r39 = next((r for r in rules["rules"] if r["id"] == "R39-MEMORY-ANGEL"), {})
+    r39_text = json.dumps(r39, ensure_ascii=False)
+    for token in ("memories.storageKey", "tamaphony-angels-v1", "memories.maxEntries", "memories.headStartJoy",
+                  "70 + 5 = 75", "In memory of", "lifespanSeconds", "traits", "#gameMemory", "#gameMsg",
+                  "new egg", "one egg only", "validated", "age", "memorial", "offline catch-up", "Sprite demo"):
+        check(token in r39_text, f"R39-MEMORY-ANGEL must state: {token}")
+    check(memories["headStartJoy"] + gauges["joy"]["playStart"] == 75,
+          "the memory head start must start a new egg at 75 Joy")
+    for rid in ("R01-START-EGG", "R07-LEARN-TRAIT", "R12-ANGEL", "R17-SAVE", "R18-DEMO-BENCH",
+                "R29-OFFLINE-PROGRESS"):
+        rule = next((r for r in rules["rules"] if r["id"] == rid), {})
+        check("R39" in json.dumps(rule), f"{rid} must note its R39 memory modifier")
 
     for special_sprite in (facts["states"]["sickSprite"], facts["states"]["angelSprite"]):
         check(special_sprite in sprite_ids, f"unknown state sprite {special_sprite}")
@@ -594,6 +618,7 @@ def main():
             for lin, cfg in lineages.items()) +
         f". A favorite gives +{favorites['joyBonus']} Joy and a happy bounce." +
         " " + checkpoints["tip"] +
+        " " + memories["tip"] +
         " If the page is closed, the pet still ages and loses Care (up to " +
         str(offline["maxSeconds"] // 3600) + " hours); it cannot become an angel while you are away."
     )
@@ -672,7 +697,13 @@ def main():
                   "markCheckpoint(\"feed\")", "markCheckpoint(\"play\")", "markCheckpoint(\"fullCare\")",
                   "markCheckpoint(\"clean\")", "flashGame(text, cheer)",
                   "el.classList.toggle(\"cheer\", !!cheer)", ".gmsg.cheer", "g-msg-cheer",
-                  "g.checkpoints", "s.checkpoints"):
+                  "g.checkpoints", "s.checkpoints", "const MEMORIES = F.memories", "MEMORIES.storageKey",
+                  "MEMORIES.version", "MEMORIES.maxEntries", "MEMORIES.headStartJoy", "MEMORIES.memoryTitle",
+                  "MEMORIES.tip", "function loadMemories", "function saveMemories", "function recordMemory",
+                  "function takeMemory", "function defaultAge", "function formatLifespan", "function memoryFlash",
+                  "function memoryCard", 'id="gameMemory"', "g.age", "g.memorial", "s.memorial", "s.age",
+                  "memorial: g.memorial", "recordMemory()", "takeMemory()", "defaultAge(s.stage, timer)",
+                  "g.memorial = null", "An egg!"):
         check(token in html, f"lcd-demo.html is missing stomach, sleep, mess, call, offline, reaction, dream, trait or favorite wiring: {token}")
     check('$("gamePlay").disabled = !F.stages[st].playAllowed || care <= 0 || g.asleep' not in html,
           "Play button must stay enabled under Care 30 so the refusal message can show (R31)")
@@ -684,7 +715,8 @@ def main():
                              ("asleep", "s.asleep === true"), ("sleepTimer", "s.sleepTimer"),
                              ("sleepiness", "s.sleepiness"), ("stagePlayed", "s.stagePlayed === true"),
                              ("shyBonus", "s.shyBonus === true"), ("giftTimer", "s.giftTimer"),
-                             ("stuffyTimer", "s.stuffyTimer"), ("checkpoints", "s.checkpoints")):
+                             ("stuffyTimer", "s.stuffyTimer"), ("checkpoints", "s.checkpoints"),
+                             ("age", "s.age"), ("memorial", "s.memorial")):
         check(f"{field}: g.{field}" in html, f"saveGame must store {field}")
         check(load_expr in html, f"loadGame must read {field} with a safe default")
 
@@ -719,13 +751,16 @@ def main():
         f"An accepted Feed at Care {happy['careAtLeast']} or more makes the pet do a happy bounce and flashes \"{happy['message']}\"",
         f"Play needs Care {refuse['careBelow']} or more: at Care 1 to {refuse['careBelow'] - 1} the pet refuses with \"{refuse['message']}\" and nothing changes (no Joy, no Care cost, no sleepiness).",
         "At Care 0 Play shows \"Too weak...\".",
-        "It has no mess, calls, stomach, stuffy tummy, sleep, reactions to care, dreams, trait effects, rhythm toy, favorites or checkpoints.",
-        "growth checkpoints",
+        "It has no mess, calls, stomach, stuffy tummy, sleep, reactions to care, dreams, trait effects, rhythm toy, favorites, checkpoints or memories.",
+        "growth checkpoints", "memories after an angel",
         "Growth checkpoints: each pet gets four one-time small celebrations: first Feed, first Play, first clean, and the first time Care reaches 100.",
         "They flash a gold message in the flash area (\"First Feed! ★\", \"First Play! ★\", \"First Clean! ★\", \"Care is full! ★\") instead of that action's normal flash for that one time.",
         "They are pure feedback: they do not change Care, Joy, fullness, sounds or grades.",
         "They reset on a new egg, are saved as `checkpoints`, and older saves load with all four flags false.",
         "Offline catch-up does not fire them. Sprite demo has none.",
+        "Memories after an angel: when a pet becomes an angel, the game adds a short memory of its name, traits and lifespan to a local list (`tamaphony-angels-v1`, newest 5 kept).",
+        "Starting the next new egg shows \"In memory of...\" and gives that egg +5 starting Joy once (Joy 75 instead of 70, cap 100); an egg screen card shows the remembered pet's name, lifespan and traits until it hatches.",
+        "an egg screen card shows the remembered pet's name, lifespan and traits until it hatches",
         "Three quick Feeds make a 12-second tummy ache: Feed gives +1 joy instead of +3 until it passes",
         "a favorite Feed gives +1 + 4 = 5",
         "stuffy face badge", "Tummy ache: Feed gives less Joy.", "stuffy timer",
@@ -770,13 +805,13 @@ def main():
         f"An awake dirty pet loses Joy {mess['joyDecayExtraPerSecond']} point per second faster.",
         f"Attention call: an awake healthy baby, child, teen or adult calls when Care is under {care_warn}, "
         f"or else when Joy is under {joy_warn}.",
-        "The save also stores mess, attention call, stomach, stuffy timer, sleep state, trait timers and the savedAt time; older saves load with clean defaults and no offline progress.",
+        "The save also stores mess, attention call, stomach, stuffy timer, sleep state, trait timers, age, the memory card and the savedAt time; older saves load with clean defaults and no offline progress.",
         "While it is asleep, a tap wakes it early.",
         f"Tap the pet within {call['giveUpSeconds']} seconds to answer: +{call['answerJoyGain']} Joy, "
         f"then a {call['cooldownSeconds']}-second cooldown.",
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
-        "`R01` to `R38`", "BACKLOG.md",
+        "`R01` to `R39`", "BACKLOG.md",
     ]
     for token in readme_tokens:
         check(token in readme, f"README is missing or contradicts a rule fact: {token!r}")
@@ -825,7 +860,7 @@ def main():
     for token in ("R37-RHYTHM-PLAY", "rhythm.beats", "rhythm.goodJoyGain", "rhythm.missJoyGain",
                   "Tap when the pet hops!", "gameRhythm", "g-beat-hop", "3-hop rhythm round"):
         check(token in rules_md, f"RULES.md must describe the rhythm toy details: {token}")
-    check("`R01` to `R38`" in rules_md, "RULES.md must number the rules R01 to R38")
+    check("`R01` to `R39`" in rules_md, "RULES.md must number the rules R01 to R39")
     check("growth checkpoints" in rules_md, "RULES.md must list growth checkpoints in the facts")
     check("### Added in this pass (growth checkpoints)" in rules_md,
           "RULES.md must record the growth checkpoints pass")
@@ -833,6 +868,13 @@ def main():
     for token in ("R38-GROWTH-CHECKPOINT", "checkpoints.messages", "First Feed! ★", "First Play! ★",
                   "Care is full! ★", "First Clean! ★", "g-msg-cheer", "checkpoints", "new egg"):
         check(token in rules_md, f"RULES.md must describe the growth checkpoint details: {token}")
+    check("memories after an angel" in rules_md, "RULES.md must list memories after an angel in the facts")
+    check("### Added in this pass (memories after an angel)" in rules_md,
+          "RULES.md must record the memories after an angel pass")
+    check("tamaphony-v20" in rules_md, "RULES.md must state the memories cache version tamaphony-v20")
+    for token in ("R39-MEMORY-ANGEL", "tamaphony-angels-v1", "memories.headStartJoy", "memories.maxEntries",
+                  "In memory of", "gameMemory", "lifespan", "traits", "Sprite demo"):
+        check(token in rules_md, f"RULES.md must describe the memories details: {token}")
 
     return report()
 
