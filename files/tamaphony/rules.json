@@ -178,6 +178,16 @@
       "statusNote": "Tummy ache: Feed gives less Joy.",
       "note": "A short tummy ache from too many Feeds in a short time. When an accepted Feed leaves fullness at or above fullnessAtLeast (80) (three quick meals reach 96), the stuffy timer is set to seconds (12). While the timer is above 0, each accepted Feed gives feedJoyGain (1) base Joy instead of play.feed.joyGain (3); a favorite Feed still adds its +4. The timer counts down while the pet is hatched, awake or asleep, and pauses in egg and angel. Fullness, Care, Play, sleep and grades do not change. A stuffy face badge and the status note show while the pet is stuffy, awake and not sick."
     },
+    "rhythm": {
+      "beats": 3,
+      "leadInSeconds": 0.6,
+      "beatSeconds": 1,
+      "hitWindowSeconds": 0.3,
+      "goodJoyGain": 10,
+      "missJoyGain": 4,
+      "prompt": "Tap when the pet hops!",
+      "note": "Small timing toy for Play. A Play starts a round of beats (3) hops: after leadInSeconds (0.6 s) the pet hops, then hops again every beatSeconds (1 s). Each hop opens a tap window of hitWindowSeconds (0.3 s). Tap the pet or Play in the window for a good hit: +goodJoyGain (10) Joy (cap 100). Tap between hops (early) or miss the window: +missJoyGain (4) Joy (cap 100). Three good hits give 30 Joy, two good hits and one miss give 24 (the old flat Play gain), and three misses give 12. Trait and favorite modifiers apply once when the round starts. A round is not saved and ends early if the pet sleeps, gets sick, grows, becomes an angel, starts a new egg, loads a save or switches to Sprite demo. The round shows an overlay (#gameRhythm) and adds a hop animation (.beat); it adds no new sprite."
+    },
     "sleep": {
       "sleepyAfterAwakeSeconds": 100,
       "playAddsSleepySeconds": 8,
@@ -414,7 +424,7 @@
         "create stage egg with the chosen egg sprite",
         "timer = stages.egg.playSeconds",
         "care = gauges.care.playStart and joy = gauges.joy.playStart",
-        "reset route, grades, averages, sick clock, mess, call, stomach, stuffy and sleep state",
+        "reset route, grades, averages, sick clock, mess, call, stomach, stuffy, sleep state and any rhythm round (R37)",
         "save the new egg and play the fresh or egg voice"
       ],
       "source": "startGame()"
@@ -443,7 +453,7 @@
         "care and joy do not decay; the egg never shows sick, asleep or angel",
         "the hatch timer runs",
         "Play disables Feed and Play; tapping the pet still plays the egg voice",
-        "the egg has no stomach fullness, stuffy state, sleepiness or sleep timer; a new egg starts with fullness 0, stuffy timer 0, sleepiness 0, asleep false and sleep timer 0"
+        "the egg has no stomach fullness, stuffy state, rhythm round (R37), sleepiness or sleep timer; a new egg starts with fullness 0, stuffy timer 0, sleepiness 0, asleep false and sleep timer 0"
       ],
       "source": "gameTick(), tick(), renderGame(), displaySpriteId()"
     },
@@ -477,7 +487,7 @@
         "timer := next stage's Play or demo seconds, or 0 for adult",
         "fullness, the stuffy timer, sleepiness, an active sleep and the call cooldown carry over to the next stage",
         "reset stage averages and the sick clock",
-        "Play saves, shows the trait lesson and plays the evolve sound; Sprite demo plays the evolve sound",
+        "an active rhythm round ends at once with no more beats (R37); Play saves, shows the trait lesson and plays the evolve sound; Sprite demo plays the evolve sound",
         "reset the stage first-Play flag on every new stage (R34)"
       ],
       "source": "evolveGame(), evolve()"
@@ -549,21 +559,21 @@
       "id": "R10-PLAY-ACTION",
       "scope": "play",
       "when": [
-        "stage.playAllowed is true, the pet is awake, and care >= reactions.refusePlay.careBelow (30)"
+        "stage.playAllowed is true and the pet is awake",
+        "the player taps Play (or the pet) and no rhythm round is active (R37)"
       ],
       "then": [
-        "joy := min(100, joy + play.play.joyGain (24))",
-        "care := max(0, care - play.play.careCost (3))",
-        "add sleep.playAddsSleepySeconds (8) to sleepiness, capped at sleep.sleepyAfterAwakeSeconds (100); R26 starts a nap at the threshold",
-        "save, show Wheee!, and play the play sound",
-        "when care <= 0: no gain, show Too weak..., play the sick voice (R31)",
-        "when 0 < care < reactions.refusePlay.careBelow (30): refuse Play with Too hungry... and change nothing (R31)",
-        "when asleep: Play is disabled and does nothing",
-        "trait modifiers (R34): Sunny Start gives +2 Joy on the first Play of each stage; Tough Start takes 2 Joy off every Play; Bright Spark costs 1 less Care; Stubborn Streak refuses Play below Care 33 instead of 30; Shy Start's +2 Care cushion is taken back at the pet's first accepted Play",
-        "an accepted Play sets the stage's first-Play flag (stagePlayed), which resets at each new stage and new egg",
-        "a favorite Play (R35) adds favorites.joyBonus (4) to the Joy gain (24 + 4 = 28), plays the happy bounce and flashes the lineage favorite message instead of Wheee!"
+        "if care <= 0: no gain, show Too weak..., play the sick voice and start no rhythm round (R31, R37)",
+        "when 0 < care < reactions.refusePlay.careBelow (30): refuse Play with Too hungry..., change nothing and start no rhythm round (R31, R37)",
+        "otherwise start a rhythm round (R37): the accepted Play costs play.play.careCost (3) Care and adds sleep.playAddsSleepySeconds (8) to sleepiness once",
+        "the base Joy comes from the rhythm beats in R37 instead of a flat play.play.joyGain (24): a good hit gives rhythm.goodJoyGain (10) Joy and a miss gives rhythm.missJoyGain (4) Joy, so three good hits give 30, two good hits and one miss give 24, and three misses give 12",
+        "trait modifiers (R34) apply once when the round starts: Sunny Start gives +2 Joy on the first Play of each stage; Tough Start takes 2 Joy off every Play; Bright Spark costs 1 less Care; Stubborn Streak refuses Play below Care 33 instead of 30; Shy Start's +2 Care cushion is taken back at the pet's first accepted Play",
+        "an accepted Play (a started rhythm round) sets the stage's first-Play flag (stagePlayed), which resets at each new stage and new egg",
+        "a favorite Play (R35) adds favorites.joyBonus (4) once to the round total, plays the happy bounce and flashes the lineage favorite message instead of Wheee! at round end",
+        "at round end, a non-favorite Play flashes Wheee! and pops the pet; Sprite demo has no rhythm toy",
+        "when asleep or in egg or angel: Play is disabled and does nothing"
       ],
-      "source": "playWithPet()"
+      "source": "playWithPet(), startRhythm(), rhythmStep(), rhythmTap(), rhythmResolve(), finishRhythm()"
     },
     {
       "id": "R11-SICK",
@@ -591,7 +601,7 @@
       "then": [
         "stage := angel",
         "timer := 0, terminal state; the pet can no longer be fed or played",
-        "clear mess, call, stomach fullness, stuffy timer, sleepiness and sleep state; sprite := state-angel; play the angel sound; Play saves once",
+        "clear mess, call, stomach fullness, stuffy timer, sleepiness, sleep state and any rhythm round (R37); sprite := state-angel; play the angel sound; Play saves once",
         "sick clock resets to 0 when digestion raises care > 0 after feeding, or when a new stage starts"
       ],
       "source": "gameTick(), tick()"
@@ -665,7 +675,8 @@
         "missing, invalid or older mess, call, fullness, stuffy and sleep fields load with safe defaults (clean, no call, fullness 0, stuffy timer 0, awake, sleepiness 0)",
         "missing or invalid savedAt loads with no offline progress",
         "invalid saves are ignored and Play starts a new Dawn egg",
-        "Start fresh removes the save; load restores the saved pet, applies offline progress (R29) for the time since savedAt, saves once and shows a welcome message"
+        "Start fresh removes the save; load restores the saved pet, applies offline progress (R29) for the time since savedAt, saves once and shows a welcome message",
+        "a rhythm round is not saved: loading or reloading starts no active round (R37)"
       ],
       "source": "saveGame(), loadGame(), clearSavedPet(), applyOffline()"
     },
@@ -676,7 +687,7 @@
         "the Sprite demo view is open"
       ],
       "then": [
-        "it is an unsaved test bench: no localStorage save, no joy gauge, no mess, no attention call, no full stomach, no stuffy tummy (R36), no sleep, no reactions to care (R30-R32), no dreams (R33), no trait effects (R34) and no favorites (R35)",
+        "it is an unsaved test bench: no localStorage save, no joy gauge, no mess, no attention call, no full stomach, no stuffy tummy (R36), no sleep, no reactions to care (R30-R32), no dreams (R33), no trait effects (R34), no rhythm toy (R37) and no favorites (R35)",
         "growth mode uses stages.*.demoSeconds, starts care at gauges.care.demoStart, and follows R03-R06, R11-R15",
         "growth mode does not decay care during egg; after hatching it decays at the slider rate, default demo.careDecayDefaultPerSecond",
         "Feed adds demo.feed.careGain (15) to Care at once and is allowed in every stage; Skip stage forces the next transition using the current average or current care",
@@ -808,7 +819,7 @@
       "then": [
         "sleepiness increases by dt while care > 0, capped at sleep.sleepyAfterAwakeSeconds (100); it pauses while asleep or at care 0",
         "each Play adds sleep.playAddsSleepySeconds (8) to sleepiness",
-        "when sleepiness reaches 100 and care >= gauges.care.warnBelow (30), set asleep := true, sleep timer := sleep.sleepSeconds (20), sleepiness := 0, end any active call quietly, flash 'Zzz...' and save",
+        "when sleepiness reaches 100 and care >= gauges.care.warnBelow (30), set asleep := true, sleep timer := sleep.sleepSeconds (20), sleepiness := 0, end any active call quietly, end an active rhythm round at once (R37), flash 'Zzz...' and save",
         "if care is below 30, sleepiness holds at 100 until care reaches 30",
         "growth does not reset sleepiness or an active sleep; a new egg resets sleepiness to 0, asleep false and the sleep timer to 0",
         "trait modifier (R34): Daydreamer adds 3 seconds to each nap (23 s instead of 20 s)"
@@ -866,7 +877,8 @@
         "offline time is capped at offline.maxSeconds (8 hours); a save with no savedAt gets no offline progress",
         "Sprite demo is unsaved and gets no offline progress",
         "trait effects (R34) run during catch-up too (gift timer, Joy decay, sleep length, first-Play flag); gift Joy applies but its flash does not show",
-        "the stuffy timer counts down during catch-up too (R36), but no Feed taps happen offline, so the lower stuffy Feed Joy does not apply there"
+        "the stuffy timer counts down during catch-up too (R36), but no Feed taps happen offline, so the lower stuffy Feed Joy does not apply there",
+        "no rhythm round runs offline and none is saved: a round ends at once when the page closes or loads (R37)"
       ],
       "source": "loadGame(), applyOffline(), stepGame(), saveGame()"
     },
@@ -898,7 +910,7 @@
         "care > 0 and care < reactions.refusePlay.careBelow (30)"
       ],
       "then": [
-        "refuse Play: no Joy gain, no Care cost and no sleepiness",
+        "refuse Play: no Joy gain, no Care cost, no sleepiness and no rhythm round (R37)",
         "flash reactions.refusePlay.message ('Too hungry...'), pop the pet and play the pet voice",
         "the Play button stays enabled while the pet is awake so the refusal message can show; it is disabled for egg, angel and asleep",
         "when care <= 0, R10 still applies: show 'Too weak...' and play the sick voice",
@@ -950,9 +962,9 @@
       ],
       "then": [
         "each trait has one effect: facts.traits[stage][grade].effect with a type, amount (or interval and gift numbers), message when needed and text; effects apply from the moment the trait is learned until a new egg starts, and continue in adult",
-        "Sunny Start (baby good): the first Play of each stage gives +2 extra Joy (26 instead of 24)",
+        "Sunny Start (baby good): the first Play round of each stage gives +2 extra Joy on top of the rhythm round (for example 24 + 2 = 26 with one miss, or 30 + 2 = 32 with three good hits)",
         "Shy Start (baby mixed): +2 Care when learned (cap 100); the pet keeps the cushion until its first accepted Play, which takes 2 Care back (floor 0); a refused Play does not take it",
-        "Tough Start (baby poor): each Play gives 2 less Joy (22 instead of 24)",
+        "Tough Start (baby poor): each Play round gives 2 less Joy (for example 24 - 2 = 22 with one miss, or 30 - 2 = 28 with three good hits)",
         "Bright Spark (child good): each Play costs 1 less Care (2 instead of 3)",
         "Daydreamer (child mixed): each nap lasts 3 seconds longer (23 s instead of 20 s)",
         "Stubborn Streak (child poor): Play is refused while Care is under 33 instead of 30 (1 to 32); Care 0 is still Too weak...",
@@ -960,7 +972,7 @@
         "Quiet Step (teen mixed): an attention call waits 2 extra seconds before the pet sulks (12 s instead of 10 s)",
         "Wild Streak (teen poor): while awake, Joy drains 0.2 per second faster (1.5 instead of 1.3)",
         "offline catch-up runs the same effects (R29) but shows no flash; grades, sickness, angel, the sleepiness threshold, mess and dream numbers do not change",
-        "the first-Play flag (stagePlayed) resets at each new stage, a new egg and an angel; the Shy cushion flag (shyBonus) is saved and resets on a new egg and an angel; the gift timer starts at 0 on a new egg and is saved; a refused Play does not set the first-Play flag",
+        "Play Joy and Care cost changes apply once when a rhythm round starts (R37); the first-Play flag (stagePlayed) is set when a round starts and resets at each new stage, a new egg and an angel; the Shy cushion flag (shyBonus) is saved and resets on a new egg and an angel; the gift timer starts at 0 on a new egg and is saved; a refused Play does not set the first-Play flag",
         "Sprite demo has no traits and no trait effects"
       ],
       "source": "traitBonus(), traitEffect(), playWithPet(), stepGame(), renderGame()"
@@ -973,13 +985,13 @@
         "the pet's lineage favorite action (facts.favorites.byLineage[lineage].action) matches the action"
       ],
       "then": [
-        "add favorites.joyBonus (4) to the Joy gain, cap 100: favorite Feed gives 3 + 4 = 7 Joy; favorite Play gives 24 + 4 = 28 Joy",
-        "the pet plays the happy bounce (R30) instead of the normal pop and flashes its lineage favorite message: Dawn 'Dawn loves the sunrise snack! +4 Joy' (Feed), Moss 'Moss loves leaf chase! +4 Joy' (Play), Star 'Star loves star tag! +4 Joy' (Play)",
+        "add favorites.joyBonus (4) to the Joy gain, cap 100: favorite Feed gives 3 + 4 = 7 Joy; a favorite Play adds +4 once to the rhythm round total (R37): 30 + 4 = 34 with three good hits, 24 + 4 = 28 with one miss, 12 + 4 = 16 with three misses",
+        "the pet plays the happy bounce (R30) instead of the normal pop and flashes its lineage favorite message (for a favorite Play, at the end of the rhythm round, R37): Dawn 'Dawn loves the sunrise snack! +4 Joy' (Feed), Moss 'Moss loves leaf chase! +4 Joy' (Play), Star 'Star loves star tag! +4 Joy' (Play)",
         "a favorite Feed that makes a mess (R19) keeps 'Yum! Uh oh...' and still bounces; a favorite Feed at Care 90 or more keeps the R30 'Yum! So happy!' flash and still bounces",
         "a refused Play (R31), a Play at Care 0 ('Too weak...'), a refused Feed ('Too full...', R32) and an asleep pet give no favorite bonus, bounce or message",
-        "non-favorite actions give the normal amounts, messages and pop; a favorite Play still costs play.play.careCost (3, or 2 with Bright Spark) and adds sleepiness as in R10",
+        "non-favorite actions give the normal amounts, messages and pop; a favorite Play still costs play.play.careCost (3, or 2 with Bright Spark) and adds sleepiness once when the round starts, as in R10 and R37",
         "a favorite Feed while the pet is stuffy (R36) adds the bonus to the lower base gain: 1 + 4 = 5 Joy",
-        "trait effects (R34) add on top of the favorite bonus: for example Sunny Start on the first Play with a favorite Play gives 24 + 4 + 2 = 30 Joy; Tough Start with a favorite Play gives 24 - 2 + 4 = 26 Joy",
+        "trait effects (R34) add on top of the favorite bonus once per round: for example Sunny Start on the first Play with a favorite Play gives 24 + 4 + 2 = 30 Joy with one miss (30 + 4 + 2 = 36 with three good hits); Tough Start with a favorite Play gives 24 - 2 + 4 = 26 Joy with one miss (30 - 2 + 4 = 32 with three good hits)",
         "the favorite comes from the pet's lineage, which the egg fixes (R01); it applies in baby, child, teen and adult, and a new egg uses its own lineage favorite",
         "favorite bonuses change Joy only; Care decay, sleepiness, grades, sickness, mess, sleep and dream numbers do not change",
         "offline catch-up (R29) has no Feed or Play taps, so no favorite bonus applies there",
@@ -1005,6 +1017,30 @@
         "the stuffy timer is saved as stuffyTimer, carries across growth stages, resets to 0 on a new egg and when the pet becomes an angel, and counts down during offline catch-up (R29)"
       ],
       "source": "feed(), stepGame(), renderGame(), saveGame(), loadGame()"
+    },
+    {
+      "id": "R37-RHYTHM-PLAY",
+      "scope": "play",
+      "when": [
+        "stage.playAllowed is true (baby, child, teen or adult), the pet is awake, care > 0 and care >= the R31 refusal line, and the player taps Play: a new rhythm round starts",
+        "a rhythm round is active and the player taps the pet or the Play button"
+      ],
+      "then": [
+        "the round has rhythm.beats (3) hops: after rhythm.leadInSeconds (0.6 s) the pet hops, then hops again every rhythm.beatSeconds (1 s); each hop opens a tap window of rhythm.hitWindowSeconds (0.3 s)",
+        "a tap while a hop window is open is a good hit: +rhythm.goodJoyGain (10) Joy, cap 100; a tap between hops (early) or no tap before the window closes is a miss: +rhythm.missJoyGain (4) Joy, cap 100",
+        "three good hits give 30 Joy (more than the old flat 24); two good hits and one miss give 24 (the old flat play.play.joyGain); three misses give 12 (less than 24)",
+        "flat modifiers apply once when the round starts, not per beat: Tough Start (R34) -2 Joy, Sunny Start (R34) +2 Joy on the first Play round of each stage, and a favorite Play (R35) +4 Joy; a favorite round with three good hits gives 30 + 4 = 34 and a round with one miss gives 24 + 4 = 28",
+        "Care cost (play.play.careCost 3, or 2 with Bright Spark, R34), sleep.playAddsSleepySeconds (8) sleepiness, the Shy Start cushion take-back (R34) and the stage first-Play flag apply once when the round starts, as in R10 and R34",
+        "each beat resolves and saves at once, so Joy from finished beats and the round-start costs and bonuses stay if the round ends early",
+        "at round end a favorite Play flashes its lineage favorite message and does the happy bounce (R35); any other Play flashes 'Wheee!' and pops the pet",
+        "tapping the pet or the Play button during a round is a rhythm tap only: it does not answer a call, wake the pet, or play the pet voice",
+        "no rhythm round starts for a refused Play ('Too hungry...', R31), at Care 0 ('Too weak...'), while asleep, in egg or in angel",
+        "a round ends at once, with no more beats and no more Joy, when the pet falls asleep (R26), gets sick at Care 0 (R11), grows to a new stage (R05), becomes an angel (R12), starts a new egg (R01), loads a save (R17) or switches to Sprite demo (R02)",
+        "rounds are not saved: a reload mid-round loads the saved pet with no active round; offline catch-up (R29) has no rhythm taps and adds no round Joy",
+        "a good hit plays the pet voice and a hop plays the select sound; the round shows a mini-game overlay (#gameRhythm) with the prompt 'Tap when the pet hops!' and one dot per beat (yellow open, green hit, red miss), and the pet does a hop animation (.beat): page UI, not a new sprite",
+        "Care, grades, sickness, mess, calls, stomach, stuffy tummy and Sprite demo do not change; the rhythm toy is Play only and Sprite demo has none"
+      ],
+      "source": "startRhythm(), rhythmStep(), rhythmTap(), rhythmResolve(), finishRhythm(), cancelRhythm(), hopPet(), renderRhythm(), playWithPet(), petTap(), stepGame()"
     }
   ]
 }

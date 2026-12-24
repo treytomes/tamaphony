@@ -106,6 +106,7 @@ def main():
     call = facts["attentionCall"]
     stomach = facts["stomach"]
     stuffy = facts["stuffy"]
+    rhythm = facts["rhythm"]
     sleep = facts["sleep"]
     reactions = facts["reactions"]
     dreams = facts["dreams"]
@@ -138,15 +139,16 @@ def main():
         "R25-DIGEST", "R26-SLEEP-START", "R27-SLEEP-EFFECTS", "R28-SLEEP-WAKE",
         "R29-OFFLINE-PROGRESS", "R30-HAPPY-BOUNCE", "R31-REFUSE-PLAY", "R32-SLEEPY-FACE",
         "R33-DREAM-WAKE", "R34-TRAIT-EFFECTS", "R35-FAVORITE-LINEAGE", "R36-STUFFY-TUMMY",
+        "R37-RHYTHM-PLAY",
     ]
     check(rule_ids[-len(added_rules):] == added_rules,
-          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite and stuffy rules R19-R36")
+          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy and rhythm rules R19-R37")
     for rule in rules["rules"]:
         if rule["id"] in added_rules:
             check(rule["scope"] == "play", f"{rule['id']}: mess, call, stomach and sleep rules are Play only")
     for rid in rule_ids:
         check(rid in rules_md, f"RULES.md rule map is missing {rid}")
-    for done in ("Mess", "Attention call", "Full stomach", "Sleep", "Shorter Play timers", "Mixed grade threshold 40", "Reactions to care", "Dreams after sleep", "Trait effects", "Favorites by lineage", "Overweight / tummy ache"):
+    for done in ("Mess", "Attention call", "Full stomach", "Sleep", "Shorter Play timers", "Mixed grade threshold 40", "Reactions to care", "Dreams after sleep", "Trait effects", "Favorites by lineage", "Overweight / tummy ache", "Music / rhythm toy"):
         check(done in backlog, f"BACKLOG.md must record the done task: {done}")
     check(len(re.findall(r"- \[ \] (.+)", backlog)) >= 5,
           "BACKLOG.md must keep the remaining follow-up ideas as open checkboxes")
@@ -218,6 +220,24 @@ def main():
           "stuffy Feed Joy must be lower than normal Feed Joy and positive")
     check(stuffy.get("statusNote") == "Tummy ache: Feed gives less Joy.",
           "stuffy.statusNote must state the tummy ache")
+    check(isinstance(rhythm.get("beats"), int) and rhythm["beats"] == 3,
+          "rhythm.beats must be 3 hops")
+    check(0 < rhythm["leadInSeconds"] < rhythm["beatSeconds"],
+          "rhythm lead-in must be shorter than a beat")
+    check(0 < rhythm["hitWindowSeconds"] < rhythm["beatSeconds"],
+          "rhythm hit window must be shorter than a beat")
+    check(rhythm["goodJoyGain"] > rhythm["missJoyGain"] > 0,
+          "a good rhythm hit must give more Joy than a miss")
+    check(rhythm["beats"] * rhythm["goodJoyGain"] == 30,
+          "three good rhythm hits must give 30 Joy")
+    check((rhythm["beats"] - 1) * rhythm["goodJoyGain"] + rhythm["missJoyGain"] == play["play"]["joyGain"] == 24,
+          "two good rhythm hits and one miss must give the old flat 24 Joy")
+    check(rhythm["beats"] * rhythm["missJoyGain"] == 12,
+          "three rhythm misses must give 12 Joy")
+    check(play["play"]["joyGain"] + facts["favorites"]["joyBonus"] == 28,
+          "a favorite Play with one miss must still give 28 Joy")
+    check(isinstance(rhythm.get("prompt"), str) and rhythm["prompt"].strip(),
+          "rhythm.prompt must be text")
     for key in ("sleepyAfterAwakeSeconds", "playAddsSleepySeconds", "sleepSeconds",
                 "joyRefillPerSecond", "wakeJoyLoss"):
         check(isinstance(sleep.get(key), (int, float)) and sleep[key] > 0, f"sleep.{key} must be positive")
@@ -387,6 +407,19 @@ def main():
         check("R36" in json.dumps(rule), f"{rid} must note its R36 stuffy modifier")
     check(stuffy["feedJoyGain"] + favorites["joyBonus"] == 5,
           "a favorite Feed while stuffy must give 5 Joy")
+    r37 = next((r for r in rules["rules"] if r["id"] == "R37-RHYTHM-PLAY"), {})
+    r37_text = json.dumps(r37)
+    for token in ("rhythm.beats (3)", "rhythm.leadInSeconds (0.6 s)", "rhythm.beatSeconds (1 s)",
+                  "rhythm.hitWindowSeconds (0.3 s)", "rhythm.goodJoyGain (10)", "rhythm.missJoyGain (4)",
+                  "three good hits give 30", "two good hits and one miss give 24", "three misses give 12",
+                  "30 + 4 = 34", "24 + 4 = 28", "Tap when the pet hops!", "Wheee!", "no rhythm round",
+                  "not saved", "gameRhythm", "Sprite demo"):
+        check(token in r37_text, f"R37-RHYTHM-PLAY must state: {token}")
+    for rid in ("R01-START-EGG", "R03-EGG-QUIET", "R05-GROW-STAGE", "R10-PLAY-ACTION", "R12-ANGEL",
+                "R17-SAVE", "R18-DEMO-BENCH", "R26-SLEEP-START", "R29-OFFLINE-PROGRESS",
+                "R31-REFUSE-PLAY", "R34-TRAIT-EFFECTS", "R35-FAVORITE-LINEAGE"):
+        rule = next((r for r in rules["rules"] if r["id"] == rid), {})
+        check("R37" in json.dumps(rule), f"{rid} must note its R37 rhythm toy modifier")
 
     for special_sprite in (facts["states"]["sickSprite"], facts["states"]["angelSprite"]):
         check(special_sprite in sprite_ids, f"unknown state sprite {special_sprite}")
@@ -517,7 +550,9 @@ def main():
         ". A full egg-to-adult run takes " + time_short(
             stages["egg"]["playSeconds"] + stages["baby"]["playSeconds"] +
             stages["child"]["playSeconds"] + stages["teen"]["playSeconds"]) +
-        ". Feed fills the stomach; digestion adds Care over time. Three quick Feeds make a " +
+        ". Play starts a " + str(rhythm["beats"]) + "-hop rhythm toy: tap the pet or Play when it hops. " +
+        "A good hit gives +" + str(rhythm["goodJoyGain"]) + " Joy; a miss gives +" + str(rhythm["missJoyGain"]) + " Joy. " +
+        "Feed fills the stomach; digestion adds Care over time. Three quick Feeds make a " +
         str(stuffy["seconds"]) + " s tummy ache: Feed gives +" + str(stuffy["feedJoyGain"]) +
         " Joy instead of +" + str(play["feed"]["joyGain"]) + " until it passes. Feed " +
         str(mess["feedsPerMess"]) + " times → mess; tap the mess to clean it. " +
@@ -595,9 +630,16 @@ def main():
                   "info.effect.text", "Each trait also changes one small number.",
                   "const FAVORITES = F.favorites", "const favoriteFor = ()", "const isFavorite = (action)",
                   "isFavorite(\"feed\")", "isFavorite(\"play\")", "FAVORITES.joyBonus",
-                  "favoriteFor().message", "happy || favorite", "if (favorite) happyBounce()",
+                  "favoriteFor().message", "happy || favorite",
                   "const STUFFY = F.stuffy", "STUFFY.fullnessAtLeast", "STUFFY.feedJoyGain",
-                  "STUFFY.seconds", "STUFFY.statusNote", 'id="gameStuffy"', "g-stuffy", "g.stuffyTimer"):
+                  "STUFFY.seconds", "STUFFY.statusNote", 'id="gameStuffy"', "g-stuffy", "g.stuffyTimer",
+                  "const RHYTHM = F.rhythm", "RHYTHM.beats", "RHYTHM.leadInSeconds", "RHYTHM.beatSeconds",
+                  "RHYTHM.hitWindowSeconds", "RHYTHM.goodJoyGain", "RHYTHM.missJoyGain", "RHYTHM.prompt",
+                  "function startRhythm", "function rhythmStep", "function rhythmTap", "function rhythmResolve",
+                  "function finishRhythm", "function cancelRhythm", "function hopPet", "function renderRhythm",
+                  'id="gameRhythm"', "g-rhythm", "g-beat-hop", "game-pet.beat", "rhythmResolve(rhythm.open > 0)",
+                  "rhythmResolve(false)", "finishRhythm()", "cancelRhythm()", "r.favorite", "if (favorite) {",
+                  "rhythmDots.replaceChildren", "rhythm = { elapsed: 0", "nextHopAt", "nextHopAt += RHYTHM.beatSeconds"):
         check(token in html, f"lcd-demo.html is missing stomach, sleep, mess, call, offline, reaction, dream, trait or favorite wiring: {token}")
     check('$("gamePlay").disabled = !F.stages[st].playAllowed || care <= 0 || g.asleep' not in html,
           "Play button must stay enabled under Care 30 so the refusal message can show (R31)")
@@ -644,7 +686,7 @@ def main():
         f"An accepted Feed at Care {happy['careAtLeast']} or more makes the pet do a happy bounce and flashes \"{happy['message']}\"",
         f"Play needs Care {refuse['careBelow']} or more: at Care 1 to {refuse['careBelow'] - 1} the pet refuses with \"{refuse['message']}\" and nothing changes (no Joy, no Care cost, no sleepiness).",
         "At Care 0 Play shows \"Too weak...\".",
-        "It has no mess, calls, stomach, stuffy tummy, sleep, reactions to care, dreams, trait effects or favorites.",
+        "It has no mess, calls, stomach, stuffy tummy, sleep, reactions to care, dreams, trait effects, rhythm toy or favorites.",
         "Three quick Feeds make a 12-second tummy ache: Feed gives +1 joy instead of +3 until it passes",
         "a favorite Feed gives +1 + 4 = 5",
         "stuffy face badge", "Tummy ache: Feed gives less Joy.", "stuffy timer",
@@ -666,7 +708,11 @@ def main():
         f"+{dreams['joyGain']} Joy, or a hint about its next stage",
         f"Digestion adds that {stomach['mealSize']} as Care at {stomach['digestPerSecond']} per second "
         f"(about {digest_seconds:g} seconds), even during sleep.",
-        f"Play: +{play['play']['joyGain']} joy, -{play['play']['careCost']} care.",
+        f"Play starts a {rhythm['beats']}-hop rhythm round: tap the pet or Play within {rhythm['hitWindowSeconds']} seconds of a hop for a good hit (+{rhythm['goodJoyGain']} Joy); a tap between hops or no tap is a miss (+{rhythm['missJoyGain']} Joy).",
+        f"Three good hits give {rhythm['beats'] * rhythm['goodJoyGain']} Joy, two good hits and one miss give {play['play']['joyGain']}, and three misses give {rhythm['beats'] * rhythm['missJoyGain']}.",
+        f"A round costs {play['play']['careCost']} Care and adds {sleep['playAddsSleepySeconds']} seconds of sleepiness when it starts.",
+        "A favorite Play adds +4 once per round: 30 + 4 = 34 with three good hits, or 24 + 4 = 28 with one miss.",
+        "A round ends early, with no more beats, if the pet sleeps, gets sick, grows, becomes an angel, starts a new egg, loads a save or switches to Sprite demo; rounds are not saved.",
         f"Sleep: while awake and healthy, sleepiness grows 1 second per second; each Play adds {sleep['playAddsSleepySeconds']} seconds.",
         f"At {sleep['sleepyAfterAwakeSeconds']} seconds of sleepiness, if Care is at least {care_warn}, "
         f"the pet sleeps for {sleep['sleepSeconds']} seconds.",
@@ -691,7 +737,7 @@ def main():
         f"then a {call['cooldownSeconds']}-second cooldown.",
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
-        "`R01` to `R36`", "BACKLOG.md",
+        "`R01` to `R37`", "BACKLOG.md",
     ]
     for token in readme_tokens:
         check(token in readme, f"README is missing or contradicts a rule fact: {token!r}")
@@ -734,6 +780,12 @@ def main():
     for token in ("R36-STUFFY-TUMMY", "stuffy.fullnessAtLeast", "stuffy.feedJoyGain", "stuffy.seconds",
                   "Tummy ache: Feed gives less Joy.", "stuffyTimer", "stuffy face"):
         check(token in rules_md, f"RULES.md must describe the stuffy tummy details: {token}")
+    check("### Added in this pass (rhythm toy)" in rules_md,
+          "RULES.md must record the rhythm toy pass")
+    check("tamaphony-v18" in rules_md, "RULES.md must state the rhythm toy cache version tamaphony-v18")
+    for token in ("R37-RHYTHM-PLAY", "rhythm.beats", "rhythm.goodJoyGain", "rhythm.missJoyGain",
+                  "Tap when the pet hops!", "gameRhythm", "g-beat-hop", "3-hop rhythm round"):
+        check(token in rules_md, f"RULES.md must describe the rhythm toy details: {token}")
 
     return report()
 

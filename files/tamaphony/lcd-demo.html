@@ -325,6 +325,13 @@
     72% { transform: translateY(0) scale(1.03, .97) rotate(3deg); }
     100% { transform: translateY(0) rotate(0); }
   }
+  .game-pet.beat img { animation: g-beat-hop .36s ease; }
+  @keyframes g-beat-hop {
+    0% { transform: translateY(0) scale(1, 1); }
+    35% { transform: translateY(-22%) scale(.94, 1.08); }
+    65% { transform: translateY(2%) scale(1.06, .94); }
+    100% { transform: translateY(0) scale(1, 1); }
+  }
   .gmsg {
     position: absolute; top: clamp(10px, 1.5vw, 16px); left: 0; right: 0; z-index: 3;
     text-align: center; font-size: clamp(13px, 1.8vw, 18px); font-weight: 700; color: var(--ink);
@@ -411,6 +418,25 @@
     10%, 85% { opacity: 1; transform: translate(-50%, 0) scale(1); }
     100% { opacity: 0; transform: translate(-50%, -3px); }
   }
+  .g-rhythm {
+    position: absolute; top: clamp(34px, 4.4vw, 52px); left: 50%; z-index: 4; max-width: 82%;
+    padding: 5px 10px 6px; border-radius: 12px; text-align: center;
+    display: grid; gap: 5px; justify-items: center;
+    background: #eef3ff; border: 2px solid var(--ink); color: #2f3f6a;
+    font-size: clamp(10px, 1.25vw, 13px); font-weight: 700; line-height: 1.25;
+    box-shadow: 0 2px 0 rgba(43, 47, 58, .25); pointer-events: none;
+    transform: translateX(-50%);
+  }
+  .g-rhythm[hidden] { display: none !important; }
+  .g-rhythm-dots { display: flex; gap: 5px; }
+  .g-rhythm-dots i {
+    width: 8px; height: 8px; border-radius: 50%;
+    border: 2px solid var(--ink); background: #fff;
+  }
+  .g-rhythm-dots i.open { background: #ffd34d; animation: g-beat-dot .3s ease infinite alternate; }
+  .g-rhythm-dots i.hit { background: #4fa35c; }
+  .g-rhythm-dots i.miss { background: #ef6b6b; }
+  @keyframes g-beat-dot { to { transform: scale(1.35); } }
   .game-pet.sleeping img { animation: g-sleep-breathe 3.6s ease-in-out infinite; }
   @keyframes g-sleep-breathe { 50% { transform: translateY(2%) scale(1.015, .97); } }
   .g-meter {
@@ -675,6 +701,10 @@
               </svg>
             </button>
             <div class="g-dream" id="gameDream" aria-hidden="true" hidden></div>
+            <div class="g-rhythm" id="gameRhythm" aria-hidden="true" hidden>
+              <span id="gameRhythmPrompt">Tap when the pet hops!</span>
+              <span class="g-rhythm-dots" id="gameRhythmDots"></span>
+            </div>
             <div class="g-stuffy" id="gameStuffy" aria-hidden="true" hidden>
               <svg viewBox="0 0 16 16" aria-hidden="true">
                 <circle cx="8" cy="8" r="7" fill="#ffd9a0" stroke="#2b2f3a" stroke-width="1.4"/>
@@ -744,7 +774,7 @@
           <small>Clears the saved pet. The game saves by itself.</small>
         </div>
       </div>
-      <p class="game-tip" id="gameTip">New pets start as an egg. Egg: 10 s · Baby: 30 s · Child: 1 min · Teen: 1 min 30 s. A full egg-to-adult run takes 3 min 10 s. Feed fills the stomach; digestion adds Care over time. Three quick Feeds make a 12 s tummy ache: Feed gives +1 Joy instead of +3 until it passes. Feed 3 times → mess; tap the mess to clean it. Care or Joy under 30 → the pet calls; tap the pet to answer. After 100 s awake, a 20 s nap: Care drains slower, Joy refills; tap to wake. Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ 65, mixed ≥ 40, poor &lt; 40. All three good → secret Monarch. Each trait also changes one small number. Each lineage has a favorite: Dawn loves the sunrise snack (Feed), Moss loves leaf chase (Play), Star loves star tag (Play). A favorite gives +4 Joy and a happy bounce. If the page is closed, the pet still ages and loses Care (up to 8 hours); it cannot become an angel while you are away.</p>
+      <p class="game-tip" id="gameTip">New pets start as an egg. Egg: 10 s · Baby: 30 s · Child: 1 min · Teen: 1 min 30 s. A full egg-to-adult run takes 3 min 10 s. Play starts a 3-hop rhythm toy: tap the pet or Play when it hops. A good hit gives +10 Joy; a miss gives +4 Joy. Feed fills the stomach; digestion adds Care over time. Three quick Feeds make a 12 s tummy ache: Feed gives +1 Joy instead of +3 until it passes. Feed 3 times → mess; tap the mess to clean it. Care or Joy under 30 → the pet calls; tap the pet to answer. After 100 s awake, a 20 s nap: Care drains slower, Joy refills; tap to wake. Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ 65, mixed ≥ 40, poor &lt; 40. All three good → secret Monarch. Each trait also changes one small number. Each lineage has a favorite: Dawn loves the sunrise snack (Feed), Moss loves leaf chase (Play), Star loves star tag (Play). A favorite gives +4 Joy and a happy bounce. If the page is closed, the pet still ages and loses Care (up to 8 hours); it cannot become an angel while you are away.</p>
     </aside>
   </div>
 </section>
@@ -1428,6 +1458,9 @@
   const petWrap = $("gamePetWrap");
   const faceEl = $("gameFace");
   const dreamEl = $("gameDream");
+  const rhythmEl = $("gameRhythm");
+  const rhythmPrompt = $("gameRhythmPrompt");
+  const rhythmDots = $("gameRhythmDots");
   const lcd = $("gameLcd");
   const R = window.TamaphonyRules;
   if (!R) throw new Error("rules.js must load before Play");
@@ -1443,10 +1476,10 @@
   const JOY_DECAY = F.play.joyDecayPerSecond;
   const STOMACH = F.stomach;
   const STUFFY = F.stuffy;
+  const RHYTHM = F.rhythm;
   const SLEEP = F.sleep;
   const OFFLINE = F.offline;
   const FEED_JOY = F.play.feed.joyGain;
-  const PLAY_JOY = F.play.play.joyGain;
   const PLAY_CARE_COST = F.play.play.careCost;
   const PLAY_TIME = Object.fromEntries(
     Object.entries(F.stages)
@@ -1497,6 +1530,8 @@
   let faceTimer = 0;            // R32 sleepy face hide timer
   let happyTimer = 0;           // R30 happy bounce class timer
   let dreamTimer = 0;           // R33 dream bubble hide timer
+  let rhythm = null;            // R37 active rhythm round (not saved)
+  let hopTimer = 0;             // R37 pet hop animation timer
 
   const shortName = (id) => (NAMES[id] || id).split(" (")[0];
 
@@ -1705,6 +1740,7 @@
         sprite = perfect ? MONARCH_SPRITE : formId("adult", lin, path);
       }
       if (!NAMES[sprite]) return false;
+      cancelRhythm(); // R37: a round is not saved, so loading starts no round.
 
       g = {
         egg: s.egg,
@@ -1899,6 +1935,7 @@
     care = CARE.playStart;
     joy = JOY.playStart;
     sickWarned = false;
+    cancelRhythm();
     clearTimeout(faceTimer);
     clearTimeout(happyTimer);
     clearTimeout(dreamTimer);
@@ -1917,6 +1954,7 @@
   }
 
   function evolveGame() {
+    cancelRhythm(); // R37: growing to a new stage ends an active rhythm round.
     const s = g.stage;
     if (s === "egg") {
       g.stage = "baby";
@@ -2156,8 +2194,137 @@
     sfx("feed", true, voice);
   }
 
+  // R37: a Play starts a small rhythm toy. Tap the pet or Play when the pet hops.
+  function hideRhythm() {
+    rhythmEl.hidden = true;
+    clearTimeout(hopTimer);
+    petWrap.classList.remove("beat");
+  }
+
+  function renderRhythm() {
+    if (!rhythm) { rhythmEl.hidden = true; return; }
+    rhythmEl.hidden = false;
+    rhythmPrompt.textContent = RHYTHM.prompt;
+    Array.from(rhythmDots.children).forEach((dot, i) => {
+      dot.className = rhythm.results[i] || "";
+      dot.classList.toggle("open", i === rhythm.done && rhythm.open > 0);
+    });
+  }
+
+  function hopPet() {
+    if (offline) return;
+    clearTimeout(hopTimer);
+    petWrap.classList.remove("beat");
+    void petWrap.offsetWidth;
+    petWrap.classList.add("beat");
+    hopTimer = setTimeout(() => petWrap.classList.remove("beat"), 360);
+    sfx("select", false);
+  }
+
+  function cancelRhythm() {
+    if (!rhythm) return;
+    rhythm = null;
+    hideRhythm();
+  }
+
+  function finishRhythm() {
+    const r = rhythm;
+    rhythm = null;
+    hideRhythm();
+    if (!r || !g) return;
+    const favorite = r.favorite;
+    if (favorite) {
+      flashGame(favoriteFor().message);
+      happyBounce();
+    } else {
+      flashGame("Wheee!");
+      popPet();
+    }
+    saveGame();
+    renderGame();
+  }
+
+  function rhythmResolve(hit) {
+    const r = rhythm;
+    if (!r || !g) return;
+    const voice = displaySpriteId();
+    joy = Math.min(JOY.max, joy + (hit ? RHYTHM.goodJoyGain : RHYTHM.missJoyGain));
+    r.open = 0;
+    r.done += 1;
+    r.results.push(hit ? "hit" : "miss");
+    if (hit) {
+      r.hits += 1;
+      sfx("pet", true, voice);
+    } else {
+      r.misses += 1;
+    }
+    saveGame();
+    if (r.done >= RHYTHM.beats) { renderRhythm(); finishRhythm(); return; }
+    renderRhythm();
+    renderGame();
+  }
+
+  function rhythmTap() {
+    if (!rhythm || !g) return;
+    if (!F.stages[g.stage].playAllowed || g.asleep || care <= 0) { cancelRhythm(); return; }
+    // R37: a tap in an open hop window is a good hit; a tap between hops is an early miss.
+    rhythmResolve(rhythm.open > 0);
+  }
+
+  function rhythmStep(dt) {
+    const r = rhythm;
+    if (!r || !g) return;
+    if (!F.stages[g.stage].playAllowed || g.asleep || care <= 0) { cancelRhythm(); return; }
+    // R37: hops sit on a fixed beat grid (lead-in, then one per beat) so the rhythm never drifts.
+    r.elapsed += dt;
+    if (r.open > 0) {
+      r.open = Math.max(0, r.open - dt);
+      if (r.open <= 0) {
+        r.open = 0;
+        rhythmResolve(false);
+        if (!rhythm) return;
+      }
+    }
+    if (r.done >= RHYTHM.beats) return;
+    if (r.elapsed + 1e-9 >= r.nextHopAt) {
+      r.open = RHYTHM.hitWindowSeconds;
+      r.nextHopAt += RHYTHM.beatSeconds;
+      hopPet();
+      renderRhythm();
+    }
+  }
+
+  function startRhythm() {
+    const favorite = isFavorite("play"); // R35
+    const firstPlay = !g.stagePlayed;
+    // R34: Sunny Start +2 on the first Play of the stage; Tough Start -2 Joy; Bright Spark -1 Care cost.
+    const flatJoy = traitBonus("playJoyDelta") + (firstPlay ? traitBonus("firstPlayJoyBonus") : 0) +
+      (favorite ? FAVORITES.joyBonus : 0); // R35: the favorite bonus applies once per round.
+    const careCost = Math.max(0, PLAY_CARE_COST + traitBonus("playCareCostDelta"));
+    const voice = displaySpriteId();
+    // R34: Shy Start's +2 Care cushion is taken back at the first accepted Play.
+    const cushion = traitEffect("careCushion");
+    if (g.shyBonus && cushion) {
+      care = Math.max(CARE.min, care - cushion.amount);
+      g.shyBonus = false;
+    }
+    g.stagePlayed = true;
+    joy = Math.min(JOY.max, joy + flatJoy);
+    care = Math.max(CARE.min, care - careCost);
+    if (care > 0) sickWarned = false;
+    g.sleepiness = Math.min(SLEEP.sleepyAfterAwakeSeconds, g.sleepiness + SLEEP.playAddsSleepySeconds);
+    clearCallIfSatisfied();
+    rhythm = { elapsed: 0, nextHopAt: RHYTHM.leadInSeconds, open: 0, done: 0, hits: 0, misses: 0, results: [], favorite };
+    rhythmDots.replaceChildren(...Array.from({ length: RHYTHM.beats }, () => document.createElement("i")));
+    saveGame();
+    renderRhythm();
+    renderGame();
+    sfx("play", true, voice);
+  }
+
   function playWithPet() {
     if (!g || !F.stages[g.stage].playAllowed || g.asleep) return;
+    if (rhythm) { rhythmTap(); return; } // R37: tapping Play during a round is a beat tap.
     if (care <= 0) {
       flashGame("Too weak...");
       popPet();
@@ -2170,33 +2337,12 @@
       sfx("pet", true, displaySpriteId());
       return;
     }
-    const voice = displaySpriteId();
-    // R34: Sunny Start +2 on the first Play of the stage; Tough Start -2 Joy; Bright Spark -1 Care cost.
-    const firstPlay = !g.stagePlayed;
-    const favorite = isFavorite("play"); // R35
-    const joyGain = PLAY_JOY + traitBonus("playJoyDelta") + (firstPlay ? traitBonus("firstPlayJoyBonus") : 0) + (favorite ? FAVORITES.joyBonus : 0);
-    const careCost = Math.max(0, PLAY_CARE_COST + traitBonus("playCareCostDelta"));
-    // R34: Shy Start's +2 Care cushion is taken back at the first accepted Play.
-    const cushion = traitEffect("careCushion");
-    if (g.shyBonus && cushion) {
-      care = Math.max(CARE.min, care - cushion.amount);
-      g.shyBonus = false;
-    }
-    g.stagePlayed = true;
-    joy = Math.min(JOY.max, joy + joyGain);
-    care = Math.max(CARE.min, care - careCost);
-    if (care > 0) sickWarned = false;
-    g.sleepiness = Math.min(SLEEP.sleepyAfterAwakeSeconds, g.sleepiness + SLEEP.playAddsSleepySeconds);
-    clearCallIfSatisfied();
-    saveGame();
-    flashGame(favorite ? favoriteFor().message : "Wheee!");
-    if (favorite) happyBounce(); else popPet();
-    renderGame();
-    sfx("play", true, voice);
+    startRhythm(); // R37: an accepted Play starts the rhythm toy.
   }
 
   function petTap() {
     if (!g) return;
+    if (rhythm) { rhythmTap(); return; } // R37: tapping the pet during a round is a beat tap only.
     popPet();
     if (g.asleep) {
       g.asleep = false;
@@ -2301,6 +2447,7 @@
             g.stagePlayed = false;
             g.shyBonus = false;
             g.giftTimer = 0;
+            cancelRhythm(); // R37: the angel state ends any rhythm round.
             flashGame("Oh no...");
             saveGame();
             sfx("angel", false, ANGEL_SPRITE);
@@ -2333,6 +2480,7 @@
             g.sleepiness = 0;
             g.callReason = "";
             g.callTime = 0;
+            cancelRhythm(); // R37: falling asleep ends any rhythm round.
             flashGame("Zzz...");
             saveGame();
           }
@@ -2375,6 +2523,8 @@
           g.callReason = "";
           g.callTime = 0;
         }
+        // R37: the rhythm toy runs on the Play clock after sleep and calls.
+        if (!offline && rhythm) rhythmStep(dt);
       }
   }
 
@@ -2423,7 +2573,10 @@
       tab.setAttribute("aria-selected", on ? "true" : "false");
       tab.tabIndex = on ? 0 : -1;
     });
-    if (name === "demo") saveGame();
+    if (name === "demo") {
+      saveGame();
+      cancelRhythm(); // R37: switching to Sprite demo ends an active round.
+    }
     if (name === "play") {
       gLast = performance.now();
       renderGame();
@@ -2483,7 +2636,8 @@
       " · Child: " + t(s.child.playSeconds) +
       " · Teen: " + t(s.teen.playSeconds) +
       ". A full egg-to-adult run takes " + t(s.egg.playSeconds + s.baby.playSeconds + s.child.playSeconds + s.teen.playSeconds) +
-      ". Feed fills the stomach; digestion adds Care over time. Three quick Feeds make a " + STUFFY.seconds + " s tummy ache: Feed gives +" + STUFFY.feedJoyGain + " Joy instead of +" + FEED_JOY + " until it passes. Feed " + FEEDS_PER_MESS + " times → mess; tap the mess to clean it. " + warn +
+      ". Play starts a " + RHYTHM.beats + "-hop rhythm toy: tap the pet or Play when it hops. A good hit gives +" + RHYTHM.goodJoyGain + " Joy; a miss gives +" + RHYTHM.missJoyGain + " Joy." +
+      " Feed fills the stomach; digestion adds Care over time. Three quick Feeds make a " + STUFFY.seconds + " s tummy ache: Feed gives +" + STUFFY.feedJoyGain + " Joy instead of +" + FEED_JOY + " until it passes. Feed " + FEEDS_PER_MESS + " times → mess; tap the mess to clean it. " + warn +
       " After " + F.sleep.sleepyAfterAwakeSeconds + " s awake, a " + F.sleep.sleepSeconds + " s nap: Care drains slower, Joy refills; tap to wake." +
       " Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ " +
       g.good + ", mixed ≥ " + g.mixed + ", poor < " + g.mixed + ". All three good → secret Monarch. Each trait also changes one small number." +

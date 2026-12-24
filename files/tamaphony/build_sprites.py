@@ -1071,6 +1071,7 @@ def build_demo_options():
     lineages = FACTS["lineages"]
     favorites = FACTS["favorites"]
     stuffy = FACTS["stuffy"]
+    rhythm = FACTS["rhythm"]
     play_feed_joy = FACTS["play"]["feed"]["joyGain"]
 
     def time_short(sec):
@@ -1094,7 +1095,9 @@ def build_demo_options():
         ". A full egg-to-adult run takes " + time_short(
             stages["egg"]["playSeconds"] + stages["baby"]["playSeconds"] +
             stages["child"]["playSeconds"] + stages["teen"]["playSeconds"]) +
-        ". Feed fills the stomach; digestion adds Care over time. Three quick Feeds make a " +
+        ". Play starts a " + str(rhythm["beats"]) + "-hop rhythm toy: tap the pet or Play when it hops. " +
+        "A good hit gives +" + str(rhythm["goodJoyGain"]) + " Joy; a miss gives +" + str(rhythm["missJoyGain"]) + " Joy." +
+        " Feed fills the stomach; digestion adds Care over time. Three quick Feeds make a " +
         str(stuffy["seconds"]) + " s tummy ache: Feed gives +" + str(stuffy["feedJoyGain"]) +
         " Joy instead of +" + str(play_feed_joy) + " until it passes. Feed " +
         str(mess["feedsPerMess"]) + " times → mess; tap the mess to clean it. " +

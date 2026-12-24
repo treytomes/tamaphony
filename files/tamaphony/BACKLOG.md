@@ -7,6 +7,7 @@ When an idea is built, add its facts and IF-THEN rules to `rules.json`, update t
 
 ## Done
 
+- [x] **Music / rhythm toy.** Issue [#3](https://github.com/treytomes/tamaphony/issues/3). Rule R37. Play starts a 3-hop rhythm round: tap the pet or Play when the pet hops. A good hit in the 0.3 s window gives +10 Joy; an early tap or a missed window gives +4 Joy. Three good hits give 30 Joy, two good hits and one miss give 24, and three misses give 12. Care cost (3), sleepiness (+8 s), trait modifiers, the first-Play flag and the lineage favorite (+4) apply once when the round starts; the favorite message and bounce show at round end. A round is not saved and ends early if the pet sleeps, gets sick, grows, becomes an angel, starts a new egg, loads a save or switches to Sprite demo. A small overlay shows the prompt and one dot per beat. Sprite demo is unchanged. See the rhythm toy section of `RULES.md`.
 - [x] **Overweight / tummy ache.** Issue [#8](https://github.com/treytomes/tamaphony/issues/8). Rule R36. Three quick Feeds (fullness 80 or more) make a short 12-second stuffy state. While it lasts, Feed gives +1 Joy instead of +3 (a favorite Feed gives +1 + 4 = 5). A stuffy face badge and a status note show while the pet is awake and healthy; the timer counts down awake or asleep and is saved. Care, Play, sleep and grades do not change. Sprite demo is unchanged. See the stuffy tummy section of `RULES.md`.
 - [x] **Favorites by lineage.** Issue [#7](https://github.com/treytomes/tamaphony/issues/7). Rule R35. Each lineage has one favorite action: Dawn loves Feed (the sunrise snack); Moss loves Play (leaf chase); Star loves Play (star tag). A favorite gives +4 Joy on top of the normal gain, does the happy bounce and flashes its own message; other actions give the normal amount. A refused action, a full stomach or an asleep pet gives no favorite bonus. Sprite demo is unchanged. See the favorites by lineage section of `RULES.md`.
 - [x] **Trait effects.** Issue [#6](https://github.com/treytomes/tamaphony/issues/6). Rule R34. Each of the 9 traits changes one small number from the moment it is learned until a new egg starts: Sunny Start (+2 Joy on the first Play each stage), Shy Start (+2 Care until the first Play), Tough Start (−2 Joy per Play), Bright Spark (−1 Care per Play), Daydreamer (+3 s per nap), Stubborn Streak (Play refused under Care 33), Kind Heart (+3 Joy gift every 30 s awake), Quiet Step (+2 s to answer a call), Wild Streak (+0.2/s awake Joy drain). Effects are facts in `rules.json`; grades did not change in the simulation. See the trait effects section of `RULES.md`.
@@ -26,7 +27,6 @@ When an idea is built, add its facts and IF-THEN rules to `rules.json`, update t
 
 These ideas moved to GitHub Issues on 2026-12-23: https://github.com/treytomes/tamaphony/issues
 
-- [ ] **Music / rhythm toy** — [#3](https://github.com/treytomes/tamaphony/issues/3)
 - [ ] **Memories after an angel** — [#4](https://github.com/treytomes/tamaphony/issues/4)
 - [ ] **Growth checkpoints** — [#1](https://github.com/treytomes/tamaphony/issues/1)
 - [ ] **Check every growth path** — [#9](https://github.com/treytomes/tamaphony/issues/9)
