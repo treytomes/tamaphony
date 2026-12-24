@@ -37,6 +37,7 @@ jobs:
           mkdir -p _site
           cp files/tamaphony/lcd-demo.html _site/index.html
           cp files/tamaphony/lcd-demo.html _site/lcd-demo.html
+          cp files/tamaphony/android.html _site/android.html
           cp -r files/tamaphony/sprites files/tamaphony/icons _site/
           cp files/tamaphony/rules.js files/tamaphony/rules.json files/tamaphony/sfx.js \
              files/tamaphony/sw.js files/tamaphony/manifest.json files/tamaphony/manifest.webmanifest \
