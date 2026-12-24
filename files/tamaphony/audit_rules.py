@@ -110,6 +110,7 @@ def main():
     dreams = facts["dreams"]
     offline = facts["offline"]
     lineages = facts["lineages"]
+    favorites = facts["favorites"]
     sprites = manifest["sprites"]
     sprite_ids = {s["id"]: s for s in sprites}
     ev = manifest["evolution"]
@@ -135,16 +136,16 @@ def main():
         "R22-ATTENTION-CALL", "R23-CALL-ANSWER", "R24-CALL-SULK",
         "R25-DIGEST", "R26-SLEEP-START", "R27-SLEEP-EFFECTS", "R28-SLEEP-WAKE",
         "R29-OFFLINE-PROGRESS", "R30-HAPPY-BOUNCE", "R31-REFUSE-PLAY", "R32-SLEEPY-FACE",
-        "R33-DREAM-WAKE", "R34-TRAIT-EFFECTS",
+        "R33-DREAM-WAKE", "R34-TRAIT-EFFECTS", "R35-FAVORITE-LINEAGE",
     ]
     check(rule_ids[-len(added_rules):] == added_rules,
-          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream and trait rules R19-R34")
+          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait and favorite rules R19-R35")
     for rule in rules["rules"]:
         if rule["id"] in added_rules:
             check(rule["scope"] == "play", f"{rule['id']}: mess, call, stomach and sleep rules are Play only")
     for rid in rule_ids:
         check(rid in rules_md, f"RULES.md rule map is missing {rid}")
-    for done in ("Mess", "Attention call", "Full stomach", "Sleep", "Shorter Play timers", "Mixed grade threshold 40", "Reactions to care", "Dreams after sleep", "Trait effects"):
+    for done in ("Mess", "Attention call", "Full stomach", "Sleep", "Shorter Play timers", "Mixed grade threshold 40", "Reactions to care", "Dreams after sleep", "Trait effects", "Favorites by lineage"):
         check(done in backlog, f"BACKLOG.md must record the done task: {done}")
     check(len(re.findall(r"- \[ \] (.+)", backlog)) >= 5,
           "BACKLOG.md must keep the remaining follow-up ideas as open checkboxes")
@@ -268,6 +269,23 @@ def main():
                 check(ml.get(field) == cfg.get(field), f"manifest lineage {lin}.{field} must equal rules.json")
     check(ev.get("start") == {cfg["egg"]: cfg["baby"] for cfg in lineages.values()}, "manifest start must match rules lineages")
 
+    # R35: one favorite action per lineage, with a small Joy bonus and its own message.
+    check(isinstance(favorites.get("joyBonus"), (int, float)) and 0 < favorites["joyBonus"] <= 5,
+          "favorites.joyBonus must be a small positive bonus (at most 5)")
+    fav_lin = favorites.get("byLineage", {})
+    check(set(fav_lin) == set(lineages), "favorites.byLineage must cover exactly the three lineages")
+    expected_favorites = {"dawn": ("feed", "the sunrise snack"), "moss": ("play", "leaf chase"), "star": ("play", "star tag")}
+    for lin, (action, label) in expected_favorites.items():
+        cfg = fav_lin.get(lin, {})
+        lab = lineages.get(lin, {}).get("label", lin.title())
+        check(cfg.get("action") == action, f"favorites.byLineage.{lin}.action must be {action!r}")
+        check(cfg.get("label") == label, f"favorites.byLineage.{lin}.label must be {label!r}")
+        check(cfg.get("message") == f"{lab} loves {label}! +{favorites.get('joyBonus')} Joy",
+              f"favorites.byLineage.{lin}.message must state the lineage, label and bonus")
+    check(1 <= sum(1 for a, _ in expected_favorites.values() if a == "feed") <= 2 and
+          1 <= sum(1 for a, _ in expected_favorites.values() if a == "play") <= 2,
+          "favorites must include both a Feed favorite and a Play favorite")
+
     check(set(facts["traits"]) == set(progression["traitStages"]), "traits must exist for each trait stage")
     trait_names = []
     for stage_key, by_grade in facts["traits"].items():
@@ -337,6 +355,17 @@ def main():
                 "R22-ATTENTION-CALL", "R26-SLEEP-START", "R29-OFFLINE-PROGRESS", "R31-REFUSE-PLAY"):
         rule = next((r for r in rules["rules"] if r["id"] == rid), {})
         check("R34" in json.dumps(rule), f"{rid} must note its R34 trait modifier")
+    r35 = next((r for r in rules["rules"] if r["id"] == "R35-FAVORITE-LINEAGE"), {})
+    r35_text = json.dumps(r35)
+    for lin in expected_favorites:
+        check(favorites["byLineage"][lin]["message"] in r35_text,
+              f"R35-FAVORITE-LINEAGE must state the {lin} favorite message")
+    for rid in ("R09-FEED", "R10-PLAY-ACTION", "R30-HAPPY-BOUNCE"):
+        rule = next((r for r in rules["rules"] if r["id"] == rid), {})
+        check("R35" in json.dumps(rule), f"{rid} must note its R35 favorite modifier")
+    check(play["feed"]["joyGain"] + favorites["joyBonus"] == 7 and
+          play["play"]["joyGain"] + favorites["joyBonus"] == 28,
+          "a favorite Feed must give 7 Joy and a favorite Play must give 28 Joy")
 
     for special_sprite in (facts["states"]["sickSprite"], facts["states"]["angelSprite"]):
         check(special_sprite in sprite_ids, f"unknown state sprite {special_sprite}")
@@ -476,6 +505,11 @@ def main():
         str(g["good"]) + ", mixed ≥ " + str(g["mixed"]) +
         ", poor < " + str(g["mixed"]) + ". All three good → secret Monarch." +
         " Each trait also changes one small number." +
+        " Each lineage has a favorite: " + ", ".join(
+            cfg["label"] + " loves " + favorites["byLineage"][lin]["label"] +
+            " (" + ("Feed" if favorites["byLineage"][lin]["action"] == "feed" else "Play") + ")"
+            for lin, cfg in lineages.items()) +
+        f". A favorite gives +{favorites['joyBonus']} Joy and a happy bounce." +
         " If the page is closed, the pet still ages and loses Care (up to " +
         str(offline["maxSeconds"] // 3600) + " hours); it cannot become an angel while you are away."
     )
@@ -535,8 +569,11 @@ def main():
                   "traitBonus(\"callGiveUpDelta\")", "traitBonus(\"joyDecayDelta\")",
                   "traitEffect(\"gift\")", "traitEffect(\"careCushion\")", "GIFT.intervalSeconds",
                   "GIFT.joyGain", "GIFT.message", "g.stagePlayed", "g.shyBonus", "g.giftTimer",
-                  "info.effect.text", "Each trait also changes one small number."):
-        check(token in html, f"lcd-demo.html is missing stomach, sleep, mess, call, offline, reaction, dream or trait wiring: {token}")
+                  "info.effect.text", "Each trait also changes one small number.",
+                  "const FAVORITES = F.favorites", "const favoriteFor = ()", "const isFavorite = (action)",
+                  "isFavorite(\"feed\")", "isFavorite(\"play\")", "FAVORITES.joyBonus",
+                  "favoriteFor().message", "happy || favorite", "if (favorite) happyBounce()"):
+        check(token in html, f"lcd-demo.html is missing stomach, sleep, mess, call, offline, reaction, dream, trait or favorite wiring: {token}")
     check('$("gamePlay").disabled = !F.stages[st].playAllowed || care <= 0 || g.asleep' not in html,
           "Play button must stay enabled under Care 30 so the refusal message can show (R31)")
     check('$("gamePlay").disabled = !F.stages[st].playAllowed || g.asleep' in html,
@@ -581,7 +618,10 @@ def main():
         f"An accepted Feed at Care {happy['careAtLeast']} or more makes the pet do a happy bounce and flashes \"{happy['message']}\"",
         f"Play needs Care {refuse['careBelow']} or more: at Care 1 to {refuse['careBelow'] - 1} the pet refuses with \"{refuse['message']}\" and nothing changes (no Joy, no Care cost, no sleepiness).",
         "At Care 0 Play shows \"Too weak...\".",
-        "It has no mess, calls, stomach, sleep, reactions to care, dreams or trait effects.",
+        "It has no mess, calls, stomach, sleep, reactions to care, dreams, trait effects or favorites.",
+        "lineage favorites", "Lineage favorites: each lineage has one favorite action.",
+        "Dawn loves Feed (the sunrise snack); Moss loves Play (leaf chase); Star loves Play (star tag).",
+        "A favorite gives +4 Joy on top of the normal gain, does the happy bounce and flashes its own message; other actions give the normal amount.",
         "traits with their effects", "Each trait also changes one small number",
         "Sunny Start (baby good): the first Play each stage gives +2 Joy.",
         "Shy Start (baby mixed): +2 Care when learned; the first Play takes the 2 Care back.",
@@ -622,7 +662,7 @@ def main():
         f"then a {call['cooldownSeconds']}-second cooldown.",
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
-        "`R01` to `R34`", "BACKLOG.md",
+        "`R01` to `R35`", "BACKLOG.md",
     ]
     for token in readme_tokens:
         check(token in readme, f"README is missing or contradicts a rule fact: {token!r}")
@@ -653,6 +693,12 @@ def main():
                   "Each trait also changes one small number.", "Sunny Start", "Shy Start", "Tough Start",
                   "Bright Spark", "Daydreamer", "Stubborn Streak", "Kind Heart", "Quiet Step", "Wild Streak"):
         check(token in rules_md, f"RULES.md must describe the trait effect details: {token}")
+    check("### Added in this pass (favorites by lineage)" in rules_md,
+          "RULES.md must record the favorites by lineage pass")
+    check("tamaphony-v16" in rules_md, "RULES.md must state the favorites cache version tamaphony-v16")
+    for token in ("R35-FAVORITE-LINEAGE", "favorites.joyBonus", "Dawn loves the sunrise snack",
+                  "Moss loves leaf chase", "Star loves star tag"):
+        check(token in rules_md, f"RULES.md must describe the favorites details: {token}")
 
     return report()
 

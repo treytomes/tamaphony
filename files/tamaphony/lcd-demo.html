@@ -724,7 +724,7 @@
           <small>Clears the saved pet. The game saves by itself.</small>
         </div>
       </div>
-      <p class="game-tip" id="gameTip">New pets start as an egg. Egg: 10 s · Baby: 30 s · Child: 1 min · Teen: 1 min 30 s. A full egg-to-adult run takes 3 min 10 s. Feed fills the stomach; digestion adds Care over time. Feed 3 times → mess; tap the mess to clean it. Care or Joy under 30 → the pet calls; tap the pet to answer. After 100 s awake, a 20 s nap: Care drains slower, Joy refills; tap to wake. Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ 65, mixed ≥ 40, poor &lt; 40. All three good → secret Monarch. Each trait also changes one small number. If the page is closed, the pet still ages and loses Care (up to 8 hours); it cannot become an angel while you are away.</p>
+      <p class="game-tip" id="gameTip">New pets start as an egg. Egg: 10 s · Baby: 30 s · Child: 1 min · Teen: 1 min 30 s. A full egg-to-adult run takes 3 min 10 s. Feed fills the stomach; digestion adds Care over time. Feed 3 times → mess; tap the mess to clean it. Care or Joy under 30 → the pet calls; tap the pet to answer. After 100 s awake, a 20 s nap: Care drains slower, Joy refills; tap to wake. Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ 65, mixed ≥ 40, poor &lt; 40. All three good → secret Monarch. Each trait also changes one small number. Each lineage has a favorite: Dawn loves the sunrise snack (Feed), Moss loves leaf chase (Play), Star loves star tag (Play). A favorite gives +4 Joy and a happy bounce. If the page is closed, the pet still ages and loses Care (up to 8 hours); it cannot become an angel while you are away.</p>
     </aside>
   </div>
 </section>
@@ -1441,6 +1441,7 @@
   const CALL = F.attentionCall;
   const REACTIONS = F.reactions;
   const DREAMS = F.dreams;
+  const FAVORITES = F.favorites;
   const GRADES = F.grades.scale;
   const GROWING_STAGES = F.progression.gradedStages;
   const ROUTE_LENGTH = F.progression.routeLengthByStage;
@@ -1537,6 +1538,10 @@
     }
     return total;
   }
+
+  // R35: the pet's lineage has one favorite action (Feed or Play).
+  const favoriteFor = () => (g ? FAVORITES.byLineage[g.lineage] : null);
+  const isFavorite = (action) => { const fav = favoriteFor(); return !!fav && fav.action === action; };
 
   // ---- browser save (localStorage) ----
   function saveGame() {
@@ -2096,8 +2101,10 @@
     }
     const voice = displaySpriteId();
     const happy = care >= REACTIONS.happyBounce.careAtLeast;
+    // R35: a favorite Feed adds the lineage Joy bonus.
+    const favorite = isFavorite("feed");
     g.fullness = Math.min(STOMACH.capacity, g.fullness + STOMACH.mealSize);
-    joy = Math.min(JOY.max, joy + FEED_JOY);
+    joy = Math.min(JOY.max, joy + FEED_JOY + (favorite ? FAVORITES.joyBonus : 0));
     let madeMess = false;
     if (!g.dirty) {
       g.feedCount += 1;
@@ -2109,8 +2116,8 @@
     }
     clearCallIfSatisfied();
     saveGame();
-    flashGame(madeMess ? "Yum! Uh oh..." : happy ? REACTIONS.happyBounce.message : "Yum!");
-    if (happy) happyBounce(); else popPet();
+    flashGame(madeMess ? "Yum! Uh oh..." : happy ? REACTIONS.happyBounce.message : favorite ? favoriteFor().message : "Yum!");
+    if (happy || favorite) happyBounce(); else popPet();
     renderGame();
     sfx("feed", true, voice);
   }
@@ -2132,7 +2139,8 @@
     const voice = displaySpriteId();
     // R34: Sunny Start +2 on the first Play of the stage; Tough Start -2 Joy; Bright Spark -1 Care cost.
     const firstPlay = !g.stagePlayed;
-    const joyGain = PLAY_JOY + traitBonus("playJoyDelta") + (firstPlay ? traitBonus("firstPlayJoyBonus") : 0);
+    const favorite = isFavorite("play"); // R35
+    const joyGain = PLAY_JOY + traitBonus("playJoyDelta") + (firstPlay ? traitBonus("firstPlayJoyBonus") : 0) + (favorite ? FAVORITES.joyBonus : 0);
     const careCost = Math.max(0, PLAY_CARE_COST + traitBonus("playCareCostDelta"));
     // R34: Shy Start's +2 Care cushion is taken back at the first accepted Play.
     const cushion = traitEffect("careCushion");
@@ -2147,8 +2155,8 @@
     g.sleepiness = Math.min(SLEEP.sleepyAfterAwakeSeconds, g.sleepiness + SLEEP.playAddsSleepySeconds);
     clearCallIfSatisfied();
     saveGame();
-    flashGame("Wheee!");
-    popPet();
+    flashGame(favorite ? favoriteFor().message : "Wheee!");
+    if (favorite) happyBounce(); else popPet();
     renderGame();
     sfx("play", true, voice);
   }
@@ -2440,6 +2448,9 @@
       " After " + F.sleep.sleepyAfterAwakeSeconds + " s awake, a " + F.sleep.sleepSeconds + " s nap: Care drains slower, Joy refills; tap to wake." +
       " Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ " +
       g.good + ", mixed ≥ " + g.mixed + ", poor < " + g.mixed + ". All three good → secret Monarch. Each trait also changes one small number." +
+      " Each lineage has a favorite: " + Object.entries(F.lineages).map(([key, cfg]) =>
+        cfg.label + " loves " + FAVORITES.byLineage[key].label + " (" + (FAVORITES.byLineage[key].action === "feed" ? "Feed" : "Play") + ")").join(", ") +
+      ". A favorite gives +" + FAVORITES.joyBonus + " Joy and a happy bounce." +
       " If the page is closed, the pet still ages and loses Care (up to " +
       (F.offline.maxSeconds / 3600) + " hours); it cannot become an angel while you are away.";
   }

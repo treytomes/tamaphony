@@ -1068,6 +1068,8 @@ def build_demo_options():
     sleep = FACTS["sleep"]
     offline = FACTS["offline"]
     gauges = FACTS["gauges"]
+    lineages = FACTS["lineages"]
+    favorites = FACTS["favorites"]
 
     def time_short(sec):
         if sec >= 60:
@@ -1099,6 +1101,11 @@ def build_demo_options():
         str(g["good"]) + ", mixed ≥ " + str(g["mixed"]) +
         ", poor &lt; " + str(g["mixed"]) + ". All three good → secret Monarch." +
         " Each trait also changes one small number." +
+        " Each lineage has a favorite: " + ", ".join(
+            cfg["label"] + " loves " + favorites["byLineage"][lin]["label"] +
+            " (" + ("Feed" if favorites["byLineage"][lin]["action"] == "feed" else "Play") + ")"
+            for lin, cfg in lineages.items()) +
+        ". A favorite gives +" + str(favorites["joyBonus"]) + " Joy and a happy bounce." +
         " If the page is closed, the pet still ages and loses Care (up to " +
         str(offline["maxSeconds"] // 3600) + " hours); it cannot become an angel while you are away."
     )

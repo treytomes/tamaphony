@@ -259,6 +259,26 @@ window.TamaphonyRules = {
         "baby": "baby-twinkle"
       }
     },
+    "favorites": {
+      "joyBonus": 4,
+      "byLineage": {
+        "dawn": {
+          "action": "feed",
+          "label": "the sunrise snack",
+          "message": "Dawn loves the sunrise snack! +4 Joy"
+        },
+        "moss": {
+          "action": "play",
+          "label": "leaf chase",
+          "message": "Moss loves leaf chase! +4 Joy"
+        },
+        "star": {
+          "action": "play",
+          "label": "star tag",
+          "message": "Star loves star tag! +4 Joy"
+        }
+      }
+    },
     "traits": {
       "baby": {
         "good": {
@@ -513,7 +533,8 @@ window.TamaphonyRules = {
         "advance the mess feed counter (R19)",
         "works at care 0: the next tick of digestion raises care above 0 and clears the sick clock",
         "save, show Yum! (or Yum! Uh oh... when R19 makes a mess), and play the feed sound",
-        "when care >= reactions.happyBounce.careAtLeast (90), the pet does a happy bounce instead of the normal pop (R30)"
+        "when care >= reactions.happyBounce.careAtLeast (90), the pet does a happy bounce instead of the normal pop (R30)",
+        "a favorite Feed (R35) adds favorites.joyBonus (4) to the Joy gain (3 + 4 = 7), plays the happy bounce and flashes the lineage favorite message"
       ],
       "source": "feed()"
     },
@@ -532,7 +553,8 @@ window.TamaphonyRules = {
         "when 0 < care < reactions.refusePlay.careBelow (30): refuse Play with Too hungry... and change nothing (R31)",
         "when asleep: Play is disabled and does nothing",
         "trait modifiers (R34): Sunny Start gives +2 Joy on the first Play of each stage; Tough Start takes 2 Joy off every Play; Bright Spark costs 1 less Care; Stubborn Streak refuses Play below Care 33 instead of 30; Shy Start's +2 Care cushion is taken back at the pet's first accepted Play",
-        "an accepted Play sets the stage's first-Play flag (stagePlayed), which resets at each new stage and new egg"
+        "an accepted Play sets the stage's first-Play flag (stagePlayed), which resets at each new stage and new egg",
+        "a favorite Play (R35) adds favorites.joyBonus (4) to the Joy gain (24 + 4 = 28), plays the happy bounce and flashes the lineage favorite message instead of Wheee!"
       ],
       "source": "playWithPet()"
     },
@@ -852,7 +874,8 @@ window.TamaphonyRules = {
         "the pet does a happy bounce animation instead of the normal pop",
         "flash reactions.happyBounce.message ('Yum! So happy!') when no mess was made; R19's 'Yum! Uh oh...' stays when a mess was made and the pet still bounces",
         "Feed amounts, Care, Joy, fullness and grade rules do not change",
-        "reactions are Play only; Sprite demo is unchanged"
+        "reactions are Play only; Sprite demo is unchanged",
+        "a favorite Feed (R35) also bounces and flashes its favorite message; a Feed that makes a mess keeps 'Yum! Uh oh...'; a Feed at Care 90 or more keeps 'Yum! So happy!'"
       ],
       "source": "feed(), happyBounce()"
     },
@@ -932,6 +955,27 @@ window.TamaphonyRules = {
         "Sprite demo has no traits and no trait effects"
       ],
       "source": "traitBonus(), traitEffect(), playWithPet(), stepGame(), renderGame()"
+    },
+    {
+      "id": "R35-FAVORITE-LINEAGE",
+      "scope": "play",
+      "when": [
+        "the player taps Feed (R09 accepts it) or Play (R10 accepts it)",
+        "the pet's lineage favorite action (facts.favorites.byLineage[lineage].action) matches the action"
+      ],
+      "then": [
+        "add favorites.joyBonus (4) to the Joy gain, cap 100: favorite Feed gives 3 + 4 = 7 Joy; favorite Play gives 24 + 4 = 28 Joy",
+        "the pet plays the happy bounce (R30) instead of the normal pop and flashes its lineage favorite message: Dawn 'Dawn loves the sunrise snack! +4 Joy' (Feed), Moss 'Moss loves leaf chase! +4 Joy' (Play), Star 'Star loves star tag! +4 Joy' (Play)",
+        "a favorite Feed that makes a mess (R19) keeps 'Yum! Uh oh...' and still bounces; a favorite Feed at Care 90 or more keeps the R30 'Yum! So happy!' flash and still bounces",
+        "a refused Play (R31), a Play at Care 0 ('Too weak...'), a refused Feed ('Too full...', R32) and an asleep pet give no favorite bonus, bounce or message",
+        "non-favorite actions give the normal amounts, messages and pop; a favorite Play still costs play.play.careCost (3, or 2 with Bright Spark) and adds sleepiness as in R10",
+        "trait effects (R34) add on top of the favorite bonus: for example Sunny Start on the first Play with a favorite Play gives 24 + 4 + 2 = 30 Joy; Tough Start with a favorite Play gives 24 - 2 + 4 = 26 Joy",
+        "the favorite comes from the pet's lineage, which the egg fixes (R01); it applies in baby, child, teen and adult, and a new egg uses its own lineage favorite",
+        "favorite bonuses change Joy only; Care decay, sleepiness, grades, sickness, mess, sleep and dream numbers do not change",
+        "offline catch-up (R29) has no Feed or Play taps, so no favorite bonus applies there",
+        "Sprite demo has no joy and no favorites; favorites are Play only"
+      ],
+      "source": "favoriteFor(), isFavorite(), feed(), playWithPet()"
     }
   ]
 };
