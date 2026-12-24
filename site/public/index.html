@@ -1502,6 +1502,7 @@
   const RHYTHM = F.rhythm;
   const PLAY_LIMIT = F.playLimit;
   const LIVE_AVG = F.liveAverage;
+  const ADULT_STATUS = F.adultStatus;
   const SLEEP = F.sleep;
   const OFFLINE = F.offline;
   const FEED_JOY = F.play.feed.joyGain;
@@ -2286,20 +2287,21 @@
     } else if (asleep) {
       live = "ASLEEP"; liveCls += " sleep";
       status = name + " is asleep. Care drains slower and Joy refills. Tap the pet to wake." + messNote;
+    } else if (care < CARE.warnBelow) {
+      // R46: the HUNGRY and BORED warnings come before the adult status, so adults warn too.
+      live = ADULT_STATUS.warnPills.hungry; liveCls += " warn";
+      status = name + " is very hungry. Feed it!" + callNote + messNote + stuffyNote;
+      statusCls += " warn";
+    } else if (joy < JOY.warnBelow) {
+      live = ADULT_STATUS.warnPills.bored; liveCls += " warn";
+      status = name + " is bored. Play with it!" + callNote + messNote + stuffyNote;
+      statusCls += " warn";
     } else if (st === "adult") {
-      live = "GROWN UP"; liveCls += " adult";
+      live = ADULT_STATUS.adultPill; liveCls += " adult";
       status = g.perfect
         ? "Perfect care! This pet became the secret Monarch." + messNote + stuffyNote
         : name + " is all grown up. Keep feeding and playing for fun." + messNote + stuffyNote;
       statusCls += " good";
-    } else if (care < CARE.warnBelow) {
-      live = "HUNGRY"; liveCls += " warn";
-      status = name + " is very hungry. Feed it!" + callNote + messNote + stuffyNote;
-      statusCls += " warn";
-    } else if (joy < JOY.warnBelow) {
-      live = "BORED"; liveCls += " warn";
-      status = name + " is bored. Play with it!" + callNote + messNote + stuffyNote;
-      statusCls += " warn";
     } else {
       status = name + " feels good. Care decides what it learns next." + messNote + stuffyNote;
     }

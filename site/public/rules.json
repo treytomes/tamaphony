@@ -520,6 +520,41 @@
       "tip": "While a stage grows, the Care card shows its live stage average and grade: good ≥ 65, mixed ≥ 45, poor < 45.",
       "note": "Issue #16. While the pet is in a growing stage (baby, child, teen), the Care stat's small hint line (#gameStageAvg) shows the live time-weighted stage average and its grade (good, mixed or poor), for example 'Avg 63 · mixed', colored green for good, amber for mixed and red for poor; in egg, adult and angel the same line shows the usual 'Shapes growth' hint. The average is the same g.careSum / g.careTime value that R06 uses at growth, or the current care when no stage time has passed. The number is rounded down so it never shows a line it has not reached, and the grade word uses the same lines as R06 (good >= 65, mixed >= 45, poor < 45) on the exact average. The line updates on every Play tick and after growth. It is read-only feedback: it changes no grade, timer, Care or Joy number, save field, sound or sprite; it adds no sprite (the sprite count stays 126), no new element and no extra row: it reuses the existing hint line, so the Care stat keeps the same height on desktop and on phones (390 px wide and up) and the text does not wrap there. Sprite demo is unchanged (R18)."
     },
+    "adultStatus": {
+      "issue": 17,
+      "warnBelowCare": 30,
+      "warnBelowJoy": 30,
+      "order": [
+        "egg",
+        "angel",
+        "sick",
+        "asleep",
+        "hungry",
+        "bored",
+        "adult",
+        "happy"
+      ],
+      "previousOrder": [
+        "egg",
+        "angel",
+        "sick",
+        "asleep",
+        "adult",
+        "hungry",
+        "bored",
+        "happy"
+      ],
+      "adultPill": "GROWN UP",
+      "warnPills": {
+        "hungry": "HUNGRY",
+        "bored": "BORED"
+      },
+      "adultStatus": "<name> is all grown up. Keep feeding and playing for fun.",
+      "monarchStatus": "Perfect care! This pet became the secret Monarch.",
+      "hungryStatus": "<name> is very hungry. Feed it!",
+      "boredStatus": "<name> is bored. Play with it!",
+      "note": "Issue #17. The Care and Joy warnings now come before the adult status. The live pill and status line follow egg -> angel -> sick -> asleep -> HUNGRY (Care under 30) -> BORED (Joy under 30) -> adult (GROWN UP) -> happy. An adult at Care 2 shows HUNGRY and '<name> is very hungry. Feed it!' (plus 'Tap the pet to answer.' while its call is active); an adult at Joy 2 shows BORED and '<name> is bored. Play with it!'. An adult with Care and Joy at 30 or more still shows GROWN UP and the 'all grown up' status, and a Monarch keeps its perfect-care status. Sick and asleep still come first. This is display only: no grade, timer, Care or Joy number, save field, sound or sprite changes; the attention call (R22) still fires the same way; no new sprite (the sprite count stays 126). Sprite demo and the growing-stage warnings are unchanged (R16, R18)."
+    },
     "grades": {
       "scale": [
         "good",
@@ -1347,7 +1382,7 @@
         "no stage timer; final form",
         "care and joy still decay in Play; care can reach 0, and R11 and R12 still apply",
         "stomach (R25), stuffy tummy (R36) and sleep (R26-R28) still apply to an adult",
-        "Play shows GROWN UP when awake and keeps Feed and Play available"
+        "Play keeps Feed and Play available; when awake and healthy it shows GROWN UP only while Care and Joy are at or above 30, and under 30 it shows the HUNGRY or BORED warning (R16, R46)"
       ],
       "source": "renderGame(), gameTick(), tick()"
     },
@@ -1371,8 +1406,8 @@
         "Play renders the live pill and status line"
       ],
       "then": [
-        "priority: egg -> angel -> sick -> asleep (ASLEEP) -> adult (GROWN UP) -> care < gauges.care.warnBelow (HUNGRY) -> joy < gauges.joy.warnBelow (BORED) -> HAPPY",
-        "HUNGRY and BORED show only in growing stages; adult shows GROWN UP when not sick or asleep",
+        "priority: egg -> angel -> sick -> asleep (ASLEEP) -> care < gauges.care.warnBelow (HUNGRY) -> joy < gauges.joy.warnBelow (BORED) -> adult (GROWN UP) -> HAPPY",
+        "HUNGRY and BORED show in every hatched awake healthy stage, including adult (Issue #17, facts.adultStatus, R46); an adult with Care and Joy at or above 30 shows GROWN UP and the 'all grown up' status (a Monarch keeps the perfect-care status)",
         "joy below 30 is only a mood warning; it never causes sickness, angel or a lower grade",
         "when asleep, the live pill is ASLEEP and the status says the pet is asleep, Care drains slower, Joy refills and tapping wakes it; Feed and Play are disabled",
         "when the pet is dirty and not egg, angel or sick, the status adds 'Clean the mess!'",
@@ -1933,6 +1968,21 @@
         "Sprite demo is unchanged (R18)"
       ],
       "source": "renderGame(), paintRuleText()"
+    },
+    {
+      "id": "R46-ADULT-WARNING",
+      "scope": "play",
+      "when": [
+        "an adult pet is awake and healthy, and Care is under 30 or Joy is under 30"
+      ],
+      "then": [
+        "adultStatus (Issue #17) sets the new status order: egg -> angel -> sick -> asleep -> HUNGRY (Care < 30) -> BORED (Joy < 30) -> adult (GROWN UP) -> happy; the HUNGRY and BORED warnings now come before the adult status (they were after it and hidden in adult)",
+        "an adult at Care 2 shows the HUNGRY pill and '... is very hungry. Feed it!' (plus 'Tap the pet to answer.' while a call is active); an adult at Joy 2 shows the BORED pill and '... is bored. Play with it!'",
+        "an adult with Care and Joy at 30 or more still shows the GROWN UP pill and '... is all grown up. Keep feeding and playing for fun.'; a Monarch keeps 'Perfect care! This pet became the secret Monarch.'; sick (SICK) and asleep (ASLEEP) still come first",
+        "only the live pill, the status text and its color class change: no grade, timer, Care or Joy number, save field, sound or sprite changes; the attention call (R22) still fires the same way; it adds no sprite (the sprite count stays 126)",
+        "the growing-stage warnings and Sprite demo are unchanged (R16, R18)"
+      ],
+      "source": "renderGame()"
     }
   ]
 }

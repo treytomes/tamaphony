@@ -159,10 +159,10 @@ def main():
         "R33-DREAM-WAKE", "R34-TRAIT-EFFECTS", "R35-FAVORITE-LINEAGE", "R36-STUFFY-TUMMY",
         "R37-RHYTHM-PLAY", "R38-GROWTH-CHECKPOINT", "R39-MEMORY-ANGEL", "R40-PATH-CHECK",
         "R41-PLAYTEST-PASS", "R42-PLAY-COOLDOWN", "R43-ANDROID-APP", "R44-GRADE-LINE",
-        "R45-LIVE-AVERAGE",
+        "R45-LIVE-AVERAGE", "R46-ADULT-WARNING",
     ]
     check(rule_ids[-len(added_rules):] == added_rules,
-          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line and live average rules R19-R45")
+          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average and adult warning rules R19-R46")
     for rule in rules["rules"]:
         if rule["id"] in added_rules:
             want_scope = "both" if rule["id"] in ("R40-PATH-CHECK", "R41-PLAYTEST-PASS", "R43-ANDROID-APP", "R44-GRADE-LINE") else "play"
@@ -171,9 +171,9 @@ def main():
         check(rid in rules_md, f"RULES.md rule map is missing {rid}")
     for done in ("Mess", "Attention call", "Full stomach", "Sleep", "Shorter Play timers", "Mixed grade threshold 40", "Reactions to care", "Dreams after sleep", "Trait effects", "Favorites by lineage", "Overweight / tummy ache", "Music / rhythm toy", "Growth checkpoints", "Memories after an angel", "Check every growth path", "Offline angel rule",
                 "Human playtesting", "Sick clock carries over a new stage", "Play limit", "Independent Android app", "Feed-only grade line",
-                "Show the live stage Care average"):
+                "Show the live stage Care average", "Adult status hides hungry and bored warnings"):
         check(done in backlog, f"BACKLOG.md must record the done task: {done}")
-    check(len(re.findall(r"- \[ \] (.+)", backlog)) >= 2,
+    check(len(re.findall(r"- \[ \] (.+)", backlog)) >= 1,
           "BACKLOG.md must keep the remaining follow-up ideas as open checkboxes")
 
     # ---- 2. stage and progression facts -----------------------------------
@@ -1165,10 +1165,12 @@ def main():
         f"then a {call['cooldownSeconds']}-second cooldown.",
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
-        "`R01` to `R45`", "BACKLOG.md",
-        "gradeLine, liveAverage, grades",
+        "`R01` to `R46`", "BACKLOG.md",
+        "gradeLine, liveAverage, adultStatus, grades",
         "The `gradeLine` fact block records the Feed-only grade line change (Issue #15), the re-graded playtest runs and the 230-second simulation rerun.",
         "The `liveAverage` fact block records the live stage average display (Issue #16).",
+        "The `adultStatus` fact block records the adult warning status order (Issue #17).",
+        "Live status and warnings: the live pill and status line follow egg → angel → sick → asleep → HUNGRY (Care under 30) → BORED (Joy under 30) → adult (GROWN UP) → happy.",
         "Live stage average: while the pet is in a growing stage (baby, child or teen), the Care card's hint line (`#gameStageAvg`) shows the live stage average and grade, like \"Avg 63 · mixed\" (green good, amber mixed, red poor): the current time-weighted stage Care average rounded down and the grade it would get (good ≥ 65, mixed ≥ 45, poor < 45).",
         "growth path check", "playtest",
         "The `playtest` fact block records the hand-style playtest runs and their findings.",
@@ -1237,7 +1239,7 @@ def main():
     for token in ("R39-MEMORY-ANGEL", "tamaphony-angels-v1", "memories.headStartJoy", "memories.maxEntries",
                   "In memory of", "gameMemory", "lifespan", "traits", "Sprite demo"):
         check(token in rules_md, f"RULES.md must describe the memories details: {token}")
-    check("`R01` to `R45`" in rules_md, "RULES.md must number the rules R01 to R45")
+    check("`R01` to `R46`" in rules_md, "RULES.md must number the rules R01 to R46")
     check("growth path check" in rules_md, "RULES.md must list growth path check in the facts")
     check("### Added in this pass (growth path check)" in rules_md,
           "RULES.md must record the growth path check pass")
@@ -1482,10 +1484,10 @@ def main():
     for token in ("files/android/", "files/tamaphony/android.html", "files/android/dist/tamaphony-1.0.0.apk",
                   "independent Android app", "WebView shell", "no INTERNET permission", "Google Play",
                   "Play App Signing", "PRIVACY.md", "tamaphony-release.keystore", "androidApp",
-                  "`R01` to `R45`", "tamaphony-1.0.0.apk", "v1.0.0"):
+                  "`R01` to `R46`", "tamaphony-1.0.0.apk", "v1.0.0"):
         check(token in readme, f"README is missing the Android app fact: {token!r}")
-    check('"./android.html"' in sw and "tamaphony-v28" in sw,
-          "sw.js must cache ./android.html under tamaphony-v28")
+    check('"./android.html"' in sw and "tamaphony-v29" in sw,
+          "sw.js must cache ./android.html under tamaphony-v29")
     for token in ('id="gameAndroidLink"', 'href="android.html"', ".in-android-app .game-android"):
         check(token in html, f"lcd-demo.html must contain: {token}")
 
@@ -1599,6 +1601,60 @@ def main():
           "BACKLOG.md must record the live stage average task with Issue #16")
     check("- [ ] **Show the live stage Care average**" not in backlog,
           "BACKLOG.md must not keep the live stage average in the open ideas")
+
+    # ---- Adult warnings (R46, Issue #17) ----------------------------------
+    adult_status = facts.get("adultStatus", {})
+    for key in ("issue", "warnBelowCare", "warnBelowJoy", "order", "previousOrder", "adultPill",
+                "warnPills", "adultStatus", "monarchStatus", "hungryStatus", "boredStatus", "note"):
+        check(key in adult_status, f"adultStatus fact is missing {key}")
+    check(adult_status.get("issue") == 17, "adultStatus must record Issue #17")
+    check(adult_status.get("warnBelowCare") == gauges["care"]["warnBelow"] and
+          adult_status.get("warnBelowJoy") == gauges["joy"]["warnBelow"] == 30,
+          "adultStatus warn lines must match gauges care and joy warnBelow 30")
+    check(adult_status.get("order") == ["egg", "angel", "sick", "asleep", "hungry", "bored", "adult", "happy"] and
+          adult_status.get("previousOrder") == ["egg", "angel", "sick", "asleep", "adult", "hungry", "bored", "happy"],
+          "adultStatus must move hungry and bored before adult")
+    check(adult_status.get("adultPill") == "GROWN UP" and
+          adult_status.get("warnPills") == {"hungry": "HUNGRY", "bored": "BORED"},
+          "adultStatus pills must be GROWN UP, HUNGRY and BORED")
+    for token in ("Issue #17", "all grown up", "GROWN UP", "very hungry. Feed it!", "bored. Play with it!",
+                  "Monarch", "display only", "no grade, timer, Care or Joy", "no new sprite", "126", "Sprite demo"):
+        check(token in adult_status.get("note", ""), f"adultStatus.note must state: {token}")
+    r46 = next((r for r in rules["rules"] if r["id"] == "R46-ADULT-WARNING"), {})
+    r46_text = json.dumps(r46, ensure_ascii=False)
+    check(r46.get("scope") == "play", "R46-ADULT-WARNING must have scope play")
+    for token in ("adultStatus", "Issue #17", "HUNGRY (Care < 30)", "BORED (Joy < 30)", "GROWN UP",
+                  "all grown up", "Monarch", "no grade, timer, Care or Joy", "no sprite", "126", "Sprite demo"):
+        check(token in r46_text, f"R46-ADULT-WARNING must state: {token}")
+    for rid in ("R14-ADULT", "R16-MOOD-STATUS"):
+        rule = next((r for r in rules["rules"] if r["id"] == rid), {})
+        check("R46" in json.dumps(rule), f"{rid} must note its R46 adult warning modifier")
+    r16 = next((r for r in rules["rules"] if r["id"] == "R16-MOOD-STATUS"), {})
+    r16_text = json.dumps(r16, ensure_ascii=False)
+    check("asleep (ASLEEP) -> adult (GROWN UP) -> care <" not in r16_text and
+          "asleep (ASLEEP) -> care < gauges.care.warnBelow (HUNGRY) -> joy < gauges.joy.warnBelow (BORED) -> adult (GROWN UP) -> HAPPY" in r16_text,
+          "R16-MOOD-STATUS must list the new priority order (R46)")
+    check("const ADULT_STATUS = F.adultStatus" in html and
+          "ADULT_STATUS.warnPills.hungry" in html and "ADULT_STATUS.warnPills.bored" in html and
+          "ADULT_STATUS.adultPill" in html,
+          "Play page must read the adult warning facts (R46)")
+    r46_warn = html.find("    } else if (care < CARE.warnBelow) {\n      // R46:")
+    r46_adult = html.find('    } else if (st === "adult") {\n      live = ADULT_STATUS.adultPill;')
+    check(r46_warn != -1 and r46_adult != -1 and r46_warn < r46_adult,
+          "renderGame must put the HUNGRY and BORED warnings before the adult status (R46)")
+    check('    } else if (st === "adult") {\n      live = "GROWN UP"' not in html,
+          "renderGame must not keep the old adult-before-warning order (R46)")
+    check("### Fixed in this pass (adult warnings)" in rules_md,
+          "RULES.md must record the adult warnings pass")
+    check("tamaphony-v29" in rules_md, "RULES.md must state the adult warnings cache version tamaphony-v29")
+    for token in ("R46-ADULT-WARNING", "adultStatus", "Issue #17", "HUNGRY", "BORED", "GROWN UP",
+                  "all grown up", "Monarch", "no sprite", "126", "Sprite demo", "tamaphony-v29"):
+        check(token in rules_md, f"RULES.md must describe the adult warnings details: {token}")
+    check("Adult status hides hungry and bored warnings" in backlog and
+          "[#17](https://github.com/treytomes/tamaphony/issues/17)" in backlog,
+          "BACKLOG.md must record the adult warnings task with Issue #17")
+    check("- [ ] **Adult status hides hungry and bored warnings**" not in backlog,
+          "BACKLOG.md must not keep the adult warnings in the open ideas")
 
     return report()
 
