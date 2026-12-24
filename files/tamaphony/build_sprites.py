@@ -1073,6 +1073,7 @@ def build_demo_options():
     stuffy = FACTS["stuffy"]
     rhythm = FACTS["rhythm"]
     play_limit = FACTS["playLimit"]
+    live_average = FACTS["liveAverage"]
     checkpoints = FACTS["checkpoints"]
     memories = FACTS["memories"]
     play_feed_joy = FACTS["play"]["feed"]["joyGain"]
@@ -1113,6 +1114,7 @@ def build_demo_options():
         str(g["good"]) + ", mixed ≥ " + str(g["mixed"]) +
         ", poor &lt; " + str(g["mixed"]) + ". All three good → secret Monarch." +
         " Each trait also changes one small number." +
+        " " + live_average["tip"] +
         " Each lineage has a favorite: " + ", ".join(
             cfg["label"] + " loves " + favorites["byLineage"][lin]["label"] +
             " (" + ("Feed" if favorites["byLineage"][lin]["action"] == "feed" else "Play") + ")"

@@ -159,9 +159,10 @@ def main():
         "R33-DREAM-WAKE", "R34-TRAIT-EFFECTS", "R35-FAVORITE-LINEAGE", "R36-STUFFY-TUMMY",
         "R37-RHYTHM-PLAY", "R38-GROWTH-CHECKPOINT", "R39-MEMORY-ANGEL", "R40-PATH-CHECK",
         "R41-PLAYTEST-PASS", "R42-PLAY-COOLDOWN", "R43-ANDROID-APP", "R44-GRADE-LINE",
+        "R45-LIVE-AVERAGE",
     ]
     check(rule_ids[-len(added_rules):] == added_rules,
-          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app and grade line rules R19-R44")
+          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line and live average rules R19-R45")
     for rule in rules["rules"]:
         if rule["id"] in added_rules:
             want_scope = "both" if rule["id"] in ("R40-PATH-CHECK", "R41-PLAYTEST-PASS", "R43-ANDROID-APP", "R44-GRADE-LINE") else "play"
@@ -169,9 +170,10 @@ def main():
     for rid in rule_ids:
         check(rid in rules_md, f"RULES.md rule map is missing {rid}")
     for done in ("Mess", "Attention call", "Full stomach", "Sleep", "Shorter Play timers", "Mixed grade threshold 40", "Reactions to care", "Dreams after sleep", "Trait effects", "Favorites by lineage", "Overweight / tummy ache", "Music / rhythm toy", "Growth checkpoints", "Memories after an angel", "Check every growth path", "Offline angel rule",
-                "Human playtesting", "Sick clock carries over a new stage", "Play limit", "Independent Android app", "Feed-only grade line"):
+                "Human playtesting", "Sick clock carries over a new stage", "Play limit", "Independent Android app", "Feed-only grade line",
+                "Show the live stage Care average"):
         check(done in backlog, f"BACKLOG.md must record the done task: {done}")
-    check(len(re.findall(r"- \[ \] (.+)", backlog)) >= 3,
+    check(len(re.findall(r"- \[ \] (.+)", backlog)) >= 2,
           "BACKLOG.md must keep the remaining follow-up ideas as open checkboxes")
 
     # ---- 2. stage and progression facts -----------------------------------
@@ -948,6 +950,7 @@ def main():
         str(g["good"]) + ", mixed ≥ " + str(g["mixed"]) +
         ", poor < " + str(g["mixed"]) + ". All three good → secret Monarch." +
         " Each trait also changes one small number." +
+        " " + facts["liveAverage"]["tip"] +
         " Each lineage has a favorite: " + ", ".join(
             cfg["label"] + " loves " + favorites["byLineage"][lin]["label"] +
             " (" + ("Feed" if favorites["byLineage"][lin]["action"] == "feed" else "Play") + ")"
@@ -1044,8 +1047,12 @@ def main():
                   "g.memorial = null", "An egg!", "const PLAY_LIMIT = F.playLimit",
                   "PLAY_LIMIT.cooldownSeconds", "PLAY_LIMIT.message", "g.playCooldown = PLAY_LIMIT.cooldownSeconds",
                   "g.playCooldown > 0", "if (g.playCooldown < 1e-6) g.playCooldown = 0;",
-                  "playCooldown: 0", "playCooldown: g.playCooldown", "s.playCooldown"):
-        check(token in html, f"lcd-demo.html is missing stomach, sleep, mess, call, offline, reaction, dream, trait or favorite wiring: {token}")
+                  "playCooldown: 0", "playCooldown: g.playCooldown", "s.playCooldown",
+                  "const LIVE_AVG = F.liveAverage", "LIVE_AVG.showsIn.includes(st)",
+                  "LIVE_AVG.label", "LIVE_AVG.separator", "LIVE_AVG.tip", "Math.floor(stageAvg)",
+                  "stage-avg", ".stat-meta .stage-avg", 'id="gameStageAvg"', "LIVE_AVG.hiddenText",
+                  "avgEl.textContent !== LIVE_AVG.hiddenText"):
+        check(token in html, f"lcd-demo.html is missing stomach, sleep, mess, call, offline, reaction, dream, trait, favorite or live average wiring: {token}")
     check('$("gamePlay").disabled = !F.stages[st].playAllowed || care <= 0 || g.asleep' not in html,
           "Play button must stay enabled under Care 30 so the refusal message can show (R31)")
     check('$("gamePlay").disabled = !F.stages[st].playAllowed || g.asleep' in html,
@@ -1158,9 +1165,11 @@ def main():
         f"then a {call['cooldownSeconds']}-second cooldown.",
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
-        "`R01` to `R44`", "BACKLOG.md",
-        "gradeLine, grades",
+        "`R01` to `R45`", "BACKLOG.md",
+        "gradeLine, liveAverage, grades",
         "The `gradeLine` fact block records the Feed-only grade line change (Issue #15), the re-graded playtest runs and the 230-second simulation rerun.",
+        "The `liveAverage` fact block records the live stage average display (Issue #16).",
+        "Live stage average: while the pet is in a growing stage (baby, child or teen), the Care card's hint line (`#gameStageAvg`) shows the live stage average and grade, like \"Avg 63 · mixed\" (green good, amber mixed, red poor): the current time-weighted stage Care average rounded down and the grade it would get (good ≥ 65, mixed ≥ 45, poor < 45).",
         "growth path check", "playtest",
         "The `playtest` fact block records the hand-style playtest runs and their findings.",
         "Growth path check: every egg line has 3 children, 9 teens and 27 adults, so there are 81 adult routes (plus the secret Monarch).",
@@ -1228,7 +1237,7 @@ def main():
     for token in ("R39-MEMORY-ANGEL", "tamaphony-angels-v1", "memories.headStartJoy", "memories.maxEntries",
                   "In memory of", "gameMemory", "lifespan", "traits", "Sprite demo"):
         check(token in rules_md, f"RULES.md must describe the memories details: {token}")
-    check("`R01` to `R44`" in rules_md, "RULES.md must number the rules R01 to R44")
+    check("`R01` to `R45`" in rules_md, "RULES.md must number the rules R01 to R45")
     check("growth path check" in rules_md, "RULES.md must list growth path check in the facts")
     check("### Added in this pass (growth path check)" in rules_md,
           "RULES.md must record the growth path check pass")
@@ -1473,10 +1482,10 @@ def main():
     for token in ("files/android/", "files/tamaphony/android.html", "files/android/dist/tamaphony-1.0.0.apk",
                   "independent Android app", "WebView shell", "no INTERNET permission", "Google Play",
                   "Play App Signing", "PRIVACY.md", "tamaphony-release.keystore", "androidApp",
-                  "`R01` to `R44`", "tamaphony-1.0.0.apk", "v1.0.0"):
+                  "`R01` to `R45`", "tamaphony-1.0.0.apk", "v1.0.0"):
         check(token in readme, f"README is missing the Android app fact: {token!r}")
-    check('"./android.html"' in sw and "tamaphony-v27" in sw,
-          "sw.js must cache ./android.html under tamaphony-v27")
+    check('"./android.html"' in sw and "tamaphony-v28" in sw,
+          "sw.js must cache ./android.html under tamaphony-v28")
     for token in ('id="gameAndroidLink"', 'href="android.html"', ".in-android-app .game-android"):
         check(token in html, f"lcd-demo.html must contain: {token}")
 
@@ -1542,6 +1551,54 @@ def main():
           "BACKLOG.md must record the Feed-only grade line task with Issue #15")
     check("- [ ] **Feed-only grade line at the hunger threshold**" not in backlog,
           "BACKLOG.md must not keep the Feed-only grade line in the open ideas")
+
+    # ---- Live stage Care average (R45, Issue #16) --------------------------
+    live_avg = facts.get("liveAverage", {})
+    for key in ("issue", "element", "label", "separator", "hiddenText", "showsIn", "hideIn", "rounding",
+                "showGrade", "readOnly", "format", "tip", "note"):
+        check(key in live_avg, f"liveAverage fact is missing {key}")
+    check(live_avg.get("issue") == 16, "liveAverage must record Issue #16")
+    check(live_avg.get("element") == "gameStageAvg" and live_avg.get("label") == "Avg" and
+          live_avg.get("hiddenText") == "Shapes growth",
+          "liveAverage must name element gameStageAvg, label 'Avg' and hiddenText 'Shapes growth'")
+    check(live_avg.get("separator") == " · " and live_avg.get("format") == "Avg <n> · <grade>",
+          "liveAverage must format as 'Avg <n> · <grade>'")
+    check(live_avg.get("showsIn") == ["baby", "child", "teen"] and
+          live_avg.get("hideIn") == ["egg", "adult", "angel"],
+          "liveAverage must show in baby, child and teen and hide in egg, adult and angel")
+    check(live_avg.get("rounding") == "floor" and live_avg.get("showGrade") is True and
+          live_avg.get("readOnly") is True,
+          "liveAverage must be read-only, show the grade and round down")
+    check("While a stage grows, the Care card shows its live stage average and grade: good ≥ 65, mixed ≥ 45, poor < 45."
+          == live_avg.get("tip"), "liveAverage.tip must state the live Care card line")
+    for token in ("#gameStageAvg", "hint line", "Shapes growth", "careSum", "careTime", "rounded down",
+                  "no grade, timer, Care or Joy", "no sprite", "126", "Sprite demo"):
+        check(token in live_avg.get("note", ""), f"liveAverage.note must state: {token}")
+    r45 = next((r for r in rules["rules"] if r["id"] == "R45-LIVE-AVERAGE"), {})
+    r45_text = json.dumps(r45, ensure_ascii=False)
+    check(r45.get("scope") == "play", "R45-LIVE-AVERAGE must have scope play")
+    for token in ("liveAverage", "Issue #16", "#gameStageAvg", "Avg <n> · <grade>", "hint line",
+                  "Shapes growth", "rounded down", "read-only", "no sprite", "126", "Sprite demo"):
+        check(token in r45_text, f"R45-LIVE-AVERAGE must state: {token}")
+    check('id="gameStageAvg"' in html and "const LIVE_AVG = F.liveAverage" in html and
+          "LIVE_AVG.showsIn.includes(st)" in html and "Math.floor(stageAvg)" in html and
+          "LIVE_AVG.label + \" \" + Math.floor(stageAvg) + LIVE_AVG.separator + avgGrade" in html and
+          'avgEl.className = "stage-avg " + avgGrade' in html,
+          "Play page must show the live stage average from liveAverage facts (R45)")
+    check("paintRuleText" in html and "LIVE_AVG.tip" in html,
+          "Play tip must add the liveAverage.tip sentence at runtime (R45)")
+    check("### Added in this pass (live stage average)" in rules_md,
+          "RULES.md must record the live stage average pass")
+    check("tamaphony-v28" in rules_md, "RULES.md must state the live stage average cache version tamaphony-v28")
+    for token in ("R45-LIVE-AVERAGE", "liveAverage", "Issue #16", "#gameStageAvg", "Avg 63 · mixed",
+                  "Shapes growth", "hint line", "rounded down", "read-only", "no sprite", "126",
+                  "Sprite demo", "tamaphony-v28"):
+        check(token in rules_md, f"RULES.md must describe the live stage average details: {token}")
+    check("Show the live stage Care average" in backlog and
+          "[#16](https://github.com/treytomes/tamaphony/issues/16)" in backlog,
+          "BACKLOG.md must record the live stage average task with Issue #16")
+    check("- [ ] **Show the live stage Care average**" not in backlog,
+          "BACKLOG.md must not keep the live stage average in the open ideas")
 
     return report()
 

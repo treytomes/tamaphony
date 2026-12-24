@@ -498,6 +498,29 @@ window.TamaphonyRules = {
       },
       "note": "Issue #15 tune. The mixed line moved from 40 to 45. Only the grade lines change: Joy, Care, decay, timers, actions, traits, favorites, stuffy tummy, rhythm, play cooldown, saves, sickness, growth paths and Sprite demo do not change. The playtest facts record the Issue #12 runs under the old line of 40; this block records the same runs re-graded with 45 and the 230-second simulation rerun."
     },
+    "liveAverage": {
+      "issue": 16,
+      "element": "gameStageAvg",
+      "label": "Avg",
+      "separator": " · ",
+      "hiddenText": "Shapes growth",
+      "showsIn": [
+        "baby",
+        "child",
+        "teen"
+      ],
+      "hideIn": [
+        "egg",
+        "adult",
+        "angel"
+      ],
+      "rounding": "floor",
+      "showGrade": true,
+      "readOnly": true,
+      "format": "Avg <n> · <grade>",
+      "tip": "While a stage grows, the Care card shows its live stage average and grade: good ≥ 65, mixed ≥ 45, poor < 45.",
+      "note": "Issue #16. While the pet is in a growing stage (baby, child, teen), the Care stat's small hint line (#gameStageAvg) shows the live time-weighted stage average and its grade (good, mixed or poor), for example 'Avg 63 · mixed', colored green for good, amber for mixed and red for poor; in egg, adult and angel the same line shows the usual 'Shapes growth' hint. The average is the same g.careSum / g.careTime value that R06 uses at growth, or the current care when no stage time has passed. The number is rounded down so it never shows a line it has not reached, and the grade word uses the same lines as R06 (good >= 65, mixed >= 45, poor < 45) on the exact average. The line updates on every Play tick and after growth. It is read-only feedback: it changes no grade, timer, Care or Joy number, save field, sound or sprite; it adds no sprite (the sprite count stays 126), no new element and no extra row: it reuses the existing hint line, so the Care stat keeps the same height on desktop and on phones (390 px wide and up) and the text does not wrap there. Sprite demo is unchanged (R18)."
+    },
     "grades": {
       "scale": [
         "good",
@@ -1895,6 +1918,22 @@ window.TamaphonyRules = {
         "the generated chart, rules.js, manifest, Play tip, demo grade note, README, RULES.md and audit all use 45"
       ],
       "source": "evolveGame(), evolve(), gradeFor(), build_sprites.py, audit_rules.py"
+    },
+    {
+      "id": "R45-LIVE-AVERAGE",
+      "scope": "play",
+      "when": [
+        "Play is in a growing stage (baby, child or teen)"
+      ],
+      "then": [
+        "liveAverage (Issue #16) sets the live stage average display: while Play is in a growing stage (baby, child or teen), the Care stat's hint line #gameStageAvg shows 'Avg <n> · <grade>', where n is the time-weighted average care g.careSum / g.careTime rounded down (current care when no stage time has passed) and grade is good, mixed or poor from the same lines as R06 on the exact average",
+        "in egg, adult and angel the same line shows 'Shapes growth' (liveAverage.hiddenText) with no grade color",
+        "the line is read-only feedback: it changes no grade, timer, Care or Joy number, save field, sound or sprite; it adds no sprite (the sprite count stays 126)",
+        "the line updates every Play tick and after growth; it reuses the existing hint line, so the Care stat height and mobile layout do not change and the text does not wrap at 390 px wide or more",
+        "the Play tip adds: 'While a stage grows, the Care card shows its live stage average and grade: good ≥ 65, mixed ≥ 45, poor < 45.'",
+        "Sprite demo is unchanged (R18)"
+      ],
+      "source": "renderGame(), paintRuleText()"
     }
   ]
 };
