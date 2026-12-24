@@ -571,6 +571,9 @@
   .game-egg img { width: 18px; height: 18px; image-rendering: pixelated; display: block; }
   .game-egg.active { background: #ffe9a8; border-color: #e0c46a; box-shadow: 0 3px 0 #e0c46a; }
   .game-tip { margin: auto 0 0; color: #8a8168; font-size: 10.5px; line-height: 1.5; }
+  .game-android { margin: 0; font-size: 10.5px; text-align: center; }
+  .game-android a { color: #6b7280; }
+  .in-android-app .game-android { display: none !important; }
   .fresh-row { display: flex; align-items: center; gap: 10px; margin-top: 1px; }
   .fresh-row small { color: #8a8168; font-size: 10.5px; line-height: 1.4; }
   .btn.fresh { flex: none; padding: 7px 12px; font-size: 12px; background: #fff; border-radius: 12px; }
@@ -789,7 +792,8 @@
           <small>Clears the saved pet. The game saves by itself.</small>
         </div>
       </div>
-      <p class="game-tip" id="gameTip">New pets start as an egg. Egg: 10 s · Baby: 30 s · Child: 1 min · Teen: 1 min 30 s. A full egg-to-adult run takes 3 min 10 s. Play starts a 3-hop rhythm toy: tap the pet or Play when it hops. A good hit gives +10 Joy; a miss gives +4 Joy. Feed fills the stomach; digestion adds Care over time. Three quick Feeds make a 12 s tummy ache: Feed gives +1 Joy instead of +3 until it passes. Feed 3 times → mess; tap the mess to clean it. Care or Joy under 30 → the pet calls; tap the pet to answer. After 100 s awake, a 20 s nap: Care drains slower, Joy refills; tap to wake. Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ 65, mixed ≥ 40, poor &lt; 40. All three good → secret Monarch. Each trait also changes one small number. Each lineage has a favorite: Dawn loves the sunrise snack (Feed), Moss loves leaf chase (Play), Star loves star tag (Play). A favorite gives +4 Joy and a happy bounce. First Feed, first Play, first clean and first full Care each flash a one-time celebration. Each pet that becomes an angel goes into a short memory list, and the next new egg starts with +5 Joy and an "In memory of..." flash. If the page is closed, the pet still ages and loses Care (up to 8 hours) at 0.1 per second (10 times slower); it can become an angel while you are away.</p>
+      <p class="game-android"><a href="android.html" id="gameAndroidLink">Tamaphony for Android · download the APK</a></p>
+      <p class="game-tip" id="gameTip">New pets start as an egg. Egg: 10 s · Baby: 30 s · Child: 1 min · Teen: 1 min 30 s. A full egg-to-adult run takes 3 min 10 s. Play starts a 3-hop rhythm toy: tap the pet or Play when it hops. A good hit gives +10 Joy; a miss gives +4 Joy. Play has an 8 s cooldown from the start of each round: Play is refused with "Catch your breath!" until it ends. Feed fills the stomach; digestion adds Care over time. Three quick Feeds make a 12 s tummy ache: Feed gives +1 Joy instead of +3 until it passes. Feed 3 times → mess; tap the mess to clean it. Care or Joy under 30 → the pet calls; tap the pet to answer. After 100 s awake, a 20 s nap: Care drains slower, Joy refills; tap to wake. Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ 65, mixed ≥ 40, poor &lt; 40. All three good → secret Monarch. Each trait also changes one small number. Each lineage has a favorite: Dawn loves the sunrise snack (Feed), Moss loves leaf chase (Play), Star loves star tag (Play). A favorite gives +4 Joy and a happy bounce. First Feed, first Play, first clean and first full Care each flash a one-time celebration. Each pet that becomes an angel goes into a short memory list, and the next new egg starts with +5 Joy and an "In memory of..." flash. If the page is closed, the pet still ages and loses Care (up to 8 hours) at 0.1 per second (10 times slower); it can become an angel while you are away.</p>
     </aside>
   </div>
 </section>
@@ -1493,6 +1497,7 @@
   const STOMACH = F.stomach;
   const STUFFY = F.stuffy;
   const RHYTHM = F.rhythm;
+  const PLAY_LIMIT = F.playLimit;
   const SLEEP = F.sleep;
   const OFFLINE = F.offline;
   const FEED_JOY = F.play.feed.joyGain;
@@ -1731,6 +1736,7 @@
         callCooldown: g.callCooldown,
         fullness: g.fullness,
         stuffyTimer: g.stuffyTimer,
+        playCooldown: g.playCooldown,
         asleep: g.asleep,
         sleepTimer: g.sleepTimer,
         sleepiness: g.sleepiness,
@@ -1808,6 +1814,7 @@
       // Stomach and sleep fields are optional so older saves load clean and awake.
       let fullness = clampNumber(s.fullness, 0, STOMACH.capacity, 0);
       let stuffyTimer = clampNumber(s.stuffyTimer, 0, STUFFY.seconds, 0);
+      let playCooldown = clampNumber(s.playCooldown, 0, PLAY_LIMIT.cooldownSeconds, 0);
       let asleep = s.asleep === true;
       let sleepTimer = clampNumber(s.sleepTimer, 0, SLEEP_MAX, 0);
       let sleepiness = clampNumber(s.sleepiness, 0, SLEEP.sleepyAfterAwakeSeconds, 0);
@@ -1818,6 +1825,7 @@
       if (s.stage === "egg" || s.stage === "angel") {
         fullness = 0;
         stuffyTimer = 0;
+        playCooldown = 0;
         asleep = false;
         sleepTimer = 0;
         sleepiness = 0;
@@ -1892,6 +1900,7 @@
         callCooldown,
         fullness,
         stuffyTimer,
+        playCooldown,
         asleep,
         sleepTimer,
         sleepiness,
@@ -2061,6 +2070,7 @@
       callCooldown: 0,
       fullness: 0,
       stuffyTimer: 0,
+      playCooldown: 0,
       asleep: false,
       sleepTimer: 0,
       sleepiness: 0,
@@ -2466,6 +2476,7 @@
     care = Math.max(CARE.min, care - careCost);
     if (care > 0) sickWarned = false;
     g.sleepiness = Math.min(SLEEP.sleepyAfterAwakeSeconds, g.sleepiness + SLEEP.playAddsSleepySeconds);
+    g.playCooldown = PLAY_LIMIT.cooldownSeconds; // R42: a new round starts the Play cooldown.
     clearCallIfSatisfied();
     rhythm = { elapsed: 0, nextHopAt: RHYTHM.leadInSeconds, open: 0, done: 0, hits: 0, misses: 0, results: [], favorite };
     rhythmDots.replaceChildren(...Array.from({ length: RHYTHM.beats }, () => document.createElement("i")));
@@ -2487,6 +2498,12 @@
     }
     if (care < REACTIONS.refusePlay.careBelow + traitBonus("playRefuseDelta")) { // R34: Stubborn Streak raises the refusal line by 3.
       flashGame(REACTIONS.refusePlay.message);
+      popPet();
+      sfx("pet", true, displaySpriteId());
+      return;
+    }
+    if (g.playCooldown > 0) { // R42: the Play cooldown refuses a new round and changes nothing.
+      flashGame(PLAY_LIMIT.message);
       popPet();
       sfx("pet", true, displaySpriteId());
       return;
@@ -2574,6 +2591,11 @@
         if (F.stages[g.stage].feedAllowed && g.stuffyTimer > 0) {
           g.stuffyTimer = Math.max(0, g.stuffyTimer - dt);
         }
+        // R42: the Play cooldown counts down while hatched, awake or asleep (and offline).
+        if (F.stages[g.stage].feedAllowed && g.playCooldown > 0) {
+          g.playCooldown = g.playCooldown - dt;
+          if (g.playCooldown < 1e-6) g.playCooldown = 0; // snap float noise so Play opens exactly at 0
+        }
         if (GROWING_STAGES.includes(g.stage)) {
           g.careSum += care * dt;
           g.careTime += dt;
@@ -2598,6 +2620,7 @@
             g.callCooldown = 0;
             g.fullness = 0;
             g.stuffyTimer = 0;
+            g.playCooldown = 0;
             g.asleep = false;
             g.sleepTimer = 0;
             g.sleepiness = 0;
@@ -2800,6 +2823,7 @@
       " · Teen: " + t(s.teen.playSeconds) +
       ". A full egg-to-adult run takes " + t(s.egg.playSeconds + s.baby.playSeconds + s.child.playSeconds + s.teen.playSeconds) +
       ". Play starts a " + RHYTHM.beats + "-hop rhythm toy: tap the pet or Play when it hops. A good hit gives +" + RHYTHM.goodJoyGain + " Joy; a miss gives +" + RHYTHM.missJoyGain + " Joy." +
+      " Play has an " + PLAY_LIMIT.cooldownSeconds + " s cooldown from the start of each round: Play is refused with \"" + PLAY_LIMIT.message + "\" until it ends." +
       " Feed fills the stomach; digestion adds Care over time. Three quick Feeds make a " + STUFFY.seconds + " s tummy ache: Feed gives +" + STUFFY.feedJoyGain + " Joy instead of +" + FEED_JOY + " until it passes. Feed " + FEEDS_PER_MESS + " times → mess; tap the mess to clean it. " + warn +
       " After " + F.sleep.sleepyAfterAwakeSeconds + " s awake, a " + F.sleep.sleepSeconds + " s nap: Care drains slower, Joy refills; tap to wake." +
       " Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ " +

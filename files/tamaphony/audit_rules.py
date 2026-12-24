@@ -81,9 +81,15 @@ def main():
     rules_md_path = os.path.join(HERE, "RULES.md")
     backlog_path = os.path.join(HERE, "BACKLOG.md")
     readme_path = os.path.join(ROOT, "README.md")
+    android_dir = os.path.join(ROOT, "files", "android")
+    android_readme_path = os.path.join(android_dir, "README.md")
+    android_privacy_path = os.path.join(android_dir, "PRIVACY.md")
+    android_html_path = os.path.join(HERE, "android.html")
+    android_workflow_path = os.path.join(ROOT, ".github", "workflows", "android.yml")
 
     for path in (rules_path, manifest_path, rules_js_path, html_path, chart_path, sw_path, sfx_path,
-                 rules_md_path, backlog_path, readme_path):
+                 rules_md_path, backlog_path, readme_path, android_readme_path, android_privacy_path,
+                 android_html_path, android_workflow_path):
         check(os.path.isfile(path), f"missing file: {os.path.relpath(path, ROOT)}")
     if ERRORS:
         return report()
@@ -98,6 +104,10 @@ def main():
     backlog = read(backlog_path)
     readme = read(readme_path)
     rules_js = read(rules_js_path)
+    android_md = read(android_readme_path)
+    android_privacy = read(android_privacy_path)
+    android_html = read(android_html_path)
+    android_workflow = read(android_workflow_path)
 
     facts = rules["facts"]
     stages = facts["stages"]
@@ -114,6 +124,7 @@ def main():
     memories = facts["memories"]
     path_check = facts["pathCheck"]
     playtest = facts["playtest"]
+    android_app = facts["androidApp"]
     sleep = facts["sleep"]
     reactions = facts["reactions"]
     dreams = facts["dreams"]
@@ -147,18 +158,18 @@ def main():
         "R29-OFFLINE-PROGRESS", "R30-HAPPY-BOUNCE", "R31-REFUSE-PLAY", "R32-SLEEPY-FACE",
         "R33-DREAM-WAKE", "R34-TRAIT-EFFECTS", "R35-FAVORITE-LINEAGE", "R36-STUFFY-TUMMY",
         "R37-RHYTHM-PLAY", "R38-GROWTH-CHECKPOINT", "R39-MEMORY-ANGEL", "R40-PATH-CHECK",
-        "R41-PLAYTEST-PASS", "R42-PLAY-COOLDOWN",
+        "R41-PLAYTEST-PASS", "R42-PLAY-COOLDOWN", "R43-ANDROID-APP",
     ]
     check(rule_ids[-len(added_rules):] == added_rules,
-          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest and play cooldown rules R19-R42")
+          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown and Android app rules R19-R43")
     for rule in rules["rules"]:
         if rule["id"] in added_rules:
-            want_scope = "both" if rule["id"] in ("R40-PATH-CHECK", "R41-PLAYTEST-PASS") else "play"
+            want_scope = "both" if rule["id"] in ("R40-PATH-CHECK", "R41-PLAYTEST-PASS", "R43-ANDROID-APP") else "play"
             check(rule["scope"] == want_scope, f"{rule['id']}: scope must be {want_scope}")
     for rid in rule_ids:
         check(rid in rules_md, f"RULES.md rule map is missing {rid}")
     for done in ("Mess", "Attention call", "Full stomach", "Sleep", "Shorter Play timers", "Mixed grade threshold 40", "Reactions to care", "Dreams after sleep", "Trait effects", "Favorites by lineage", "Overweight / tummy ache", "Music / rhythm toy", "Growth checkpoints", "Memories after an angel", "Check every growth path", "Offline angel rule",
-                "Human playtesting", "Sick clock carries over a new stage", "Play limit"):
+                "Human playtesting", "Sick clock carries over a new stage", "Play limit", "Independent Android app"):
         check(done in backlog, f"BACKLOG.md must record the done task: {done}")
     check(len(re.findall(r"- \[ \] (.+)", backlog)) >= 3,
           "BACKLOG.md must keep the remaining follow-up ideas as open checkboxes")
@@ -1147,7 +1158,7 @@ def main():
         f"then a {call['cooldownSeconds']}-second cooldown.",
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
-        "`R01` to `R42`", "BACKLOG.md",
+        "`R01` to `R43`", "BACKLOG.md",
         "growth path check", "playtest",
         "The `playtest` fact block records the hand-style playtest runs and their findings.",
         "Growth path check: every egg line has 3 children, 9 teens and 27 adults, so there are 81 adult routes (plus the secret Monarch).",
@@ -1215,7 +1226,7 @@ def main():
     for token in ("R39-MEMORY-ANGEL", "tamaphony-angels-v1", "memories.headStartJoy", "memories.maxEntries",
                   "In memory of", "gameMemory", "lifespan", "traits", "Sprite demo"):
         check(token in rules_md, f"RULES.md must describe the memories details: {token}")
-    check("`R01` to `R42`" in rules_md, "RULES.md must number the rules R01 to R42")
+    check("`R01` to `R43`" in rules_md, "RULES.md must number the rules R01 to R43")
     check("growth path check" in rules_md, "RULES.md must list growth path check in the facts")
     check("### Added in this pass (growth path check)" in rules_md,
           "RULES.md must record the growth path check pass")
@@ -1271,6 +1282,201 @@ def main():
     check("Play limit" in backlog and "[#13](https://github.com/treytomes/tamaphony/issues/13)" in backlog,
           "BACKLOG.md must record the Play limit task with Issue #13")
     check("- [ ] **Play limit**" not in backlog, "BACKLOG.md must not keep Play limit in the open ideas")
+
+    # ---- Android app (R43, Issue #14) --------------------------------------
+    for key in ("issue", "name", "package", "versionName", "versionCode", "shell", "shellClass",
+                "bundled", "origin", "entry", "assetRoot", "excludedFromAssets", "minSdk", "targetSdk",
+                "compileSdk", "permissions", "internetPermission", "allowBackup", "domStorage",
+                "mediaPlaybackRequiresUserGesture", "signing", "publish", "note"):
+        check(key in android_app, f"androidApp fact is missing {key}")
+    check(android_app.get("issue") == 14, "androidApp must record Issue #14")
+    check(android_app.get("name") == "Tamaphony" and android_app.get("package") == "com.treytomes.tamaphony",
+          "androidApp must name Tamaphony with package com.treytomes.tamaphony")
+    check(android_app.get("versionName") == "1.0.0" and android_app.get("versionCode") == 1,
+          "androidApp version must be 1.0.0 (versionCode 1)")
+    check(android_app.get("shell") == "WebView" and android_app.get("shellClass") == "MainActivity",
+          "androidApp shell must be the WebView MainActivity")
+    check(android_app.get("minSdk") == 24 and android_app.get("targetSdk") == 35 and android_app.get("compileSdk") == 35,
+          "androidApp SDK levels must be minSdk 24, targetSdk 35, compileSdk 35")
+    check(android_app.get("bundled") is True, "androidApp must bundle the game files")
+    check(android_app.get("origin") == "https://appassets.androidplatform.net" and android_app.get("entry") == "/lcd-demo.html",
+          "androidApp must use the local https origin https://appassets.androidplatform.net and entry /lcd-demo.html")
+    check(android_app.get("assetRoot") == "assets/www", "androidApp assetRoot must be assets/www")
+    check(android_app.get("excludedFromAssets") == ["sw.js", "android.html"],
+          "androidApp must leave sw.js and android.html out of the APK assets")
+    check(android_app.get("permissions") == [] and android_app.get("internetPermission") is False,
+          "androidApp must ask for no permissions and have no INTERNET permission")
+    check(android_app.get("allowBackup") is False, "androidApp allowBackup must be false")
+    check(android_app.get("domStorage") is True and android_app.get("mediaPlaybackRequiresUserGesture") is True,
+          "androidApp must turn on DOM storage and require a user gesture for sound")
+    signing = android_app.get("signing", {})
+    publish = android_app.get("publish", {})
+    check(signing.get("keystore") == "files/android/keystore/tamaphony-release.keystore",
+          "androidApp signing keystore path must be files/android/keystore/tamaphony-release.keystore")
+    check(signing.get("alias") == "tamaphony" and signing.get("scheme") == "APK Signature Scheme v2",
+          "androidApp signing must use alias tamaphony and APK Signature Scheme v2")
+    check(publish.get("decision") == "direct APK download now; Google Play later",
+          "androidApp publish decision must be direct APK download now; Google Play later")
+    check(publish.get("directApk") is True and publish.get("googlePlay") is False,
+          "androidApp must publish the direct APK now and Google Play later")
+    check(publish.get("releaseTag") == "v1.0.0" and publish.get("releaseAsset") == "tamaphony-1.0.0.apk"
+          and publish.get("downloadUrl") == "https://github.com/treytomes/tamaphony/releases/download/v1.0.0/tamaphony-1.0.0.apk",
+          "androidApp must give the v1.0.0 release asset and download URL")
+    check(publish.get("downloadPage") == "android.html" and publish.get("gameLink") == "android.html",
+          "androidApp download page and game link must be android.html")
+    store = publish.get("storeNeeds", {})
+    for key in ("appName", "icon", "screenshots", "privacyNote", "signingKey", "blockers"):
+        check(key in store and store[key], f"androidApp storeNeeds is missing {key}")
+    for shot in store.get("screenshots", []):
+        check(os.path.isfile(os.path.join(HERE, os.path.basename(shot))),
+              f"androidApp store screenshot is missing: {shot}")
+    check(os.path.isfile(os.path.join(android_dir, "keystore", "tamaphony-release.keystore")),
+          "the Android release keystore is missing")
+    keystore_props = read(os.path.join(android_dir, "keystore.properties"))
+    for token in ("storeFile=keystore/tamaphony-release.keystore", "keyAlias=tamaphony", "storePassword=", "keyPassword="):
+        check(token in keystore_props, f"keystore.properties must contain {token}")
+
+    r43 = next((r for r in rules["rules"] if r["id"] == "R43-ANDROID-APP"), {})
+    r43_text = json.dumps(r43, ensure_ascii=False)
+    check(r43.get("scope") == "both", "R43-ANDROID-APP must have scope both")
+    for token in ("androidApp", "com.treytomes.tamaphony", "versionName 1.0.0", "minSdk 24", "targetSdk 35",
+                  "WebView", "MainActivity", "assets/www", "https://appassets.androidplatform.net",
+                  "files/tamaphony", "sw.js and android.html are not bundled", "no permissions",
+                  "no INTERNET permission", "offline play", "Web Audio starts after the first tap",
+                  "DOM storage", "localStorage", "immersive", "pagehide", "allowBackup is false",
+                  "in-android-app", "APK Signature Scheme v2", "publish_apk.py", "BUILD-INFO.json",
+                  "direct APK download now", "Google Play later", "Play App Signing", "Play Console account",
+                  "tamaphony-v26", "store items", "aapt2", "apksigner", "126 sprites", "5 icons", "R01-R42"):
+        check(token in r43_text, f"R43-ANDROID-APP must state: {token}")
+
+    build_info_path = os.path.join(android_dir, "dist", "BUILD-INFO.json")
+    apk_path = os.path.join(android_dir, "dist", publish.get("releaseAsset", "tamaphony-1.0.0.apk"))
+    check(os.path.isfile(build_info_path), "missing files/android/dist/BUILD-INFO.json")
+    check(os.path.isfile(apk_path), f"missing Android APK: {os.path.relpath(apk_path, ROOT)}")
+    if os.path.isfile(build_info_path) and os.path.isfile(apk_path):
+        import hashlib
+        import zipfile
+        build_info = json.loads(read(build_info_path))
+        with open(apk_path, "rb") as f:
+            apk_bytes = f.read()
+        check(build_info.get("file") == publish.get("releaseAsset"),
+              "BUILD-INFO.json file must match androidApp.publish.releaseAsset")
+        check(build_info.get("package") == android_app["package"], "BUILD-INFO.json package must match androidApp")
+        check(build_info.get("versionName") == android_app["versionName"]
+              and build_info.get("versionCode") == android_app["versionCode"],
+              "BUILD-INFO.json version must match androidApp")
+        check(build_info.get("minSdk") == android_app["minSdk"] and build_info.get("targetSdk") == android_app["targetSdk"]
+              and build_info.get("compileSdk") == android_app["compileSdk"],
+              "BUILD-INFO.json SDK levels must match androidApp")
+        check(build_info.get("bytes") == len(apk_bytes), "BUILD-INFO.json bytes must match the APK size")
+        check(build_info.get("sha256") == hashlib.sha256(apk_bytes).hexdigest(),
+              "BUILD-INFO.json sha256 must match the APK")
+        check(build_info.get("signerSha256") == signing.get("signerSha256"),
+              "BUILD-INFO.json signer must match androidApp.signing.signerSha256")
+        check(build_info.get("permissions") == [] and build_info.get("signingScheme") == "v2",
+              "BUILD-INFO.json must record no permissions and the v2 signature scheme")
+        check(build_info.get("sprites") == 126 and build_info.get("icons") == 5,
+              "BUILD-INFO.json must record 126 sprites and 5 icons")
+        with zipfile.ZipFile(apk_path) as z:
+            names = z.namelist()
+            check("AndroidManifest.xml" in names and "classes.dex" in names,
+                  "the APK must hold AndroidManifest.xml and classes.dex")
+            assets = sorted(n[len("assets/www/"):] for n in names if n.startswith("assets/www/"))
+            check(len(assets) == 136, f"the APK must bundle 136 assets, found {len(assets)}")
+            check(len([a for a in assets if a.startswith("sprites/") and a.endswith(".svg")]) == 126,
+                  "the APK must bundle 126 sprites")
+            check(len([a for a in assets if a.startswith("icons/") and a.endswith(".png")]) == 5,
+                  "the APK must bundle 5 icons")
+            for excluded in ("sw.js", "android.html"):
+                check(not any(a == excluded or a.endswith("/" + excluded) for a in assets),
+                      f"the APK must not bundle {excluded}")
+            check(not any(a.endswith(".apk") for a in assets), "the APK must not bundle an APK")
+            compared = 0
+            for asset in assets:
+                repo_file = os.path.join(HERE, asset)
+                if os.path.isfile(repo_file):
+                    with open(repo_file, "rb") as f:
+                        repo_hash = hashlib.sha256(f.read()).hexdigest()
+                    apk_hash = hashlib.sha256(z.read("assets/www/" + asset)).hexdigest()
+                    check(repo_hash == apk_hash,
+                          f"the bundled APK asset differs from files/tamaphony: {asset}; rebuild the APK")
+                    compared += 1
+            check(compared == 136, f"the audit must compare all 136 bundled assets, compared {compared}")
+            check(z.read("assets/www/lcd-demo.html").decode("utf-8") == html,
+                  "the APK page must match files/tamaphony/lcd-demo.html; rebuild the APK after page edits")
+        check(build_info.get("sha256") in android_html,
+              "android.html must show the APK SHA-256 from BUILD-INFO.json")
+        check(f"{len(apk_bytes)} bytes" in android_html, "android.html must show the APK size in bytes")
+        check(f"{len(apk_bytes) / 1048576:.2f}" in android_html, "android.html must show the APK size in MB")
+    for token in ("Tamaphony for Android", "Download Tamaphony 1.0.0 (APK)", publish.get("downloadUrl", ""),
+                  publish.get("releaseUrl", ""), "Install steps", "Privacy note", "Google Play",
+                  "Not on Google Play yet", "Play App Signing", "files/android/README.md", "Android 7.0 (API 24)",
+                  "no internet permission", "no permissions"):
+        check(token in android_html, f"android.html must state: {token}")
+    check("__APK_" not in android_html, "android.html must not keep size or hash placeholders")
+
+    java_path = os.path.join(android_dir, "app", "src", "main", "java", "com", "treytomes", "tamaphony",
+                             "MainActivity.java")
+    manifest_path2 = os.path.join(android_dir, "app", "src", "main", "AndroidManifest.xml")
+    app_gradle = read(os.path.join(android_dir, "app", "build.gradle"))
+    check(os.path.isfile(java_path) and os.path.isfile(manifest_path2),
+          "missing MainActivity.java or AndroidManifest.xml")
+    if os.path.isfile(java_path) and os.path.isfile(manifest_path2):
+        java_src = read(java_path)
+        manifest_src = read(manifest_path2)
+        for token in ("appassets.androidplatform.net", "shouldInterceptRequest", "setJavaScriptEnabled(true)",
+                      "setDomStorageEnabled(true)", "setMediaPlaybackRequiresUserGesture(true)",
+                      "setAllowFileAccess(false)", "SYSTEM_UI_FLAG_IMMERSIVE_STICKY", "enterImmersive()",
+                      "getDecorView().getWindowInsetsController()", "dispatchEvent(new Event('pagehide'))",
+                      "in-android-app", "FLAG_DEBUGGABLE", "webView.destroy()"):
+            check(token in java_src, f"MainActivity.java must contain: {token}")
+        check(java_src.index("setContentView(webView)") < java_src.index("enterImmersive();\n        if (savedInstanceState"),
+              "MainActivity must enter full screen after setContentView (API 30 crash fix)")
+        check("uses-permission" not in manifest_src and "INTERNET" not in manifest_src,
+              "AndroidManifest.xml must not request any permission, including INTERNET")
+        for token in ('android:allowBackup="false"', 'android:name=".MainActivity"', 'android:exported="true"',
+                      'android:usesCleartextTraffic="false"', 'android:label="@string/app_name"'):
+            check(token in manifest_src, f"AndroidManifest.xml must contain: {token}")
+    for token in ('applicationId "com.treytomes.tamaphony"', "versionCode 1", 'versionName "1.0.0"',
+                  "minSdk 24", "targetSdk 35", "compileSdk 35", "syncWebAssets",
+                  'include "lcd-demo.html", "rules.js", "rules.json", "sfx.js", "manifest.webmanifest"',
+                  'include "icons/**"', 'include "sprites/**"', 'exclude "sw.js"'):
+        check(token in app_gradle, f"app/build.gradle must contain: {token}")
+    check('"android.html"' not in app_gradle, "app/build.gradle must not bundle android.html in the APK")
+    for token in ("assembleRelease", "publish_apk.py", "audit_rules.py", "upload-artifact", "v*"):
+        check(token in android_workflow or token == "publish_apk.py", f"android.yml must contain: {token}")
+
+    for token in ("WebView shell", "Trusted Web Activity", "Google Play", "v1.0.0", "tamaphony-1.0.0.apk",
+                  "PRIVACY.md", "tamaphony-release.keystore", "Play App Signing", "assembleRelease",
+                  "publish_apk.py", "com.treytomes.tamaphony", "No permissions", "offline", "full screen",
+                  "API 30", "not completed", "files/tamaphony"):
+        check(token in android_md, f"files/android/README.md must state: {token}")
+    for token in ("Tamaphony", "does not collect, store or share personal data", "no internet permission",
+                  "no ads", "no third-party services", "on your device"):
+        check(token in android_privacy, f"files/android/PRIVACY.md must state: {token}")
+    check("### Added in this pass (Android app)" in rules_md, "RULES.md must record the Android app pass")
+    check("Android app" in rules_md.split("## Audit findings")[0], "RULES.md must list Android app in the facts")
+    check("tamaphony-v26" in rules_md, "RULES.md must state the Android app cache version tamaphony-v26")
+    for token in ("R43-ANDROID-APP", "androidApp", "com.treytomes.tamaphony", "MainActivity", "assets/www",
+                  "https://appassets.androidplatform.net", "no permissions", "no INTERNET permission",
+                  "in-android-app", "tamaphony-1.0.0.apk", "v1.0.0", "android.html", "PRIVACY.md",
+                  "tamaphony-release.keystore", "Google Play", "Play App Signing", "BUILD-INFO.json",
+                  "136 assets", "126 sprites", "API 30", "PhoneWindow.getInsetsController()",
+                  "not completed", "Issue #14"):
+        check(token in rules_md, f"RULES.md must describe the Android app details: {token}")
+    check("Independent Android app" in backlog and "[#14](https://github.com/treytomes/tamaphony/issues/14)" in backlog,
+          "BACKLOG.md must record the Android app task with Issue #14")
+    check("- [ ] **Independent Android app**" not in backlog,
+          "BACKLOG.md must not keep the Android app in the open ideas")
+    for token in ("files/android/", "files/tamaphony/android.html", "files/android/dist/tamaphony-1.0.0.apk",
+                  "independent Android app", "WebView shell", "no INTERNET permission", "Google Play",
+                  "Play App Signing", "PRIVACY.md", "tamaphony-release.keystore", "androidApp",
+                  "`R01` to `R43`", "tamaphony-1.0.0.apk", "v1.0.0"):
+        check(token in readme, f"README is missing the Android app fact: {token!r}")
+    check('"./android.html"' in sw and "tamaphony-v26" in sw,
+          "sw.js must cache ./android.html under tamaphony-v26")
+    for token in ('id="gameAndroidLink"', 'href="android.html"', ".in-android-app .game-android"):
+        check(token in html, f"lcd-demo.html must contain: {token}")
 
     return report()
 

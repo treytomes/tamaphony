@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tamaphony for Android</title>
+<meta name="description" content="Download Tamaphony for Android as a signed APK. Works offline, saves on your device and asks for no permissions.">
+<meta name="theme-color" content="#f4f0e4">
+<link rel="icon" href="sprites/baby-ember.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+  :root { --ink: #2b2f3a; --paper: #f4f0e4; --card: #fbf8ee; --line: #ddd5c0; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh;
+    background:
+      radial-gradient(circle at 12% 6%, #ffe6b8 0, rgba(255, 230, 184, 0) 36%),
+      radial-gradient(circle at 90% 12%, #d9e6ff 0, rgba(217, 230, 255, 0) 34%),
+      var(--paper);
+    color: var(--ink);
+    font: 14px/1.55 ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  }
+  .topbar {
+    width: 100%; max-width: 860px; height: 64px; margin: 0 auto;
+    padding: 0 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
+  .brand img { width: 34px; height: 34px; image-rendering: pixelated; display: block; }
+  .brand b { display: block; font-size: 15px; letter-spacing: 1.5px; }
+  .brand small { display: block; color: #6b7280; font-size: 10.5px; }
+  .back {
+    display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px;
+    font-size: 12.5px; font-weight: 700; color: var(--ink); text-decoration: none;
+    background: rgba(255, 252, 244, .8); border: 2px solid var(--line); border-radius: 999px;
+  }
+  .back:hover { background: #fff; }
+  main { width: 100%; max-width: 860px; margin: 0 auto; padding: 12px 20px 48px; display: grid; gap: 18px; }
+  .hero, .card {
+    background: rgba(255, 252, 244, .88); border: 2px solid var(--line); border-radius: 22px;
+    box-shadow: 0 10px 26px rgba(43, 47, 58, .08); padding: 24px;
+  }
+  .hero { display: grid; gap: 14px; justify-items: start; }
+  .hero .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 1.6px; color: #7f765f; }
+  h1 { margin: 0; font-size: clamp(26px, 4vw, 36px); line-height: 1.05; letter-spacing: -.5px; }
+  h2 { margin: 0 0 8px; font-size: 15px; letter-spacing: .5px; }
+  p { margin: 0; }
+  .meta { color: #6b7280; font-size: 12.5px; }
+  .dl {
+    display: inline-flex; align-items: center; gap: 10px; cursor: pointer;
+    padding: 13px 22px; border-radius: 16px; text-decoration: none;
+    font-size: 15px; font-weight: 800; color: var(--ink);
+    background: linear-gradient(180deg, #ffe9a8, #ffe28a);
+    border: 2px solid #e0c46a; box-shadow: 0 4px 0 #e0c46a;
+  }
+  .dl:hover { filter: brightness(.985); }
+  .dl:active { transform: translateY(2px); box-shadow: 0 2px 0 #e0c46a; }
+  .dl svg { width: 20px; height: 20px; display: block; }
+  .file { width: 100%; display: grid; gap: 6px; padding: 12px 14px; border-radius: 14px; background: #fff; border: 2px solid var(--line); font-size: 12px; }
+  .file div { display: flex; flex-wrap: wrap; gap: 6px 10px; justify-content: space-between; }
+  .file span:first-child { color: #6b7280; }
+  .file code { font-size: 11.5px; word-break: break-all; }
+  .card { display: grid; gap: 10px; }
+  ul, ol { margin: 0; padding-left: 20px; display: grid; gap: 5px; }
+  li b { font-weight: 700; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .pill {
+    display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    background: #eef3e6; color: #365636; border: 1px solid rgba(54, 86, 54, .12);
+  }
+  .pill.warn { background: #fff5dd; color: #8a5a12; border-color: rgba(138, 90, 18, .14); }
+  a { color: #4b5563; }
+  @media (max-width: 640px) {
+    .grid { grid-template-columns: 1fr; }
+    .hero, .card { padding: 18px; border-radius: 18px; }
+    .topbar { padding: 0 14px; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="./" aria-label="Tamaphony game">
+    <img src="sprites/egg-dawn.svg" alt="">
+    <div><b>TAMAPHONY</b><small>Raise a pet. Watch it grow.</small></div>
+  </a>
+  <a class="back" href="./">Back to game</a>
+</header>
+<main>
+  <section class="hero">
+    <span class="eyebrow">ANDROID APP · ISSUE #14</span>
+    <h1>Tamaphony for Android</h1>
+    <p class="meta">Version 1.0.0 · signed release APK · Android 7.0 (API 24) or newer · about <span id="apkSize">0.21</span> MB</p>
+    <a class="dl" id="apkDownload" href="https://github.com/treytomes/tamaphony/releases/download/v1.0.0/tamaphony-1.0.0.apk" download>
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1v9m0 0L4.5 6.5M8 10l3.5-3.5M2 12.5h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Download Tamaphony 1.0.0 (APK)
+    </a>
+    <div class="file">
+      <div><span>File</span><code>tamaphony-1.0.0.apk</code></div>
+      <div><span>Size</span><code>221411 bytes</code></div>
+      <div><span>SHA-256</span><code>e0f0337a66f2b18937eee4bbc072eb0f18aaa2ec44a109075b83477667faf5a8</code></div>
+      <div><span>Minimum Android</span><code>7.0 (API 24)</code></div>
+      <div><span>Target Android</span><code>15 (API 35)</code></div>
+    </div>
+    <p class="meta">The APK is also attached to the <a href="https://github.com/treytomes/tamaphony/releases/tag/v1.0.0">v1.0.0 GitHub release</a>. It is not on Google Play yet.</p>
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <h2>What works</h2>
+      <ul>
+        <li><b>Offline play:</b> the game files are inside the APK. Start the app with no Wi-Fi and no mobile data.</li>
+        <li><b>Sound:</b> the same chip sounds as the web app start after the first tap. The speaker button mutes and remembers the choice.</li>
+        <li><b>Saving:</b> the pet saves on your device. It also saves when you send the app to the background. The pet keeps aging while the app is closed, as on the web.</li>
+        <li><b>Full screen:</b> the app hides the status and navigation bars. Swipe from the edge to show the bars for a moment.</li>
+        <li><b>Privacy:</b> no permissions, no internet permission, no ads, no analytics and no accounts.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h2>Install steps</h2>
+      <ol>
+        <li>Tap <b>Download Tamaphony 1.0.0 (APK)</b>.</li>
+        <li>If your phone asks, allow your browser to install unknown apps.</li>
+        <li>Open the downloaded file and tap <b>Install</b>. Play Protect may ask you to confirm.</li>
+        <li>Open <b>Tamaphony</b> from your app list.</li>
+      </ol>
+      <p class="meta">The APK is signed with the Tamaphony release key. Check the SHA-256 above if you want to be sure the file is the same one.</p>
+    </section>
+  </div>
+
+  <section class="card" id="privacy">
+    <h2>Privacy note</h2>
+    <p>Tamaphony does not collect, store or share personal data. The Android app has no internet permission, no ads and no third-party services. Your pet save, sound setting and memory list stay on your device in local app storage. The APK is a WebView shell that bundles the same game files as the web page; it does not load anything from the network.</p>
+  </section>
+
+  <section class="card" id="play-store">
+    <h2>Google Play</h2>
+    <p><span class="pill warn">Not on Google Play yet</span> <span class="pill">Direct APK download</span></p>
+    <p>Direct download is the publishing route for now. Google Play comes later: it needs the owner's Play Console account, a one-time fee, a store listing and review. The store items are ready:</p>
+    <ul>
+      <li><b>App name:</b> Tamaphony</li>
+      <li><b>Icon:</b> 512 px icon and launcher icons (maskable)</li>
+      <li><b>Screenshots:</b> phone screenshots of Play mode and Sprite demo (see the files folder)</li>
+      <li><b>Privacy note:</b> the note above; the app collects no data</li>
+      <li><b>Signing key:</b> the Tamaphony release keystore (alias <code>tamaphony</code>). For Play, use Play App Signing or make a new private upload key.</li>
+    </ul>
+    <p class="meta">Source, build steps and the plan: <code>files/android/README.md</code> in the repository.</p>
+  </section>
+</main>
+</body>
+</html>

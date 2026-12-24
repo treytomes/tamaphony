@@ -786,6 +786,82 @@ window.TamaphonyRules = {
         }
       ],
       "note": "A read-only playtest pass for Issue #12. Hand-style player policies (human click gaps, clean and answer delays, rhythm reaction times and feeding thresholds) ran full 190-second egg-to-adult runs on the real Play page with a virtual clock and a seeded random for dreams, not a real person. facts.playtest records the runs, the checks and the findings: what feels too easy, too hard or confusing. The bench changes no number, timer, save field, sound, sprite or rule; follow-up balance and clarity points are tracked in GitHub issues 15 to 18 and listed in BACKLOG.md. Sprite demo is unchanged."
+    },
+    "androidApp": {
+      "issue": 14,
+      "name": "Tamaphony",
+      "package": "com.treytomes.tamaphony",
+      "versionName": "1.0.0",
+      "versionCode": 1,
+      "shell": "WebView",
+      "shellClass": "MainActivity",
+      "sourceDir": "files/android",
+      "webSourceDir": "files/tamaphony",
+      "bundled": true,
+      "origin": "https://appassets.androidplatform.net",
+      "entry": "/lcd-demo.html",
+      "assetRoot": "assets/www",
+      "excludedFromAssets": [
+        "sw.js",
+        "android.html"
+      ],
+      "minSdk": 24,
+      "targetSdk": 35,
+      "compileSdk": 35,
+      "androidVersion": "7.0",
+      "permissions": [],
+      "internetPermission": false,
+      "allowBackup": false,
+      "domStorage": true,
+      "mediaPlaybackRequiresUserGesture": true,
+      "fullScreen": "always on: immersive sticky status and navigation bars, edge to edge, shortEdges cutout mode",
+      "androidLink": "the game page shows the Android download link only in browsers; the app adds the class in-android-app in onPageFinished and hides it",
+      "backgroundSave": "onPause sends a pagehide event so saveGame() runs before the WebView pauses; a killed app reloads through the normal save and offline catch-up (R29)",
+      "fullscreenApi": "the page Full screen button hides itself when the browser has no Fullscreen API; the app is already full screen",
+      "signing": {
+        "keystore": "files/android/keystore/tamaphony-release.keystore",
+        "properties": "files/android/keystore.properties",
+        "alias": "tamaphony",
+        "storeType": "PKCS12",
+        "keyAlgorithm": "RSA 4096",
+        "validityDays": 10000,
+        "scheme": "APK Signature Scheme v2",
+        "signerSha256": "c8ff93666f558bdbb89fb9fe77ee26e8c0e9975a2226ff6446a482ae12ffc4e7",
+        "note": "The direct-download key lives in the repository so builds stay reproducible and updates keep the same signature. For Google Play use Play App Signing or make a new private upload key and keep it out of the repository."
+      },
+      "publish": {
+        "decision": "direct APK download now; Google Play later",
+        "directApk": true,
+        "googlePlay": false,
+        "releaseTag": "v1.0.0",
+        "releaseAsset": "tamaphony-1.0.0.apk",
+        "downloadUrl": "https://github.com/treytomes/tamaphony/releases/download/v1.0.0/tamaphony-1.0.0.apk",
+        "releaseUrl": "https://github.com/treytomes/tamaphony/releases/tag/v1.0.0",
+        "downloadPage": "android.html",
+        "gameLink": "android.html",
+        "apkInRepo": "files/android/dist/tamaphony-1.0.0.apk",
+        "buildInfo": "files/android/dist/BUILD-INFO.json",
+        "buildCommand": "cd files/android && ./gradlew assembleRelease && python3 publish_apk.py",
+        "workflow": ".github/workflows/android.yml",
+        "storeNeeds": {
+          "appName": "Tamaphony",
+          "icon": "files/tamaphony/icons/icon-512.png; launcher mipmaps from icon-maskable-512.png",
+          "screenshots": [
+            "files/tamaphony/play-mode-egg-mobile.png",
+            "files/tamaphony/play-mode-lesson-mobile.png",
+            "files/tamaphony/play-mode-v2-mobile.png",
+            "files/tamaphony/pwa-offline-child.png"
+          ],
+          "privacyNote": "files/android/PRIVACY.md and the Privacy note section on android.html",
+          "signingKey": "files/android/keystore/tamaphony-release.keystore (alias tamaphony)",
+          "blockers": [
+            "the owner's Google Play Console account and one-time fee",
+            "store listing and review",
+            "a private upload key (Play App Signing) kept out of the repository"
+          ]
+        }
+      },
+      "note": "Android app for Issue #14. A WebView shell wraps the published game: the build copies the files from files/tamaphony into assets/www, so the app works offline and asks for no permissions. Direct APK download comes first; Google Play comes later when the owner has a Play Console account, a private upload key and a store listing."
     }
   },
   "rules": [
@@ -1548,6 +1624,27 @@ window.TamaphonyRules = {
         "Sprite demo has no rhythm toy and no Play cooldown (R18)"
       ],
       "source": "playWithPet(), startRhythm(), stepGame(), saveGame(), loadGame()"
+    },
+    {
+      "id": "R43-ANDROID-APP",
+      "scope": "both",
+      "when": [
+        "the game is packaged as an Android app, or the shell, bundled assets, signing key, publish route or download page changes"
+      ],
+      "then": [
+        "androidApp sets the app: name Tamaphony, package com.treytomes.tamaphony, versionName 1.0.0 (versionCode 1), compileSdk 35, targetSdk 35, minSdk 24 (Android 7.0)",
+        "the shell is a WebView (MainActivity) that bundles the published game files from files/tamaphony into assets/www at build time and serves them from the local HTTPS origin https://appassets.androidplatform.net/ (entry /lcd-demo.html); sw.js and android.html are not bundled; files/tamaphony stays the one source of truth and R01-R42 stay the same",
+        "the app asks for no permissions: no INTERNET permission, no network requests, no remote content and cleartext traffic off; links to other sites open in the device browser",
+        "offline play: the game starts with no network because every asset is inside the APK; sound: Web Audio starts after the first tap (mediaPlaybackRequiresUserGesture true); saving: DOM storage is on and the pet saves to localStorage; full screen: the app is always immersive (status and navigation bars hidden, edge to edge) and the page hides its Full screen button when the browser has no Fullscreen API",
+        "onPause sends a pagehide event so saveGame() runs before the WebView pauses; allowBackup is false so the save stays on the device; a killed app reloads through the normal save and offline catch-up (R29)",
+        "the Android download link on the game page shows only in browsers: onPageFinished adds the class in-android-app and the link hides; android.html is not bundled",
+        "the release APK is signed with the R43 key (APK Signature Scheme v2) and built by ./gradlew assembleRelease in files/android; publish_apk.py copies it to files/android/dist/tamaphony-1.0.0.apk, writes files/android/dist/BUILD-INFO.json and fills the size and SHA-256 on android.html",
+        "publish decision: direct APK download now from GitHub release v1.0.0 (asset tamaphony-1.0.0.apk), linked from android.html and the game page; Google Play later: it needs the owner's Play Console account, a one-time fee, a store listing, screenshots, a privacy note and a private upload key (Play App Signing)",
+        "store items: app name Tamaphony; icon files/tamaphony/icons/icon-512.png and launcher mipmaps from the maskable icon; screenshots in files/tamaphony; privacy note in files/android/PRIVACY.md and on android.html; signing key files/android/keystore/tamaphony-release.keystore (alias tamaphony)",
+        "the release build is checked: gradle assembleRelease builds; aapt2 badging shows package com.treytomes.tamaphony, versionName 1.0.0, minSdk 24, targetSdk 35 and no permissions; apksigner verifies the v2 signature; the APK holds 126 sprites, 5 icons, lcd-demo.html, rules.js, rules.json, sfx.js and manifest.webmanifest, and the bundled bytes match files/tamaphony; audit_rules.py checks BUILD-INFO.json, the APK and android.html",
+        "the web page service worker cache is tamaphony-v26 and caches android.html; the Android shell does not use the service worker"
+      ],
+      "source": "MainActivity.java (serveBundledAsset, enterImmersive, onPause, onPageFinished), files/android/app/build.gradle (syncWebAssets), files/android/publish_apk.py, files/tamaphony/android.html"
     }
   ]
 };

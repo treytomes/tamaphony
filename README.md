@@ -4,6 +4,8 @@ Tamaphony is a virtual pet simulator with a 126-sprite evolution tree. Raise one
 
 [Play Tamaphony](https://tamagotchi-lcd-demo-ajmr75.freebuff.site/)
 
+Android app: download the signed APK from [the v1.0.0 GitHub release](https://github.com/treytomes/tamaphony/releases/tag/v1.0.0) or the [Android page](https://tamagotchi-lcd-demo-ajmr75.freebuff.site/android.html). Direct download only for now; Google Play comes later.
+
 The project also publishes to GitHub Pages at https://treytomes.github.io/tamaphony/ on every push to `main`, using `.github/workflows/pages.yml`.
 
 ## Project files
@@ -22,6 +24,9 @@ The project also publishes to GitHub Pages at https://treytomes.github.io/tamaph
 - `files/tamaphony/manifest.webmanifest` — app name, colors and icons for installing Tamaphony as an app.
 - `files/tamaphony/sw.js` — service worker that caches the page, knowledge base, sound engine, icons and all 126 sprites for offline play.
 - `files/tamaphony/icons/` — install icons (192 and 512 px, maskable, and Apple touch).
+- `files/tamaphony/android.html` — Android download page with install steps, size, SHA-256 and privacy note.
+- `files/android/` — Android WebView shell project: `MainActivity.java`, Gradle build, signing keystore, `publish_apk.py`, `PRIVACY.md` and the build/test plan. The signed APK is in `files/android/dist/tamaphony-1.0.0.apk`; `BUILD-INFO.json` records its details.
+- `.github/workflows/android.yml` — builds and checks the Android APK on demand and on `v*` tags.
 - `site/` — static site used for the Freebuff deployment. `site/public/` holds the published copy.
 
 ## Install as an app
@@ -31,6 +36,12 @@ The live site is an installable web app (PWA). Open it in a browser that offers 
 Play mode fills the screen and has a **Full screen** button in the header. On a phone, the pet stays on stage while the controls scroll in the panel below it.
 
 For offline support on a local server, use `http://localhost:8000/lcd-demo.html`.
+
+### Android app
+
+Tamaphony is also an independent Android app (Issue #14): package `com.treytomes.tamaphony`, version 1.0.0, Android 7.0 (API 24) or newer. A WebView shell bundles the game files, so the app works offline, saves on the device, plays sound after the first tap and runs full screen. It asks for no permissions and has no INTERNET permission, so it never loads content from the network. The game page shows the Android download link only in browsers.
+
+Download the signed APK `tamaphony-1.0.0.apk` from the [v1.0.0 GitHub release](https://github.com/treytomes/tamaphony/releases/tag/v1.0.0) or from the Android page (`android.html` in the live site, linked from the game page). Direct APK download is the publish route for now. Google Play comes later: it needs the owner's Play Console account, a one-time fee, a store listing and review, and a private upload key (Play App Signing). Store items (app name, icon, screenshots, privacy note, signing key) are listed in `files/android/README.md`; the privacy note is in `files/android/PRIVACY.md`. The signing key is `files/android/keystore/tamaphony-release.keystore` (alias `tamaphony`).
 
 ## Sound
 
@@ -56,9 +67,17 @@ python3 files/tamaphony/build_sprites.py
 python3 files/tamaphony/audit_rules.py
 ```
 
+Build the Android APK (needs JDK 17 and the Android SDK; see `files/android/README.md`):
+
+```sh
+cd files/android
+./gradlew assembleRelease
+python3 publish_apk.py
+```
+
 ## Rules and facts
 
-`files/tamaphony/rules.json` is the canonical knowledge base. It holds named facts (stages, timers, gauges, actions, stomach, stuffy tummy, rhythm toy, play cooldown, sleep, mess, attention call, reactions to care, dreams, growth checkpoints, memories after an angel, growth path check, playtest, grades, lineages, lineage favorites, traits with their effects, save and offline rules) and numbered IF-THEN rules (`R01` to `R42`). This is not a full expert system: there is no inference engine. Both game views read the facts from generated `rules.js`, and the code applies the rules directly. The `playtest` fact block records the hand-style playtest runs and their findings. [RULES.md](files/tamaphony/RULES.md) records the audit findings, including open balance questions.
+`files/tamaphony/rules.json` is the canonical knowledge base. It holds named facts (stages, timers, gauges, actions, stomach, stuffy tummy, rhythm toy, play cooldown, sleep, mess, attention call, reactions to care, dreams, growth checkpoints, memories after an angel, growth path check, playtest, Android app, grades, lineages, lineage favorites, traits with their effects, save and offline rules) and numbered IF-THEN rules (`R01` to `R43`). This is not a full expert system: there is no inference engine. Both game views read the facts from generated `rules.js`, and the code applies the rules directly. The `playtest` fact block records the hand-style playtest runs and their findings. The `androidApp` fact block records the Android shell, bundled assets, signing key, publish route and store needs. [RULES.md](files/tamaphony/RULES.md) records the audit findings, including open balance questions.
 
 ## Game rules
 

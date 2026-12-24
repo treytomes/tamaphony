@@ -1,0 +1,5 @@
+// Tamaphony Android shell (Issue #14). The game files stay in files/tamaphony;
+// the app module copies them into assets at build time so there is one source of truth.
+plugins {
+    id "com.android.application" version "8.7.3" apply false
+}
