@@ -8,6 +8,8 @@ import html as html_lib
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 from collections import Counter
 
@@ -109,6 +111,7 @@ def main():
     rhythm = facts["rhythm"]
     checkpoints = facts["checkpoints"]
     memories = facts["memories"]
+    path_check = facts["pathCheck"]
     sleep = facts["sleep"]
     reactions = facts["reactions"]
     dreams = facts["dreams"]
@@ -141,16 +144,17 @@ def main():
         "R25-DIGEST", "R26-SLEEP-START", "R27-SLEEP-EFFECTS", "R28-SLEEP-WAKE",
         "R29-OFFLINE-PROGRESS", "R30-HAPPY-BOUNCE", "R31-REFUSE-PLAY", "R32-SLEEPY-FACE",
         "R33-DREAM-WAKE", "R34-TRAIT-EFFECTS", "R35-FAVORITE-LINEAGE", "R36-STUFFY-TUMMY",
-        "R37-RHYTHM-PLAY", "R38-GROWTH-CHECKPOINT", "R39-MEMORY-ANGEL",
+        "R37-RHYTHM-PLAY", "R38-GROWTH-CHECKPOINT", "R39-MEMORY-ANGEL", "R40-PATH-CHECK",
     ]
     check(rule_ids[-len(added_rules):] == added_rules,
-          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint and memory rules R19-R39")
+          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory and path check rules R19-R40")
     for rule in rules["rules"]:
         if rule["id"] in added_rules:
-            check(rule["scope"] == "play", f"{rule['id']}: mess, call, stomach and sleep rules are Play only")
+            want_scope = "both" if rule["id"] == "R40-PATH-CHECK" else "play"
+            check(rule["scope"] == want_scope, f"{rule['id']}: scope must be {want_scope}")
     for rid in rule_ids:
         check(rid in rules_md, f"RULES.md rule map is missing {rid}")
-    for done in ("Mess", "Attention call", "Full stomach", "Sleep", "Shorter Play timers", "Mixed grade threshold 40", "Reactions to care", "Dreams after sleep", "Trait effects", "Favorites by lineage", "Overweight / tummy ache", "Music / rhythm toy", "Growth checkpoints", "Memories after an angel"):
+    for done in ("Mess", "Attention call", "Full stomach", "Sleep", "Shorter Play timers", "Mixed grade threshold 40", "Reactions to care", "Dreams after sleep", "Trait effects", "Favorites by lineage", "Overweight / tummy ache", "Music / rhythm toy", "Growth checkpoints", "Memories after an angel", "Check every growth path"):
         check(done in backlog, f"BACKLOG.md must record the done task: {done}")
     check(len(re.findall(r"- \[ \] (.+)", backlog)) >= 5,
           "BACKLOG.md must keep the remaining follow-up ideas as open checkboxes")
@@ -469,6 +473,165 @@ def main():
                 "R29-OFFLINE-PROGRESS"):
         rule = next((r for r in rules["rules"] if r["id"] == rid), {})
         check("R39" in json.dumps(rule), f"{rid} must note its R39 memory modifier")
+    r40 = next((r for r in rules["rules"] if r["id"] == "R40-PATH-CHECK"), {})
+    r40_text = json.dumps(r40)
+    for token in ("27 grade routes per egg line", "81 adult routes", "adult-monarch",
+                  "child-<lineage>-<baby grade>", "teen-<lineage>-<baby grade>-<child grade>",
+                  "adult-<lineage>-<baby grade>-<child grade>-<teen grade>",
+                  "trait name", "lesson", "126 manifest sprites", "all good", "all mixed",
+                  "all poor", "mixed route", "audit_rules.py", "Sprite demo", "egg hatches"):
+        check(token in r40_text, f"R40-PATH-CHECK must state: {token}")
+
+    # ---- 5b. growth path check (R40) --------------------------------------
+    scale = grades["scale"]
+    check(path_check.get("lineages") == 3, "pathCheck.lineages must be 3")
+    check(path_check.get("routesByStage") == {"child": 3, "teen": 9, "adult": 27},
+          "pathCheck.routesByStage must be child 3, teen 9, adult 27")
+    check(path_check.get("adultRoutesTotal") == 81, "pathCheck.adultRoutesTotal must be 81")
+    check(path_check.get("secretMonarch") == 1, "pathCheck.secretMonarch must be 1")
+    check(path_check.get("stagesChecked") == ["baby", "child", "teen", "adult"],
+          "pathCheck.stagesChecked must be baby, child, teen and adult")
+    check(path_check.get("mainPaths") == [
+        {"label": "all good", "path": ["good", "good", "good"], "adult": "Monarch"},
+        {"label": "all mixed", "path": ["mixed", "mixed", "mixed"]},
+        {"label": "all poor", "path": ["poor", "poor", "poor"]},
+        {"label": "mixed route", "path": ["good", "mixed", "poor"]},
+    ], "pathCheck.mainPaths must be all good, all mixed, all poor and good / mixed / poor")
+    check(path_check.get("checks") == ["sprite", "trait name", "lesson", "voice"],
+          "pathCheck.checks must be sprite, trait name, lesson and voice")
+    check(isinstance(path_check.get("note"), str) and "audit_rules.py" in path_check["note"] and
+          "81 adult routes" in path_check["note"] and "Monarch" in path_check["note"] and
+          "Sprite demo" in path_check["note"],
+          "pathCheck.note must cover the 81 routes, Monarch, audit_rules.py and Sprite demo")
+
+    # Every manifest sprite must exist as an SVG file with its name, and have its own voice.
+    sprite_dir = os.path.join(HERE, "sprites")
+    svg_files = sorted(f for f in os.listdir(sprite_dir) if f.endswith(".svg")) if os.path.isdir(sprite_dir) else []
+    manifest_files = sorted(s["id"] + ".svg" for s in sprites)
+    check(svg_files == manifest_files,
+          "sprites/ must hold exactly the 126 manifest SVG files (no missing or extra sprite)")
+    sprite_names = [s["name"] for s in sprites]
+    check(len(sprite_names) == len(set(sprite_names)), "every manifest sprite needs its own name")
+    for sp in sprites:
+        sid = sp["id"]
+        check(sp.get("file") == f"sprites/{sid}.svg", f"{sid}: manifest file must be sprites/{sid}.svg")
+        svg_path = os.path.join(sprite_dir, sid + ".svg")
+        if os.path.isfile(svg_path):
+            svg = read(svg_path)
+            check(svg.startswith("<svg") and 'viewBox="0 0 16 16"' in svg,
+                  f"{sid}: SVG must be a 16x16 sprite")
+            check('aria-label="' + html_lib.escape(sp["name"], quote=True) + '"' in svg,
+                  f"{sid}: SVG aria-label must be the manifest name {sp['name']!r}")
+
+    # sfx.js voice rules: parse constants and interaction branches must cover every sprite.
+    src_lineages = re.search(r"const LINEAGE_WORD = \[(.*?)\];", sfx)
+    src_babies = re.search(r"const BABY_LINEAGE = \{(.*?)\}\;", sfx)
+    src_interactions = re.search(r"const INTERACTIONS = \[(.*?)\];", sfx)
+    sfx_lineages = set(re.findall(r'"([a-z]+)"', src_lineages.group(1))) if src_lineages else set()
+    sfx_babies = dict(re.findall(r'(\w+):\s*"([a-z]+)"', src_babies.group(1))) if src_babies else {}
+    sfx_interactions = re.findall(r'"([a-z]+)"', src_interactions.group(1)) if src_interactions else []
+    check(sfx_lineages == set(lineages), "sfx.js LINEAGE_WORD must cover the three lineages")
+    check(set(sfx_babies.values()) == set(lineages) and len(sfx_babies) == 3,
+          "sfx.js BABY_LINEAGE must map the 3 lineage babies")
+    check(sfx_interactions == ["pet", "select", "feed", "play", "hatch", "fresh", "evolve", "sick", "angel"],
+          "sfx.js INTERACTIONS must list the 9 sounds")
+    for action in sfx_interactions:
+        check(f'action === "{action}"' in sfx, f"sfx.js patternFor must have a {action} sound")
+    for token in ("const PROFILE_CACHE = new Map();",
+                  "const rnd = mulberry32(hashString(info.id) ^ 0xa53c9e17);",
+                  "PROFILE_CACHE.set(info.id, profile);", "function parseSprite(id)"):
+        check(token in sfx, f"sfx.js must seed each sprite id's own voice: {token}")
+
+    def sfx_voice_ok(sp):
+        """Mirror sfx.js parseSprite; the fallback voice means the sprite has no voice of its own."""
+        sid = sp["id"]
+        stage = sp["stage"]
+        parts = sid.split("-")
+        grades = sp.get("path", [])
+        if sid in ("state-sick", "state-angel"):
+            return stage == "state" and "lineage" not in sp and len(parts) == 2
+        if parts[0] == "egg":
+            lin = parts[1] if len(parts) == 2 else ""
+            return (stage == "egg" and lin in sfx_lineages and
+                    any(cfg["egg"] == sid for cfg in lineages.values()))
+        if parts[0] == "baby":
+            lin = sfx_babies.get(parts[1]) if len(parts) == 2 else None
+            return (stage == "baby" and lin in lineages and lineages[lin]["baby"] == sid)
+        if sid == "adult-monarch":
+            return stage == "adult" and sp.get("lineage") == "secret" and not grades
+        if parts[0] in ("child", "teen", "adult"):
+            return (stage == parts[0] and sp.get("lineage") in sfx_lineages and
+                    parts[1] == sp.get("lineage") and list(parts[2:]) == list(grades) and
+                    all(g in scale for g in grades) and
+                    len(grades) == progression["routeLengthByStage"][stage])
+        return False
+
+    def check_route_sprite(sid, stage, lin, path, secret=False):
+        sp = sprite_ids.get(sid)
+        check(sp is not None, f"route sprite missing from manifest: {sid}")
+        if sp is None:
+            return
+        check(sp["stage"] == stage, f"{sid}: stage must be {stage}")
+        if secret:
+            check(sp.get("lineage") == "secret" and sp["name"] == "Monarch",
+                  f"{sid}: secret Monarch entry must be the Monarch")
+        elif stage in ("child", "teen", "adult"):
+            check(sp.get("lineage") == lin, f"{sid}: lineage must be {lin}")
+            check(sp.get("path") == list(path), f"{sid}: path must be {list(path)}")
+            expected_traits = [facts["traits"][st][g]["name"]
+                               for st, g in zip(("baby", "child", "teen"), path)][:len(path)]
+            check(sp.get("traits") == expected_traits,
+                  f"{sid}: manifest traits must match rules.json traits for {path}")
+        check(sp.get("file") == f"sprites/{sid}.svg", f"{sid}: file must be sprites/{sid}.svg")
+        check(os.path.isfile(os.path.join(sprite_dir, sid + ".svg")), f"{sid}: SVG file is missing")
+        check(sfx_voice_ok(sp), f"{sid}: sfx.js has no voice of its own for this sprite id")
+
+    route_count = 0
+    for lin, cfg in lineages.items():
+        check_route_sprite(cfg["egg"], "egg", lin, [])
+        check_route_sprite(cfg["baby"], "baby", lin, [])
+        for g1 in scale:
+            check_route_sprite(f"child-{lin}-{g1}", "child", lin, [g1])
+            for g2 in scale:
+                check_route_sprite(f"teen-{lin}-{g1}-{g2}", "teen", lin, [g1, g2])
+                for g3 in scale:
+                    route_count += 1
+                    path = [g1, g2, g3]
+                    if path == ["good", "good", "good"]:
+                        check_route_sprite(facts["special"]["monarch"]["sprite"], "adult", lin, path, secret=True)
+                    else:
+                        check_route_sprite(f"adult-{lin}-{g1}-{g2}-{g3}", "adult", lin, path)
+                    for st, g in zip(("baby", "child", "teen"), path):
+                        info = facts["traits"][st][g]
+                        check(bool(info["name"].strip()) and bool(info["lesson"].strip()) and
+                              bool(info["effect"]["text"].strip()),
+                              f"route {lin} {'/'.join(path)}: {st} {g} needs trait name, lesson and effect text")
+    check(route_count == 81 == path_check.get("adultRoutesTotal"),
+          "the path check must cover all 81 adult routes (27 per egg line)")
+
+    # Deep voice check with the real sfx.js when node is available.
+    node = shutil.which("node")
+    if node:
+        probe = (
+            "const s=require(process.argv[1]);const ids=JSON.parse(process.argv[2]);"
+            "const bad=[];const seen=new Set();"
+            "for(const id of ids){const info=s.parseSprite(id),p=s.profileFor(id);"
+            "if(info.id!==id||p.id!==id)bad.push('parse '+id);"
+            "const k=[p.base,p.wave,p.duty,p.bits,p.noise,p.noiseHz,p.lenScale,p.detune].join('|');"
+            "if(seen.has(k))bad.push('dup voice '+id);seen.add(k);"
+            "for(const a of s.INTERACTIONS){if(!s.patternFor(id,a).events.length)bad.push('no '+a+' '+id);}}"
+            "process.stdout.write(JSON.stringify(bad));"
+        )
+        try:
+            out = subprocess.run([node, "-e", probe, sfx_path, json.dumps([s["id"] for s in sprites])],
+                                 capture_output=True, text=True, timeout=30)
+            if out.returncode == 0:
+                bad = json.loads(out.stdout or "[]")
+                check(bad == [], f"sfx.js voice check failed: {bad[:5]}")
+            else:
+                check(False, "sfx.js voice check could not run: " + (out.stderr.strip()[:200] or "node error"))
+        except Exception as exc:
+            check(False, f"sfx.js voice check could not run: {exc}")
 
     for special_sprite in (facts["states"]["sickSprite"], facts["states"]["angelSprite"]):
         check(special_sprite in sprite_ids, f"unknown state sprite {special_sprite}")
@@ -811,7 +974,11 @@ def main():
         f"then a {call['cooldownSeconds']}-second cooldown.",
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
-        "`R01` to `R39`", "BACKLOG.md",
+        "`R01` to `R40`", "BACKLOG.md",
+        "growth path check",
+        "Growth path check: every egg line has 3 children, 9 teens and 27 adults, so there are 81 adult routes (plus the secret Monarch).",
+        "The audit checks all routes for the right sprite file, trait names, lessons and seeded voice, and that no sprite or voice is missing.",
+        "The four main paths (all good, all mixed, all poor, and the mixed route good / mixed / poor) are also checked on the real Play page.",
     ]
     for token in readme_tokens:
         check(token in readme, f"README is missing or contradicts a rule fact: {token!r}")
@@ -860,7 +1027,6 @@ def main():
     for token in ("R37-RHYTHM-PLAY", "rhythm.beats", "rhythm.goodJoyGain", "rhythm.missJoyGain",
                   "Tap when the pet hops!", "gameRhythm", "g-beat-hop", "3-hop rhythm round"):
         check(token in rules_md, f"RULES.md must describe the rhythm toy details: {token}")
-    check("`R01` to `R39`" in rules_md, "RULES.md must number the rules R01 to R39")
     check("growth checkpoints" in rules_md, "RULES.md must list growth checkpoints in the facts")
     check("### Added in this pass (growth checkpoints)" in rules_md,
           "RULES.md must record the growth checkpoints pass")
@@ -875,6 +1041,15 @@ def main():
     for token in ("R39-MEMORY-ANGEL", "tamaphony-angels-v1", "memories.headStartJoy", "memories.maxEntries",
                   "In memory of", "gameMemory", "lifespan", "traits", "Sprite demo"):
         check(token in rules_md, f"RULES.md must describe the memories details: {token}")
+    check("`R01` to `R40`" in rules_md, "RULES.md must number the rules R01 to R40")
+    check("growth path check" in rules_md, "RULES.md must list growth path check in the facts")
+    check("### Added in this pass (growth path check)" in rules_md,
+          "RULES.md must record the growth path check pass")
+    check("tamaphony-v21" in rules_md, "RULES.md must state the growth path check cache version tamaphony-v21")
+    for token in ("R40-PATH-CHECK", "81 adult routes", "27 grade routes", "adult-monarch",
+                  "audit_rules.py", "all good", "all mixed", "all poor", "mixed route",
+                  "voice", "126"):
+        check(token in rules_md, f"RULES.md must describe the growth path check details: {token}")
 
     return report()
 

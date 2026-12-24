@@ -436,6 +436,64 @@ window.TamaphonyRules = {
       "memoryTitle": "In memory of",
       "tip": "Each pet that becomes an angel goes into a short memory list, and the next new egg starts with +5 Joy and an \"In memory of...\" flash.",
       "note": "When a pet becomes an angel (R12), Play adds one memory to a short local list saved under tamaphony-angels-v1: its name (the short name of its last form sprite), its lineage, the traits it learned (R07, in order) and its lifespan in seconds (from egg start to angel). The list keeps the newest memories.maxEntries (5) entries and drops the oldest. When the next new egg starts (R01, Start fresh or an egg button), the newest memory that has not given a head start yet is used once: Joy starts at gauges.joy.playStart + memories.headStartJoy (75, capped at 100), the memory is marked as given in the list, and the flash area shows 'In memory of <name>! +5 Joy' instead of 'An egg!'. Each memory gives a head start to one egg only; other memories stay in the list. While the egg is on screen, the memory card (#gameMemory) shows the name, lifespan and traits of the honored pet. The list is checked on load: bad JSON, a wrong version, a bad list and bad entries are ignored or dropped; a missing list loads as empty. The pet save adds the pet's age (for lifespan) and the honored memory while it is an egg (R17). Offline catch-up cannot make an angel (R29), so it adds no memory. Sprite demo has none (R18)."
+    },
+    "pathCheck": {
+      "lineages": 3,
+      "routesByStage": {
+        "child": 3,
+        "teen": 9,
+        "adult": 27
+      },
+      "adultRoutesTotal": 81,
+      "secretMonarch": 1,
+      "stagesChecked": [
+        "baby",
+        "child",
+        "teen",
+        "adult"
+      ],
+      "mainPaths": [
+        {
+          "label": "all good",
+          "path": [
+            "good",
+            "good",
+            "good"
+          ],
+          "adult": "Monarch"
+        },
+        {
+          "label": "all mixed",
+          "path": [
+            "mixed",
+            "mixed",
+            "mixed"
+          ]
+        },
+        {
+          "label": "all poor",
+          "path": [
+            "poor",
+            "poor",
+            "poor"
+          ]
+        },
+        {
+          "label": "mixed route",
+          "path": [
+            "good",
+            "mixed",
+            "poor"
+          ]
+        }
+      ],
+      "checks": [
+        "sprite",
+        "trait name",
+        "lesson",
+        "voice"
+      ],
+      "note": "A full growth run takes one of 27 grade routes per egg line: 3 lineages x 3 baby grades x 3 child grades x 3 teen grades = 81 adult routes, plus the secret Monarch when all three grades are good. Each stage must show the right sprite file, trait name, lesson text and seeded voice. The small path check in audit_rules.py checks every route, the sprite files, the trait data and the sfx.js voices; the real Play page is also checked on the 4 main paths (all good, all mixed, all poor and the mixed route good / mixed / poor). The check is read-only and changes no rule number; Sprite demo keeps the same forms and voices."
     }
   },
   "rules": [
@@ -1124,6 +1182,25 @@ window.TamaphonyRules = {
         "memories change no Care, grade, timer or sound; the +5 starting Joy is the only number change; a fresh egg without a memory is unchanged; Sprite demo has none (R18)"
       ],
       "source": "recordMemory(), loadMemories(), saveMemories(), takeMemory(), defaultAge(), formatLifespan(), startGame(), loadGame(), saveGame(), stepGame(), renderGame()"
+    },
+    {
+      "id": "R40-PATH-CHECK",
+      "scope": "both",
+      "when": [
+        "a full growth run goes from egg to adult through 3 graded stages (baby, child, teen)",
+        "or the sprite tree, trait data or voice map changes"
+      ],
+      "then": [
+        "a route is 3 grades (baby, child, teen), one of 27 grade routes per egg line: 3 lineages x 27 = 81 adult routes, plus the secret Monarch (R15) for good / good / good",
+        "each stage picks its sprite: egg = lineage egg; baby = lineage baby; child = child-<lineage>-<baby grade>; teen = teen-<lineage>-<baby grade>-<child grade>; adult = adult-<lineage>-<baby grade>-<child grade>-<teen grade>, replaced by adult-monarch when all three grades are good",
+        "each growing stage shows its trait name, lesson and effect text from facts.traits[stage][grade] (R07); the 3 chips show the learned traits in order",
+        "every one of the 126 manifest sprites has a matching SVG file under sprites/, a manifest entry with the same stage, lineage, grade, path and trait names, and its own seeded voice in sfx.js",
+        "every manifest sprite id must parse to itself in sfx.js (no fallback voice), and every interaction (pet, select, feed, play, hatch, fresh, evolve, sick, angel) must build a non-empty sound pattern for it",
+        "the small path check in audit_rules.py checks all 27 grade routes for each of the 3 lineages and the Monarch: the route sprite ids exist in the manifest and as SVG files, the manifest traits match rules.json traits, every trait name, lesson and effect text is present, and sfx.js accepts every sprite id",
+        "the 4 main paths (all good, all mixed, all poor and the mixed route good / mixed / poor) are also checked on the real Play page: the egg hatches to the lineage baby (checked for each egg line), then each growing stage grows with the right sprite, trait names, lessons and sounds",
+        "the path check is read-only: it adds no save field, no sound, no sprite and no rule number, and Sprite demo keeps the same forms and voices"
+      ],
+      "source": "audit_rules.py path check, sfx.js parseSprite(), profileFor(), patternFor(), lcd-demo.html evolveGame(), setLesson(), renderGame()"
     }
   ]
 };
