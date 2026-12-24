@@ -154,9 +154,10 @@ def main():
             check(rule["scope"] == want_scope, f"{rule['id']}: scope must be {want_scope}")
     for rid in rule_ids:
         check(rid in rules_md, f"RULES.md rule map is missing {rid}")
-    for done in ("Mess", "Attention call", "Full stomach", "Sleep", "Shorter Play timers", "Mixed grade threshold 40", "Reactions to care", "Dreams after sleep", "Trait effects", "Favorites by lineage", "Overweight / tummy ache", "Music / rhythm toy", "Growth checkpoints", "Memories after an angel", "Check every growth path", "Offline angel rule"):
+    for done in ("Mess", "Attention call", "Full stomach", "Sleep", "Shorter Play timers", "Mixed grade threshold 40", "Reactions to care", "Dreams after sleep", "Trait effects", "Favorites by lineage", "Overweight / tummy ache", "Music / rhythm toy", "Growth checkpoints", "Memories after an angel", "Check every growth path", "Offline angel rule",
+                "Sick clock carries over a new stage"):
         check(done in backlog, f"BACKLOG.md must record the done task: {done}")
-    check(len(re.findall(r"- \[ \] (.+)", backlog)) >= 4,
+    check(len(re.findall(r"- \[ \] (.+)", backlog)) >= 3,
           "BACKLOG.md must keep the remaining follow-up ideas as open checkboxes")
 
     # ---- 2. stage and progression facts -----------------------------------
@@ -501,6 +502,31 @@ def main():
           "a Care 78 pet must become an angel about 788 s (13 min 8 s) into an offline break")
     check(round(100 / (offline["careDecayMultiplier"] * play["careDecayPerSecond"]) + sick_s) == 1008,
           "a full-Care pet must become an angel about 1008 s (16 min 48 s) into an offline break")
+    r13 = next((r for r in rules["rules"] if r["id"] == "R13-GROWTH-BEFORE-ANGEL"), {})
+    r13_text = json.dumps(r13, ensure_ascii=False)
+    for token in ("growth (R05) happens first", "sick clock keeps counting across the stage change",
+                  "a new stage does not clear it", "becomes an angel on the same tick",
+                  "its R39 memory uses the new form", "Shy Start care cushion",
+                  "decay -> mess -> digest -> growth -> sick -> angel -> sleep -> call"):
+        check(token in r13_text, f"R13-GROWTH-BEFORE-ANGEL must state: {token}")
+    r12 = next((r for r in rules["rules"] if r["id"] == "R12-ANGEL"), {})
+    r12_text = json.dumps(r12, ensure_ascii=False)
+    check("a new stage does not reset it" in r12_text and "on a new egg (R01)" in r12_text,
+          "R12-ANGEL must state that only Care > 0 or a new egg resets the sick clock")
+    r05 = next((r for r in rules["rules"] if r["id"] == "R05-GROW-STAGE"), {})
+    r05_text = json.dumps(r05, ensure_ascii=False)
+    check("carries over to the new stage (R13)" in r05_text and "reset stage averages and the sick clock" not in r05_text,
+          "R05-GROW-STAGE must carry the sick clock over to the new stage (R13)")
+    r11 = next((r for r in rules["rules"] if r["id"] == "R11-SICK"), {})
+    check("sick clock carries over a new stage (R13)" in json.dumps(r11, ensure_ascii=False),
+          "R11-SICK must note that the sick clock carries over a new stage (R13)")
+    r04 = next((r for r in rules["rules"] if r["id"] == "R04-EGG-HATCH"), {})
+    check("sick clock starts at 0" in json.dumps(r04, ensure_ascii=False),
+          "R04-EGG-HATCH must state that the new baby's sick clock starts at 0")
+    check("carries over a new stage" in json.dumps(progression, ensure_ascii=False),
+          "progression.note must state that the sick clock carries over a new stage")
+    check("does not reset the sick clock" in json.dumps(r29, ensure_ascii=False),
+          "R29-OFFLINE-PROGRESS must note that a stage change does not reset the sick clock")
     r40 = next((r for r in rules["rules"] if r["id"] == "R40-PATH-CHECK"), {})
     r40_text = json.dumps(r40)
     for token in ("27 grade routes per egg line", "81 adult routes", "adult-monarch",
@@ -1088,6 +1114,26 @@ def main():
     for token in ("R29-OFFLINE-PROGRESS", "offline.careDecayMultiplier", "0.1", "0.03", "pauseSickClock",
                   "offline angel", "13 min 8 s", "16 min 48 s", "Issue #10", "0.1 per second"):
         check(token in rules_md, f"RULES.md must describe the offline angel rule details: {token}")
+    check("### Tuned in this pass (sick clock carries over)" in rules_md,
+          "RULES.md must record the sick clock carries over pass")
+    check("tamaphony-v23" in rules_md, "RULES.md must state the sick clock cache version tamaphony-v23")
+    for token in ("R13-GROWTH-BEFORE-ANGEL", "sick clock carries over a new stage", "Issue #11",
+                  "does not reset it", "Shy Start care cushion", "same tick", "tamaphony-v23"):
+        check(token in rules_md, f"RULES.md must describe the sick clock over stage changes: {token}")
+    check("The sick clock carries over a new stage: growth does not reset it." in readme,
+          "README must state that the sick clock carries over a new stage")
+    check("A new stage resets the sick clock" not in readme and "A new stage resets the sick clock" not in rules_md,
+          "README and RULES.md must not say that a new stage resets the sick clock")
+    check("new stage resets the sick clock" not in html,
+          "page copy must not say that a new stage resets the sick clock")
+    evolve_match = re.search(r"function evolveGame\(\) \{(.*?)\n  \}\n", html, re.S)
+    evolve_src = evolve_match.group(1) if evolve_match else ""
+    check(evolve_src.count("g.zeroTime = 0") == 1,
+          "evolveGame must reset the sick clock only at egg hatch, not at a stage change (R13)")
+    check("life.careTime = 0;\n    // R13: the sick clock keeps counting across a stage change; only the egg has no sick clock.\n    if (prevStage === \"egg\") life.zeroTime = 0;" in html,
+          "demo evolve must keep the sick clock across a stage change and reset it only for the egg (R13)")
+    check("R13: the sick clock keeps counting across a stage change" in html,
+          "page and demo clocks must note the R13 sick clock carry-over")
 
     return report()
 

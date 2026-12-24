@@ -114,7 +114,7 @@
         "sleep",
         "call"
       ],
-      "note": "On one game tick: decay, mess extra Joy drain, digestion, growth, sickness, angel, sleep, then attention call. Growth is checked before the angel rule. A new stage resets the sick clock. Egg skips decay, mess, digestion, sickness, sleep and calls. Angel freezes."
+      "note": "On one game tick: decay, mess extra Joy drain, digestion, growth, sickness, angel, sleep, then attention call. Growth is checked before the angel rule. The sick clock carries over a new stage and is not reset by growth. Egg skips decay, mess, digestion, sickness, sleep and calls. Angel freezes."
     },
     "gauges": {
       "care": {
@@ -553,7 +553,7 @@
         "stage := baby",
         "sprite := the baby fixed by the egg lineage",
         "timer := stages.baby.playSeconds in Play, or stages.baby.demoSeconds in Sprite demo",
-        "reset route, grades, averages and sick clock",
+        "reset route, grades and averages; the sick clock starts at 0 (the egg has no sick clock)",
         "play the hatch sound"
       ],
       "source": "evolveGame(), evolve()"
@@ -571,7 +571,7 @@
         "baby -> child, child -> teen, teen -> adult; choose the next sprite from the route",
         "timer := next stage's Play or demo seconds, or 0 for adult",
         "fullness, the stuffy timer, sleepiness, an active sleep and the call cooldown carry over to the next stage",
-        "reset stage averages and the sick clock",
+        "reset stage averages; the sick clock is not reset and carries over to the new stage (R13)",
         "an active rhythm round ends at once with no more beats (R37); Play saves, shows the trait lesson and plays the evolve sound; Sprite demo plays the evolve sound",
         "reset the stage first-Play flag on every new stage (R34)"
       ],
@@ -674,6 +674,7 @@
       "then": [
         "show the state-sick sprite",
         "start or continue the sick clock and play the sick warning once",
+        "the sick clock carries over a new stage (R13); it clears only when care becomes > 0 (digestion after feeding, or the Shy Start care cushion) or on a new egg (R01)",
         "Play disables Play and keeps Feed available; feeding raises fullness, and digestion raises care above 0 on the next tick and clears the sick clock",
         "care 0 wakes a sleeping pet with no Joy loss (R27), so the sick state replaces sleep and Feed becomes available",
         "Sprite demo free mode shows sick at care 0 but has no angel clock; growth mode runs R12"
@@ -692,7 +693,7 @@
         "timer := 0, terminal state; the pet can no longer be fed or played",
         "clear mess, call, stomach fullness, stuffy timer, sleepiness, sleep state and any rhythm round (R37); sprite := state-angel; play the angel sound; Play saves once",
         "when the pet becomes an angel, add its R39 memory to the local memory list: name (short name of its last form sprite), lineage, learned traits and lifespan (seconds from egg start to angel)",
-        "sick clock resets to 0 when digestion raises care > 0 after feeding, or when a new stage starts"
+        "sick clock resets to 0 only when care > 0 (digestion raises care above 0 after feeding, or the Shy Start care cushion), or on a new egg (R01); a new stage does not reset it (R13)"
       ],
       "source": "gameTick(), tick()"
     },
@@ -703,7 +704,10 @@
         "on the same tick, a growing stage's timer <= 0 and the sick clock would reach 8 seconds"
       ],
       "then": [
-        "growth (R05) happens first and resets the sick clock, so the pet enters the new stage instead of becoming an angel",
+        "growth (R05) happens first, so the pet enters the new stage, learns its trait and shows its new sprite",
+        "the sick clock keeps counting across the stage change: a new stage does not clear it (R05)",
+        "after growth, if care is still <= 0 and the sick clock reaches 8 seconds on that tick, the pet becomes an angel on the same tick (R12); its R39 memory uses the new form",
+        "if growth raised care above 0 (Shy Start care cushion, R34), the sick clock clears as in R12",
         "tick order is decay -> mess -> digest -> growth -> sick -> angel -> sleep -> call"
       ],
       "source": "gameTick(), tick()"
@@ -968,7 +972,7 @@
         "run the normal Play tick rules for the elapsed time in steps of offline.stepSeconds (0.1 s): R08 decay (Care decay uses offline.careDecayMultiplier 0.1: 0.1 per second awake, 0.03 per second asleep), R20 mess drain, R25 digest, R36 stuffy timer countdown, R05/R06 growth and grades, R11 sickness, R26-R28 sleep (a full nap runs the R33 dream wake; the Joy gain applies, but no bubble or flash shows) and R22-R24 calls",
         "the egg timer also runs: the egg hatches after its timer and the baby continues to age",
         "time-weighted care averages include the offline time, so an ignored offline stage lowers its grade",
-        "the sick clock runs offline (offline.pauseSickClock is false): after 8 consecutive seconds at Care 0 during catch-up the pet becomes an angel, and catch-up stops at the angel; with Care above 0 on return the normal 8-second sick window applies if Care reaches 0 online",
+        "the sick clock runs offline (offline.pauseSickClock is false): after 8 consecutive seconds at Care 0 during catch-up the pet becomes an angel, and catch-up stops at the angel; a stage change during catch-up does not reset the sick clock (R13); with Care above 0 on return the normal 8-second sick window applies if Care reaches 0 online",
         "with the slower offline Care decay, a full-Care pet left awake lasts about 16 min 48 s before it becomes an angel, and a Care 78 pet lasts about 13 min 8 s; naps add time because Care decays 10 times slower asleep too (an egg left alone from birth became an angel at about 854 s); a short break that ends before Care hits 0 is safe",
         "no sounds, flashes or pet saves run during the catch-up (the R39 memory list is still written when an offline angel adds a memory); after it, save once with a new savedAt and show 'Welcome back! <time> away.' (for example '30 s', '1 min 40 s' or '8 h')",
         "offline time is capped at offline.maxSeconds (8 hours); a save with no savedAt gets no offline progress",

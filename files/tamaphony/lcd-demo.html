@@ -1194,7 +1194,8 @@
     life.timer = STAGES[life.stage] || 0;
     life.careSum = 0;
     life.careTime = 0;
-    life.zeroTime = 0;
+    // R13: the sick clock keeps counting across a stage change; only the egg has no sick clock.
+    if (prevStage === "egg") life.zeroTime = 0;
     sound(prevStage === "egg" ? "hatch" : "evolve", life.sprite, !!opts.user);
   }
 
@@ -1324,7 +1325,7 @@
           life.careSum += care * dt;        // R06 average care for this stage
           life.careTime += dt;
           life.timer -= dt;
-          // R13: growth runs before the angel rule and resets the sick clock.
+          // R13: growth runs before the angel rule; the sick clock keeps counting across the stage change.
           if (life.timer <= 0) evolve();
         }
         if (life.stage !== "angel") {
@@ -2103,7 +2104,7 @@
       g.path = [];
       g.careSum = 0;
       g.careTime = 0;
-      g.zeroTime = 0;
+      g.zeroTime = 0; // R13: the egg has no sick clock, so a new baby starts at 0.
       g.stuffyTimer = 0;
       g.stagePlayed = false;
       g.shyBonus = false;
@@ -2140,7 +2141,7 @@
     g.timer = PLAY_TIME[g.stage] || 0;
     g.careSum = 0;
     g.careTime = 0;
-    g.zeroTime = 0;
+    // R13: the sick clock keeps counting across a stage change; growth does not reset it.
     g.stagePlayed = false;
     saveGame();
     setLesson(s, grade, true);
@@ -2555,7 +2556,7 @@
     }
     {
         g.age += dt; // R39: lifespan counts every Play second from the new egg.
-        // R08/R27 decay runs before R06 care sampling and growth (R13).
+        // R08/R27 decay runs before R06 care sampling and growth (R13); growth keeps the sick clock.
         // R34: Wild Streak speeds awake Joy decay.
         // R29: offline Care decays 10 times slower.
         const decay = CARE_DECAY * (g.asleep ? SLEEP.careDecayMultiplier : 1) * (offline ? OFFLINE.careDecayMultiplier : 1);
