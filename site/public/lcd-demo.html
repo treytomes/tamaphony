@@ -381,6 +381,17 @@
   }
   .g-face[hidden] { display: none !important; }
   .g-face svg { width: 80%; height: 80%; display: block; }
+  .g-stuffy {
+    position: absolute; left: 50%; bottom: clamp(26px, 3.4vw, 40px); z-index: 4;
+    width: clamp(30px, 3.6vw, 42px); height: clamp(30px, 3.6vw, 42px);
+    display: grid; place-items: center; pointer-events: none;
+    background: #fff5dd; border: 2px solid var(--ink); border-radius: 50%;
+    box-shadow: 0 2px 0 rgba(43, 47, 58, .25);
+    transform: translateX(-50%); animation: g-stuffy-wobble 1.6s ease-in-out infinite;
+  }
+  .g-stuffy[hidden] { display: none !important; }
+  .g-stuffy svg { width: 80%; height: 80%; display: block; }
+  @keyframes g-stuffy-wobble { 50% { transform: translateX(-50%) rotate(5deg); } }
   @keyframes g-face-in {
     0% { opacity: 0; transform: scale(.7) translateY(4px); }
     12%, 82% { opacity: 1; transform: scale(1) translateY(0); }
@@ -664,6 +675,15 @@
               </svg>
             </button>
             <div class="g-dream" id="gameDream" aria-hidden="true" hidden></div>
+            <div class="g-stuffy" id="gameStuffy" aria-hidden="true" hidden>
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="8" cy="8" r="7" fill="#ffd9a0" stroke="#2b2f3a" stroke-width="1.4"/>
+                <path d="M4.2 6.2l2.4 1.2M11.8 6.2l-2.4 1.2" fill="none" stroke="#2b2f3a" stroke-width="1.3" stroke-linecap="round"/>
+                <path d="M5.6 10.8c1.6-.9 3.2-.9 4.8 0" fill="none" stroke="#2b2f3a" stroke-width="1.3" stroke-linecap="round"/>
+                <circle cx="4.4" cy="9.4" r="1.1" fill="#e88f8f"/>
+                <circle cx="11.6" cy="9.4" r="1.1" fill="#e88f8f"/>
+              </svg>
+            </div>
             <div class="g-meter" aria-hidden="true"><span id="gameCareFill"></span></div>
           </div>
           <div class="keys" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -724,7 +744,7 @@
           <small>Clears the saved pet. The game saves by itself.</small>
         </div>
       </div>
-      <p class="game-tip" id="gameTip">New pets start as an egg. Egg: 10 s · Baby: 30 s · Child: 1 min · Teen: 1 min 30 s. A full egg-to-adult run takes 3 min 10 s. Feed fills the stomach; digestion adds Care over time. Feed 3 times → mess; tap the mess to clean it. Care or Joy under 30 → the pet calls; tap the pet to answer. After 100 s awake, a 20 s nap: Care drains slower, Joy refills; tap to wake. Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ 65, mixed ≥ 40, poor &lt; 40. All three good → secret Monarch. Each trait also changes one small number. Each lineage has a favorite: Dawn loves the sunrise snack (Feed), Moss loves leaf chase (Play), Star loves star tag (Play). A favorite gives +4 Joy and a happy bounce. If the page is closed, the pet still ages and loses Care (up to 8 hours); it cannot become an angel while you are away.</p>
+      <p class="game-tip" id="gameTip">New pets start as an egg. Egg: 10 s · Baby: 30 s · Child: 1 min · Teen: 1 min 30 s. A full egg-to-adult run takes 3 min 10 s. Feed fills the stomach; digestion adds Care over time. Three quick Feeds make a 12 s tummy ache: Feed gives +1 Joy instead of +3 until it passes. Feed 3 times → mess; tap the mess to clean it. Care or Joy under 30 → the pet calls; tap the pet to answer. After 100 s awake, a 20 s nap: Care drains slower, Joy refills; tap to wake. Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ 65, mixed ≥ 40, poor &lt; 40. All three good → secret Monarch. Each trait also changes one small number. Each lineage has a favorite: Dawn loves the sunrise snack (Feed), Moss loves leaf chase (Play), Star loves star tag (Play). A favorite gives +4 Joy and a happy bounce. If the page is closed, the pet still ages and loses Care (up to 8 hours); it cannot become an angel while you are away.</p>
     </aside>
   </div>
 </section>
@@ -1422,6 +1442,7 @@
   const CARE_DECAY = F.play.careDecayPerSecond;
   const JOY_DECAY = F.play.joyDecayPerSecond;
   const STOMACH = F.stomach;
+  const STUFFY = F.stuffy;
   const SLEEP = F.sleep;
   const OFFLINE = F.offline;
   const FEED_JOY = F.play.feed.joyGain;
@@ -1562,6 +1583,7 @@
         callTime: g.callTime,
         callCooldown: g.callCooldown,
         fullness: g.fullness,
+        stuffyTimer: g.stuffyTimer,
         asleep: g.asleep,
         sleepTimer: g.sleepTimer,
         sleepiness: g.sleepiness,
@@ -1635,6 +1657,7 @@
       if (!callReason) callTime = 0;
       // Stomach and sleep fields are optional so older saves load clean and awake.
       let fullness = clampNumber(s.fullness, 0, STOMACH.capacity, 0);
+      let stuffyTimer = clampNumber(s.stuffyTimer, 0, STUFFY.seconds, 0);
       let asleep = s.asleep === true;
       let sleepTimer = clampNumber(s.sleepTimer, 0, SLEEP_MAX, 0);
       let sleepiness = clampNumber(s.sleepiness, 0, SLEEP.sleepyAfterAwakeSeconds, 0);
@@ -1644,6 +1667,7 @@
       let giftTimer = clampNumber(s.giftTimer, 0, GIFT.intervalSeconds, 0);
       if (s.stage === "egg" || s.stage === "angel") {
         fullness = 0;
+        stuffyTimer = 0;
         asleep = false;
         sleepTimer = 0;
         sleepiness = 0;
@@ -1699,6 +1723,7 @@
         callTime,
         callCooldown,
         fullness,
+        stuffyTimer,
         asleep,
         sleepTimer,
         sleepiness,
@@ -1862,6 +1887,7 @@
       callTime: 0,
       callCooldown: 0,
       fullness: 0,
+      stuffyTimer: 0,
       asleep: false,
       sleepTimer: 0,
       sleepiness: 0,
@@ -1901,6 +1927,7 @@
       g.careSum = 0;
       g.careTime = 0;
       g.zeroTime = 0;
+      g.stuffyTimer = 0;
       g.stagePlayed = false;
       g.shyBonus = false;
       g.giftTimer = 0;
@@ -1955,6 +1982,9 @@
       petImg.alt = shortName(id);
     }
     const asleep = g.asleep && !sick && st !== "egg" && st !== "angel";
+    const stuffyShown = g.stuffyTimer > 0 && F.stages[st].feedAllowed && !sick && !asleep;
+    const stuffyEl = $("gameStuffy");
+    if (stuffyEl.hidden === stuffyShown) stuffyEl.hidden = !stuffyShown;
     lcd.classList.toggle("sick", sick);
     petWrap.classList.toggle("sleeping", asleep);
     petWrap.setAttribute("aria-label", asleep
@@ -2026,6 +2056,7 @@
     let status, statusCls = "game-status";
     const callNote = calling ? " Tap the pet to answer." : "";
     const messNote = showMess && !sick ? " Clean the mess!" : "";
+    const stuffyNote = stuffyShown ? " " + STUFFY.statusNote : "";
     if (st === "egg") {
       live = "HATCHING"; liveCls += " egg";
       status = name + " is warm. Hatch in " + formatWait(g.timer) + ".";
@@ -2044,19 +2075,19 @@
     } else if (st === "adult") {
       live = "GROWN UP"; liveCls += " adult";
       status = g.perfect
-        ? "Perfect care! This pet became the secret Monarch." + messNote
-        : name + " is all grown up. Keep feeding and playing for fun." + messNote;
+        ? "Perfect care! This pet became the secret Monarch." + messNote + stuffyNote
+        : name + " is all grown up. Keep feeding and playing for fun." + messNote + stuffyNote;
       statusCls += " good";
     } else if (care < CARE.warnBelow) {
       live = "HUNGRY"; liveCls += " warn";
-      status = name + " is very hungry. Feed it!" + callNote + messNote;
+      status = name + " is very hungry. Feed it!" + callNote + messNote + stuffyNote;
       statusCls += " warn";
     } else if (joy < JOY.warnBelow) {
       live = "BORED"; liveCls += " warn";
-      status = name + " is bored. Play with it!" + callNote + messNote;
+      status = name + " is bored. Play with it!" + callNote + messNote + stuffyNote;
       statusCls += " warn";
     } else {
-      status = name + " feels good. Care decides what it learns next." + messNote;
+      status = name + " feels good. Care decides what it learns next." + messNote + stuffyNote;
     }
     const liveEl = $("gameLive");
     if (liveEl.textContent !== live) liveEl.textContent = live;
@@ -2103,8 +2134,11 @@
     const happy = care >= REACTIONS.happyBounce.careAtLeast;
     // R35: a favorite Feed adds the lineage Joy bonus.
     const favorite = isFavorite("feed");
+    // R36: a stuffy tummy lowers the base Feed Joy gain until it passes.
+    const feedJoy = g.stuffyTimer > 0 ? STUFFY.feedJoyGain : FEED_JOY;
     g.fullness = Math.min(STOMACH.capacity, g.fullness + STOMACH.mealSize);
-    joy = Math.min(JOY.max, joy + FEED_JOY + (favorite ? FAVORITES.joyBonus : 0));
+    joy = Math.min(JOY.max, joy + feedJoy + (favorite ? FAVORITES.joyBonus : 0));
+    if (g.fullness >= STUFFY.fullnessAtLeast) g.stuffyTimer = STUFFY.seconds;
     let madeMess = false;
     if (!g.dirty) {
       g.feedCount += 1;
@@ -2233,6 +2267,10 @@
           g.fullness = Math.max(0, g.fullness - digested);
           care = Math.min(CARE.max, care + digested);
         }
+        // R36: the stuffy tummy passes after a short time, awake or asleep.
+        if (F.stages[g.stage].feedAllowed && g.stuffyTimer > 0) {
+          g.stuffyTimer = Math.max(0, g.stuffyTimer - dt);
+        }
         if (GROWING_STAGES.includes(g.stage)) {
           g.careSum += care * dt;
           g.careTime += dt;
@@ -2256,6 +2294,7 @@
             g.callTime = 0;
             g.callCooldown = 0;
             g.fullness = 0;
+            g.stuffyTimer = 0;
             g.asleep = false;
             g.sleepTimer = 0;
             g.sleepiness = 0;
@@ -2444,7 +2483,7 @@
       " · Child: " + t(s.child.playSeconds) +
       " · Teen: " + t(s.teen.playSeconds) +
       ". A full egg-to-adult run takes " + t(s.egg.playSeconds + s.baby.playSeconds + s.child.playSeconds + s.teen.playSeconds) +
-      ". Feed fills the stomach; digestion adds Care over time. Feed " + FEEDS_PER_MESS + " times → mess; tap the mess to clean it. " + warn +
+      ". Feed fills the stomach; digestion adds Care over time. Three quick Feeds make a " + STUFFY.seconds + " s tummy ache: Feed gives +" + STUFFY.feedJoyGain + " Joy instead of +" + FEED_JOY + " until it passes. Feed " + FEEDS_PER_MESS + " times → mess; tap the mess to clean it. " + warn +
       " After " + F.sleep.sleepyAfterAwakeSeconds + " s awake, a " + F.sleep.sleepSeconds + " s nap: Care drains slower, Joy refills; tap to wake." +
       " Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ " +
       g.good + ", mixed ≥ " + g.mixed + ", poor < " + g.mixed + ". All three good → secret Monarch. Each trait also changes one small number." +

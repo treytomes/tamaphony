@@ -171,6 +171,13 @@
       "digestPerSecond": 6.4,
       "note": "Hidden fullness. Feed adds one meal (32). Digestion turns fullness into Care at 6.4 per second (one meal takes 5 seconds). Three quick meals fit (96); a Feed that would push fullness over capacity (96) is refused with 'Too full...'."
     },
+    "stuffy": {
+      "fullnessAtLeast": 80,
+      "seconds": 12,
+      "feedJoyGain": 1,
+      "statusNote": "Tummy ache: Feed gives less Joy.",
+      "note": "A short tummy ache from too many Feeds in a short time. When an accepted Feed leaves fullness at or above fullnessAtLeast (80) (three quick meals reach 96), the stuffy timer is set to seconds (12). While the timer is above 0, each accepted Feed gives feedJoyGain (1) base Joy instead of play.feed.joyGain (3); a favorite Feed still adds its +4. The timer counts down while the pet is hatched, awake or asleep, and pauses in egg and angel. Fullness, Care, Play, sleep and grades do not change. A stuffy face badge and the status note show while the pet is stuffy, awake and not sick."
+    },
     "sleep": {
       "sleepyAfterAwakeSeconds": 100,
       "playAddsSleepySeconds": 8,
@@ -407,7 +414,7 @@
         "create stage egg with the chosen egg sprite",
         "timer = stages.egg.playSeconds",
         "care = gauges.care.playStart and joy = gauges.joy.playStart",
-        "reset route, grades, averages, sick clock, mess, call, stomach and sleep state",
+        "reset route, grades, averages, sick clock, mess, call, stomach, stuffy and sleep state",
         "save the new egg and play the fresh or egg voice"
       ],
       "source": "startGame()"
@@ -436,7 +443,7 @@
         "care and joy do not decay; the egg never shows sick, asleep or angel",
         "the hatch timer runs",
         "Play disables Feed and Play; tapping the pet still plays the egg voice",
-        "the egg has no stomach fullness, sleepiness or sleep timer; a new egg starts with fullness 0, sleepiness 0, asleep false and sleep timer 0"
+        "the egg has no stomach fullness, stuffy state, sleepiness or sleep timer; a new egg starts with fullness 0, stuffy timer 0, sleepiness 0, asleep false and sleep timer 0"
       ],
       "source": "gameTick(), tick(), renderGame(), displaySpriteId()"
     },
@@ -468,7 +475,7 @@
         "append grade to the route and store it for the finished stage",
         "baby -> child, child -> teen, teen -> adult; choose the next sprite from the route",
         "timer := next stage's Play or demo seconds, or 0 for adult",
-        "fullness, sleepiness, an active sleep and the call cooldown carry over to the next stage",
+        "fullness, the stuffy timer, sleepiness, an active sleep and the call cooldown carry over to the next stage",
         "reset stage averages and the sick clock",
         "Play saves, shows the trait lesson and plays the evolve sound; Sprite demo plays the evolve sound",
         "reset the stage first-Play flag on every new stage (R34)"
@@ -528,12 +535,13 @@
       "then": [
         "if fullness + stomach.mealSize (32) > stomach.capacity (96), flash 'Too full...', show the sleepy face (R32) and change nothing; no mess step, save or feed sound",
         "otherwise add stomach.mealSize (32) to the hidden fullness; Care is not added at once (R25 adds it over time)",
-        "add play.feed.joyGain (3) to joy, cap 100",
+        "add play.feed.joyGain (3) to joy, cap 100; when the pet is already stuffy (R36), add stuffy.feedJoyGain (1) instead",
+        "when the new fullness is at or above stuffy.fullnessAtLeast (80), set the stuffy timer to stuffy.seconds (12) (R36): three quick meals reach 96 and start a short tummy ache",
         "advance the mess feed counter (R19)",
         "works at care 0: the next tick of digestion raises care above 0 and clears the sick clock",
         "save, show Yum! (or Yum! Uh oh... when R19 makes a mess), and play the feed sound",
         "when care >= reactions.happyBounce.careAtLeast (90), the pet does a happy bounce instead of the normal pop (R30)",
-        "a favorite Feed (R35) adds favorites.joyBonus (4) to the Joy gain (3 + 4 = 7), plays the happy bounce and flashes the lineage favorite message"
+        "a favorite Feed (R35) adds favorites.joyBonus (4) to the Joy gain (3 + 4 = 7, or 1 + 4 = 5 while stuffy, R36), plays the happy bounce and flashes the lineage favorite message"
       ],
       "source": "feed()"
     },
@@ -583,7 +591,7 @@
       "then": [
         "stage := angel",
         "timer := 0, terminal state; the pet can no longer be fed or played",
-        "clear mess, call, stomach fullness, sleepiness and sleep state; sprite := state-angel; play the angel sound; Play saves once",
+        "clear mess, call, stomach fullness, stuffy timer, sleepiness and sleep state; sprite := state-angel; play the angel sound; Play saves once",
         "sick clock resets to 0 when digestion raises care > 0 after feeding, or when a new stage starts"
       ],
       "source": "gameTick(), tick()"
@@ -609,7 +617,7 @@
       "then": [
         "no stage timer; final form",
         "care and joy still decay in Play; care can reach 0, and R11 and R12 still apply",
-        "stomach (R25) and sleep (R26-R28) still apply to an adult",
+        "stomach (R25), stuffy tummy (R36) and sleep (R26-R28) still apply to an adult",
         "Play shows GROWN UP when awake and keeps Feed and Play available"
       ],
       "source": "renderGame(), gameTick(), tick()"
@@ -639,7 +647,8 @@
         "joy below 30 is only a mood warning; it never causes sickness, angel or a lower grade",
         "when asleep, the live pill is ASLEEP and the status says the pet is asleep, Care drains slower, Joy refills and tapping wakes it; Feed and Play are disabled",
         "when the pet is dirty and not egg, angel or sick, the status adds 'Clean the mess!'",
-        "when a call is active, the HUNGRY or BORED status adds 'Tap the pet to answer.'"
+        "when a call is active, the HUNGRY or BORED status adds 'Tap the pet to answer.'",
+        "when the pet is stuffy, awake and not sick, the status adds 'Tummy ache: Feed gives less Joy.' and the stuffy face badge shows near the pet (R36)"
       ],
       "source": "renderGame()"
     },
@@ -652,8 +661,8 @@
       "then": [
         "write the pet and savedAt (Date.now() in epoch milliseconds) to localStorage key save.key (tamaphony-pet-v1) and remove legacyKey",
         "autosave every play.autosaveMs milliseconds while not angel",
-        "load accepts a valid version, known egg, known stage, grades in the scale, path length matching routeLengthByStage, gauges clamped, and optional mess, call, fullness, sleep and savedAt fields clamped to their ranges",
-        "missing, invalid or older mess, call, fullness and sleep fields load with safe defaults (clean, no call, fullness 0, awake, sleepiness 0)",
+        "load accepts a valid version, known egg, known stage, grades in the scale, path length matching routeLengthByStage, gauges clamped, and optional mess, call, fullness, stuffy, sleep and savedAt fields clamped to their ranges",
+        "missing, invalid or older mess, call, fullness, stuffy and sleep fields load with safe defaults (clean, no call, fullness 0, stuffy timer 0, awake, sleepiness 0)",
         "missing or invalid savedAt loads with no offline progress",
         "invalid saves are ignored and Play starts a new Dawn egg",
         "Start fresh removes the save; load restores the saved pet, applies offline progress (R29) for the time since savedAt, saves once and shows a welcome message"
@@ -667,7 +676,7 @@
         "the Sprite demo view is open"
       ],
       "then": [
-        "it is an unsaved test bench: no localStorage save, no joy gauge, no mess, no attention call, no full stomach, no sleep, no reactions to care (R30-R32) and no dreams (R33)",
+        "it is an unsaved test bench: no localStorage save, no joy gauge, no mess, no attention call, no full stomach, no stuffy tummy (R36), no sleep, no reactions to care (R30-R32), no dreams (R33), no trait effects (R34) and no favorites (R35)",
         "growth mode uses stages.*.demoSeconds, starts care at gauges.care.demoStart, and follows R03-R06, R11-R15",
         "growth mode does not decay care during egg; after hatching it decays at the slider rate, default demo.careDecayDefaultPerSecond",
         "Feed adds demo.feed.careGain (15) to Care at once and is allowed in every stage; Skip stage forces the next transition using the current average or current care",
@@ -849,14 +858,15 @@
         "elapsed = clamp((Date.now() - savedAt) / 1000, 0, offline.maxSeconds) is greater than 0"
       ],
       "then": [
-        "run the normal Play tick rules for the elapsed time in steps of offline.stepSeconds (0.1 s): R08 decay, R20 mess drain, R25 digest, R05/R06 growth and grades, R11 sickness, R26-R28 sleep (a full nap runs the R33 dream wake; the Joy gain applies, but no bubble or flash shows) and R22-R24 calls",
+        "run the normal Play tick rules for the elapsed time in steps of offline.stepSeconds (0.1 s): R08 decay, R20 mess drain, R25 digest, R36 stuffy timer countdown, R05/R06 growth and grades, R11 sickness, R26-R28 sleep (a full nap runs the R33 dream wake; the Joy gain applies, but no bubble or flash shows) and R22-R24 calls",
         "the egg timer also runs: the egg hatches after its timer and the baby continues to age",
         "time-weighted care averages include the offline time, so an ignored offline stage lowers its grade",
         "the sick clock pauses offline (offline.pauseSickClock): the pet can get sick while the page is closed but cannot become an angel; if Care is 0 on return, the sick clock restarts at 0 so the player gets the full sick window",
         "no sounds, flashes or saves run during the catch-up; after it, save once with a new savedAt and show 'Welcome back! <time> away.' (for example '30 s', '1 min 40 s' or '8 h')",
         "offline time is capped at offline.maxSeconds (8 hours); a save with no savedAt gets no offline progress",
         "Sprite demo is unsaved and gets no offline progress",
-        "trait effects (R34) run during catch-up too (gift timer, Joy decay, sleep length, first-Play flag); gift Joy applies but its flash does not show"
+        "trait effects (R34) run during catch-up too (gift timer, Joy decay, sleep length, first-Play flag); gift Joy applies but its flash does not show",
+        "the stuffy timer counts down during catch-up too (R36), but no Feed taps happen offline, so the lower stuffy Feed Joy does not apply there"
       ],
       "source": "loadGame(), applyOffline(), stepGame(), saveGame()"
     },
@@ -968,6 +978,7 @@
         "a favorite Feed that makes a mess (R19) keeps 'Yum! Uh oh...' and still bounces; a favorite Feed at Care 90 or more keeps the R30 'Yum! So happy!' flash and still bounces",
         "a refused Play (R31), a Play at Care 0 ('Too weak...'), a refused Feed ('Too full...', R32) and an asleep pet give no favorite bonus, bounce or message",
         "non-favorite actions give the normal amounts, messages and pop; a favorite Play still costs play.play.careCost (3, or 2 with Bright Spark) and adds sleepiness as in R10",
+        "a favorite Feed while the pet is stuffy (R36) adds the bonus to the lower base gain: 1 + 4 = 5 Joy",
         "trait effects (R34) add on top of the favorite bonus: for example Sunny Start on the first Play with a favorite Play gives 24 + 4 + 2 = 30 Joy; Tough Start with a favorite Play gives 24 - 2 + 4 = 26 Joy",
         "the favorite comes from the pet's lineage, which the egg fixes (R01); it applies in baby, child, teen and adult, and a new egg uses its own lineage favorite",
         "favorite bonuses change Joy only; Care decay, sleepiness, grades, sickness, mess, sleep and dream numbers do not change",
@@ -975,6 +986,25 @@
         "Sprite demo has no joy and no favorites; favorites are Play only"
       ],
       "source": "favoriteFor(), isFavorite(), feed(), playWithPet()"
+    },
+    {
+      "id": "R36-STUFFY-TUMMY",
+      "scope": "play",
+      "when": [
+        "stage.feedAllowed is true (baby, child, teen or adult)",
+        "R09 accepts a Feed"
+      ],
+      "then": [
+        "before the meal, when the stuffy timer is above 0, the Feed's base Joy gain is stuffy.feedJoyGain (1) instead of play.feed.joyGain (3); a favorite Feed (R35) still adds favorites.joyBonus (4), so a stuffy favorite Feed gives 1 + 4 = 5 Joy",
+        "after the meal is added, when fullness >= stuffy.fullnessAtLeast (80), set the stuffy timer to stuffy.seconds (12); three quick meals reach 96 and start the state, while a meal spaced out enough (fullness under 80) does not",
+        "an accepted Feed while stuffy gives the lower base Joy gain; when the new fullness is again 80 or more, it restarts the 12-second timer",
+        "the stuffy timer counts down by dt while the pet is hatched, awake or asleep; it pauses in egg and angel",
+        "fullness, Care, Play Joy, sleepiness, mess, calls, grades, sickness and the favorite bonus do not change",
+        "the pet shows a stuffy face badge and the status note 'Tummy ache: Feed gives less Joy.' while the stuffy timer is above 0 and the pet is awake, healthy and hatched",
+        "a refused Feed (R32) and an asleep pet do not start or change the stuffy state; Sprite demo has no stomach, stuffy state or face badges",
+        "the stuffy timer is saved as stuffyTimer, carries across growth stages, resets to 0 on a new egg and when the pet becomes an angel, and counts down during offline catch-up (R29)"
+      ],
+      "source": "feed(), stepGame(), renderGame(), saveGame(), loadGame()"
     }
   ]
 }

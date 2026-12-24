@@ -1070,6 +1070,8 @@ def build_demo_options():
     gauges = FACTS["gauges"]
     lineages = FACTS["lineages"]
     favorites = FACTS["favorites"]
+    stuffy = FACTS["stuffy"]
+    play_feed_joy = FACTS["play"]["feed"]["joyGain"]
 
     def time_short(sec):
         if sec >= 60:
@@ -1092,7 +1094,9 @@ def build_demo_options():
         ". A full egg-to-adult run takes " + time_short(
             stages["egg"]["playSeconds"] + stages["baby"]["playSeconds"] +
             stages["child"]["playSeconds"] + stages["teen"]["playSeconds"]) +
-        ". Feed fills the stomach; digestion adds Care over time. Feed " +
+        ". Feed fills the stomach; digestion adds Care over time. Three quick Feeds make a " +
+        str(stuffy["seconds"]) + " s tummy ache: Feed gives +" + str(stuffy["feedJoyGain"]) +
+        " Joy instead of +" + str(play_feed_joy) + " until it passes. Feed " +
         str(mess["feedsPerMess"]) + " times → mess; tap the mess to clean it. " +
         call_text +
         f" After {sleep['sleepyAfterAwakeSeconds']} s awake, a {sleep['sleepSeconds']} s nap: "

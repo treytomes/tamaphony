@@ -105,6 +105,7 @@ def main():
     mess = facts["mess"]
     call = facts["attentionCall"]
     stomach = facts["stomach"]
+    stuffy = facts["stuffy"]
     sleep = facts["sleep"]
     reactions = facts["reactions"]
     dreams = facts["dreams"]
@@ -136,16 +137,16 @@ def main():
         "R22-ATTENTION-CALL", "R23-CALL-ANSWER", "R24-CALL-SULK",
         "R25-DIGEST", "R26-SLEEP-START", "R27-SLEEP-EFFECTS", "R28-SLEEP-WAKE",
         "R29-OFFLINE-PROGRESS", "R30-HAPPY-BOUNCE", "R31-REFUSE-PLAY", "R32-SLEEPY-FACE",
-        "R33-DREAM-WAKE", "R34-TRAIT-EFFECTS", "R35-FAVORITE-LINEAGE",
+        "R33-DREAM-WAKE", "R34-TRAIT-EFFECTS", "R35-FAVORITE-LINEAGE", "R36-STUFFY-TUMMY",
     ]
     check(rule_ids[-len(added_rules):] == added_rules,
-          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait and favorite rules R19-R35")
+          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite and stuffy rules R19-R36")
     for rule in rules["rules"]:
         if rule["id"] in added_rules:
             check(rule["scope"] == "play", f"{rule['id']}: mess, call, stomach and sleep rules are Play only")
     for rid in rule_ids:
         check(rid in rules_md, f"RULES.md rule map is missing {rid}")
-    for done in ("Mess", "Attention call", "Full stomach", "Sleep", "Shorter Play timers", "Mixed grade threshold 40", "Reactions to care", "Dreams after sleep", "Trait effects", "Favorites by lineage"):
+    for done in ("Mess", "Attention call", "Full stomach", "Sleep", "Shorter Play timers", "Mixed grade threshold 40", "Reactions to care", "Dreams after sleep", "Trait effects", "Favorites by lineage", "Overweight / tummy ache"):
         check(done in backlog, f"BACKLOG.md must record the done task: {done}")
     check(len(re.findall(r"- \[ \] (.+)", backlog)) >= 5,
           "BACKLOG.md must keep the remaining follow-up ideas as open checkboxes")
@@ -208,6 +209,15 @@ def main():
     check(stomach["mealSize"] > 0 and stomach["digestPerSecond"] > 0, "stomach meal and digestion must be positive")
     check(abs(stomach["mealSize"] / stomach["digestPerSecond"] - 5) < 1e-9,
           "one meal must digest in 5 seconds")
+    check(stomach["mealSize"] * 2 < stuffy.get("fullnessAtLeast", 0) <= stomach["capacity"],
+          "stuffy.fullnessAtLeast must sit above two quick meals and within the stomach capacity")
+    check(stuffy.get("fullnessAtLeast") == 80, "stuffy.fullnessAtLeast must be 80 so three quick meals start it")
+    check(stuffy.get("seconds") == 12, "stuffy.seconds must be 12")
+    check(stuffy.get("feedJoyGain") == 1, "stuffy.feedJoyGain must be 1")
+    check(0 < stuffy["feedJoyGain"] < play["feed"]["joyGain"],
+          "stuffy Feed Joy must be lower than normal Feed Joy and positive")
+    check(stuffy.get("statusNote") == "Tummy ache: Feed gives less Joy.",
+          "stuffy.statusNote must state the tummy ache")
     for key in ("sleepyAfterAwakeSeconds", "playAddsSleepySeconds", "sleepSeconds",
                 "joyRefillPerSecond", "wakeJoyLoss"):
         check(isinstance(sleep.get(key), (int, float)) and sleep[key] > 0, f"sleep.{key} must be positive")
@@ -366,6 +376,17 @@ def main():
     check(play["feed"]["joyGain"] + favorites["joyBonus"] == 7 and
           play["play"]["joyGain"] + favorites["joyBonus"] == 28,
           "a favorite Feed must give 7 Joy and a favorite Play must give 28 Joy")
+    r36 = next((r for r in rules["rules"] if r["id"] == "R36-STUFFY-TUMMY"), {})
+    r36_text = json.dumps(r36)
+    for token in ("stuffy.feedJoyGain (1)", "stuffy.fullnessAtLeast (80)", "stuffy.seconds (12)",
+                  "Tummy ache: Feed gives less Joy.", "stuffyTimer", "stuffy face", "1 + 4 = 5"):
+        check(token in r36_text, f"R36-STUFFY-TUMMY must state: {token}")
+    for rid in ("R09-FEED", "R14-ADULT", "R16-MOOD-STATUS", "R18-DEMO-BENCH",
+                "R29-OFFLINE-PROGRESS", "R35-FAVORITE-LINEAGE"):
+        rule = next((r for r in rules["rules"] if r["id"] == rid), {})
+        check("R36" in json.dumps(rule), f"{rid} must note its R36 stuffy modifier")
+    check(stuffy["feedJoyGain"] + favorites["joyBonus"] == 5,
+          "a favorite Feed while stuffy must give 5 Joy")
 
     for special_sprite in (facts["states"]["sickSprite"], facts["states"]["angelSprite"]):
         check(special_sprite in sprite_ids, f"unknown state sprite {special_sprite}")
@@ -496,7 +517,9 @@ def main():
         ". A full egg-to-adult run takes " + time_short(
             stages["egg"]["playSeconds"] + stages["baby"]["playSeconds"] +
             stages["child"]["playSeconds"] + stages["teen"]["playSeconds"]) +
-        ". Feed fills the stomach; digestion adds Care over time. Feed " +
+        ". Feed fills the stomach; digestion adds Care over time. Three quick Feeds make a " +
+        str(stuffy["seconds"]) + " s tummy ache: Feed gives +" + str(stuffy["feedJoyGain"]) +
+        " Joy instead of +" + str(play["feed"]["joyGain"]) + " until it passes. Feed " +
         str(mess["feedsPerMess"]) + " times → mess; tap the mess to clean it. " +
         call_text +
         f" After {sleep['sleepyAfterAwakeSeconds']} s awake, a {sleep['sleepSeconds']} s nap: "
@@ -572,7 +595,9 @@ def main():
                   "info.effect.text", "Each trait also changes one small number.",
                   "const FAVORITES = F.favorites", "const favoriteFor = ()", "const isFavorite = (action)",
                   "isFavorite(\"feed\")", "isFavorite(\"play\")", "FAVORITES.joyBonus",
-                  "favoriteFor().message", "happy || favorite", "if (favorite) happyBounce()"):
+                  "favoriteFor().message", "happy || favorite", "if (favorite) happyBounce()",
+                  "const STUFFY = F.stuffy", "STUFFY.fullnessAtLeast", "STUFFY.feedJoyGain",
+                  "STUFFY.seconds", "STUFFY.statusNote", 'id="gameStuffy"', "g-stuffy", "g.stuffyTimer"):
         check(token in html, f"lcd-demo.html is missing stomach, sleep, mess, call, offline, reaction, dream, trait or favorite wiring: {token}")
     check('$("gamePlay").disabled = !F.stages[st].playAllowed || care <= 0 || g.asleep' not in html,
           "Play button must stay enabled under Care 30 so the refusal message can show (R31)")
@@ -583,7 +608,8 @@ def main():
                              ("callCooldown", "s.callCooldown"), ("fullness", "s.fullness"),
                              ("asleep", "s.asleep === true"), ("sleepTimer", "s.sleepTimer"),
                              ("sleepiness", "s.sleepiness"), ("stagePlayed", "s.stagePlayed === true"),
-                             ("shyBonus", "s.shyBonus === true"), ("giftTimer", "s.giftTimer")):
+                             ("shyBonus", "s.shyBonus === true"), ("giftTimer", "s.giftTimer"),
+                             ("stuffyTimer", "s.stuffyTimer")):
         check(f"{field}: g.{field}" in html, f"saveGame must store {field}")
         check(load_expr in html, f"loadGame must read {field} with a safe default")
 
@@ -618,7 +644,10 @@ def main():
         f"An accepted Feed at Care {happy['careAtLeast']} or more makes the pet do a happy bounce and flashes \"{happy['message']}\"",
         f"Play needs Care {refuse['careBelow']} or more: at Care 1 to {refuse['careBelow'] - 1} the pet refuses with \"{refuse['message']}\" and nothing changes (no Joy, no Care cost, no sleepiness).",
         "At Care 0 Play shows \"Too weak...\".",
-        "It has no mess, calls, stomach, sleep, reactions to care, dreams, trait effects or favorites.",
+        "It has no mess, calls, stomach, stuffy tummy, sleep, reactions to care, dreams, trait effects or favorites.",
+        "Three quick Feeds make a 12-second tummy ache: Feed gives +1 joy instead of +3 until it passes",
+        "a favorite Feed gives +1 + 4 = 5",
+        "stuffy face badge", "Tummy ache: Feed gives less Joy.", "stuffy timer",
         "lineage favorites", "Lineage favorites: each lineage has one favorite action.",
         "Dawn loves Feed (the sunrise snack); Moss loves Play (leaf chase); Star loves Play (star tag).",
         "A favorite gives +4 Joy on top of the normal gain, does the happy bounce and flashes its own message; other actions give the normal amount.",
@@ -656,13 +685,13 @@ def main():
         f"An awake dirty pet loses Joy {mess['joyDecayExtraPerSecond']} point per second faster.",
         f"Attention call: an awake healthy baby, child, teen or adult calls when Care is under {care_warn}, "
         f"or else when Joy is under {joy_warn}.",
-        "The save also stores mess, attention call, stomach, sleep state, trait timers and the savedAt time; older saves load with clean defaults and no offline progress.",
+        "The save also stores mess, attention call, stomach, stuffy timer, sleep state, trait timers and the savedAt time; older saves load with clean defaults and no offline progress.",
         "While it is asleep, a tap wakes it early.",
         f"Tap the pet within {call['giveUpSeconds']} seconds to answer: +{call['answerJoyGain']} Joy, "
         f"then a {call['cooldownSeconds']}-second cooldown.",
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
-        "`R01` to `R35`", "BACKLOG.md",
+        "`R01` to `R36`", "BACKLOG.md",
     ]
     for token in readme_tokens:
         check(token in readme, f"README is missing or contradicts a rule fact: {token!r}")
@@ -699,6 +728,12 @@ def main():
     for token in ("R35-FAVORITE-LINEAGE", "favorites.joyBonus", "Dawn loves the sunrise snack",
                   "Moss loves leaf chase", "Star loves star tag"):
         check(token in rules_md, f"RULES.md must describe the favorites details: {token}")
+    check("### Added in this pass (stuffy tummy)" in rules_md,
+          "RULES.md must record the stuffy tummy pass")
+    check("tamaphony-v17" in rules_md, "RULES.md must state the stuffy tummy cache version tamaphony-v17")
+    for token in ("R36-STUFFY-TUMMY", "stuffy.fullnessAtLeast", "stuffy.feedJoyGain", "stuffy.seconds",
+                  "Tummy ache: Feed gives less Joy.", "stuffyTimer", "stuffy face"):
+        check(token in rules_md, f"RULES.md must describe the stuffy tummy details: {token}")
 
     return report()
 

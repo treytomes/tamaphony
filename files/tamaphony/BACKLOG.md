@@ -7,6 +7,7 @@ When an idea is built, add its facts and IF-THEN rules to `rules.json`, update t
 
 ## Done
 
+- [x] **Overweight / tummy ache.** Issue [#8](https://github.com/treytomes/tamaphony/issues/8). Rule R36. Three quick Feeds (fullness 80 or more) make a short 12-second stuffy state. While it lasts, Feed gives +1 Joy instead of +3 (a favorite Feed gives +1 + 4 = 5). A stuffy face badge and a status note show while the pet is awake and healthy; the timer counts down awake or asleep and is saved. Care, Play, sleep and grades do not change. Sprite demo is unchanged. See the stuffy tummy section of `RULES.md`.
 - [x] **Favorites by lineage.** Issue [#7](https://github.com/treytomes/tamaphony/issues/7). Rule R35. Each lineage has one favorite action: Dawn loves Feed (the sunrise snack); Moss loves Play (leaf chase); Star loves Play (star tag). A favorite gives +4 Joy on top of the normal gain, does the happy bounce and flashes its own message; other actions give the normal amount. A refused action, a full stomach or an asleep pet gives no favorite bonus. Sprite demo is unchanged. See the favorites by lineage section of `RULES.md`.
 - [x] **Trait effects.** Issue [#6](https://github.com/treytomes/tamaphony/issues/6). Rule R34. Each of the 9 traits changes one small number from the moment it is learned until a new egg starts: Sunny Start (+2 Joy on the first Play each stage), Shy Start (+2 Care until the first Play), Tough Start (−2 Joy per Play), Bright Spark (−1 Care per Play), Daydreamer (+3 s per nap), Stubborn Streak (Play refused under Care 33), Kind Heart (+3 Joy gift every 30 s awake), Quiet Step (+2 s to answer a call), Wild Streak (+0.2/s awake Joy drain). Effects are facts in `rules.json`; grades did not change in the simulation. See the trait effects section of `RULES.md`.
 - [x] **Dreams after sleep.** Issue [#5](https://github.com/treytomes/tamaphony/issues/5). Rule R33. When a full nap ends, the pet wakes with one random small event: a dream bubble for 3 seconds, +5 Joy, or a hint about its next stage (name and length; an adult gets a Monarch hint). An early tap wake gets no dream event. During offline catch-up the event still applies, but no bubble or flash shows. Sprite demo is unchanged. See the dreams after sleep section of `RULES.md`.
@@ -25,7 +26,6 @@ When an idea is built, add its facts and IF-THEN rules to `rules.json`, update t
 
 These ideas moved to GitHub Issues on 2026-12-23: https://github.com/treytomes/tamaphony/issues
 
-- [ ] **Overweight / tummy ache** — [#8](https://github.com/treytomes/tamaphony/issues/8)
 - [ ] **Music / rhythm toy** — [#3](https://github.com/treytomes/tamaphony/issues/3)
 - [ ] **Memories after an angel** — [#4](https://github.com/treytomes/tamaphony/issues/4)
 - [ ] **Growth checkpoints** — [#1](https://github.com/treytomes/tamaphony/issues/1)
