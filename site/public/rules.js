@@ -265,6 +265,239 @@ window.TamaphonyRules = {
       "tip": "First Feed, first Play, first clean and first full Care each flash a one-time celebration.",
       "note": "One-time small celebrations for feedback only. Each pet gets four: first accepted Feed (R09), first accepted Play round (R10, R37), first time Care reaches the cap at 100 (R25 digestion or R34 Shy Start cushion) and first clean of a mess (R21). Each flag starts false on a new egg (R01), is set once at the moment the event happens and is saved as checkpoints (R17); older saves load with all flags false. When a flag fires, its message flashes in the existing flash area (#gameMsg) with the gold cheer style (.cheer) instead of that action's normal flash for that one time; the pet animation, sounds and all rule numbers stay the same. Offline catch-up (R29) never fires or flashes a checkpoint. Refused or blocked actions do not fire one. Sprite demo has none (R18)."
     },
+    "gradeLine": {
+      "issue": 15,
+      "goodLine": 65,
+      "mixedLine": 45,
+      "previousMixedLine": 40,
+      "poorLine": 0,
+      "basis": "Time-weighted average care during the baby, child or teen stage. Joy is ignored.",
+      "reason": "Feed-only play that feeds at the Care 30 hunger call (the HUNGRY line) averaged 42.3 in child and 43.3 in teen under the old line of 40 and graded mixed / mixed / mixed. At 45 it grades mixed / poor / poor, so a player who feeds only when the pet calls sees poor grades in child and teen.",
+      "feedOnly": [
+        {
+          "feedBelow": 20,
+          "averages": [
+            63.5,
+            34.6,
+            34.4
+          ],
+          "grades": [
+            "mixed",
+            "poor",
+            "poor"
+          ]
+        },
+        {
+          "feedBelow": 25,
+          "averages": [
+            63.5,
+            37.5,
+            39.6
+          ],
+          "grades": [
+            "mixed",
+            "poor",
+            "poor"
+          ]
+        },
+        {
+          "feedBelow": 30,
+          "averages": [
+            63.5,
+            42.3,
+            43.3
+          ],
+          "grades": [
+            "mixed",
+            "poor",
+            "poor"
+          ]
+        },
+        {
+          "feedBelow": 35,
+          "averages": [
+            63.5,
+            47.7,
+            46.9
+          ],
+          "grades": [
+            "mixed",
+            "mixed",
+            "mixed"
+          ]
+        }
+      ],
+      "otherStyles": [
+        {
+          "style": "attentive feed under 50",
+          "averages": [
+            63.4,
+            62.8,
+            62.2
+          ],
+          "grades": [
+            "mixed",
+            "mixed",
+            "mixed"
+          ]
+        },
+        {
+          "style": "attentive feed under 60",
+          "averages": [
+            74,
+            75,
+            73.3
+          ],
+          "grades": [
+            "good",
+            "good",
+            "good"
+          ]
+        },
+        {
+          "style": "casual",
+          "averages": [
+            63.3,
+            52.7,
+            52.0
+          ],
+          "grades": [
+            "mixed",
+            "mixed",
+            "mixed"
+          ]
+        },
+        {
+          "style": "slow",
+          "averages": [
+            65.1,
+            63.5,
+            65.6
+          ],
+          "grades": [
+            "mixed",
+            "mixed",
+            "good"
+          ]
+        }
+      ],
+      "simulation": {
+        "runSeconds": 230,
+        "stepSeconds": 0.1,
+        "seed": 2,
+        "profiles": {
+          "attentive": "Dawn; every second: clean, answer a call, Feed under Care 62, else Play under Joy 55 and Care above 40",
+          "casual": "Moss; the same every 5 seconds: clean, answer a call, Feed under Care 40, else Play under Joy 30 and Care above 20",
+          "bareMinimum": "Star; Feed only under Care 25, no clean and no call answers",
+          "idle": "Star; no actions"
+        },
+        "tapping": "0.2 s after each hop",
+        "attentive": {
+          "egg": "dawn",
+          "grades": [
+            "good",
+            "good",
+            "good"
+          ],
+          "averageCare": [
+            75.7,
+            76.8,
+            74.5
+          ],
+          "feeds": 6,
+          "plays": 5,
+          "goodHits": 15,
+          "naps": 2,
+          "napSeconds": [
+            20,
+            20
+          ],
+          "cleans": 2,
+          "finalCare": 65.1,
+          "finalJoy": 72.1
+        },
+        "casual": {
+          "egg": "moss",
+          "grades": [
+            "mixed",
+            "mixed",
+            "mixed"
+          ],
+          "averageCare": [
+            63.0,
+            47.4,
+            47.3
+          ],
+          "feeds": 6,
+          "plays": 4,
+          "goodHits": 12,
+          "answers": 4,
+          "naps": 2,
+          "napSeconds": [
+            20,
+            23
+          ],
+          "cleans": 1,
+          "finalCare": 36.2,
+          "finalJoy": 61.0
+        },
+        "bareMinimum": {
+          "egg": "star",
+          "grades": [
+            "mixed",
+            "poor",
+            "poor"
+          ],
+          "averageCare": [
+            63.0,
+            37.1,
+            39.2
+          ],
+          "feeds": 5,
+          "plays": 0,
+          "naps": 1,
+          "sulks": 5,
+          "dirtySeconds": 86.1,
+          "careUnder30Seconds": 34.9,
+          "minCare": 24.1,
+          "finalCare": 34.1,
+          "finalJoy": 0
+        },
+        "idle": {
+          "egg": "star",
+          "grades": [
+            "mixed",
+            "poor"
+          ],
+          "angelAt": 98.2,
+          "babyAverage": 63.0,
+          "childAverage": 21.5,
+          "sulks": 2
+        },
+        "feedOnly30": {
+          "egg": "dawn",
+          "feedBelow": 30,
+          "grades": [
+            "mixed",
+            "poor",
+            "poor"
+          ],
+          "averageCare": [
+            63.0,
+            42.0,
+            43.0
+          ],
+          "feeds": 5,
+          "plays": 0,
+          "naps": 1,
+          "sulks": 5,
+          "finalCare": 34.1,
+          "finalJoy": 0
+        },
+        "note": "Rerun on the real Play page after the mixed line moved from 40 to 45. The four styles and the Feed-only run under Care 30 keep the same averages and numbers as the Play cooldown pass; no style fed three quick meals and no page errors were seen."
+      },
+      "note": "Issue #15 tune. The mixed line moved from 40 to 45. Only the grade lines change: Joy, Care, decay, timers, actions, traits, favorites, stuffy tummy, rhythm, play cooldown, saves, sickness, growth paths and Sprite demo do not change. The playtest facts record the Issue #12 runs under the old line of 40; this block records the same runs re-graded with 45 and the 230-second simulation rerun."
+    },
     "grades": {
       "scale": [
         "good",
@@ -273,7 +506,7 @@ window.TamaphonyRules = {
       ],
       "minimumAverageCare": {
         "good": 65,
-        "mixed": 40,
+        "mixed": 45,
         "poor": 0
       },
       "basis": "Time-weighted average care during the current baby, child or teen stage. Joy is ignored.",
@@ -954,7 +1187,7 @@ window.TamaphonyRules = {
       ],
       "then": [
         "average care = sum(care * seconds in stage) / seconds in stage; use current care if no seconds passed; decay and digestion run before the sample",
-        "grade good when average care >= 65, mixed when >= 40, poor when < 40",
+        "grade good when average care >= 65, mixed when >= 45, poor when < 45 (facts.grades.minimumAverageCare; facts.gradeLine)",
         "joy is ignored"
       ],
       "source": "evolveGame(), evolve(), gradeFor()"
@@ -1645,6 +1878,23 @@ window.TamaphonyRules = {
         "the web page service worker cache is tamaphony-v26 and caches android.html; the Android shell does not use the service worker"
       ],
       "source": "MainActivity.java (serveBundledAsset, enterImmersive, onPause, onPageFinished), files/android/app/build.gradle (syncWebAssets), files/android/publish_apk.py, files/tamaphony/android.html"
+    },
+    {
+      "id": "R44-GRADE-LINE",
+      "scope": "both",
+      "when": [
+        "a growing stage ends, or the grade lines in rules.json change"
+      ],
+      "then": [
+        "grade lines live in facts.grades.minimumAverageCare and facts.gradeLine: good >= 65, mixed >= 45, poor < 45; average care is time-weighted and Joy is ignored",
+        "mixed line raised from 40 to 45 (Issue #15): Feed-only play that feeds at the Care 30 hunger call now grades poor in child and teen (averages 42.3 and 43.3), so mixed / poor / poor",
+        "Feed-only play under Care 35 still grades mixed / mixed / mixed (47.7 / 46.9); feeding under Care 25 or 20 stays mixed / poor / poor",
+        "attentive play stays Monarch (averages 75.7 / 76.8 / 74.5), casual play stays all mixed (63.0 / 47.4 / 47.3) and slow play stays mixed / mixed / good (65.1 / 63.5 / 65.6)",
+        "the 230-second simulation with the four play styles (attentive, casual, bare minimum and idle) was rerun on the real Play page: attentive stays Monarch, casual stays all mixed, bare minimum stays mixed / poor / poor (63.0 / 37.1 / 39.2) and idle stays an angel at 98.2 s; a Feed-only run under Care 30 gives 63.0 / 42.0 / 43.0 (mixed / poor / poor)",
+        "Joy, Care, decay, timers, actions, traits, favorites, stuffy tummy, rhythm, play cooldown, saves, sickness, growth paths and Sprite demo do not change; Sprite demo uses the same grade lines",
+        "the generated chart, rules.js, manifest, Play tip, demo grade note, README, RULES.md and audit all use 45"
+      ],
+      "source": "evolveGame(), evolve(), gradeFor(), build_sprites.py, audit_rules.py"
     }
   ]
 };

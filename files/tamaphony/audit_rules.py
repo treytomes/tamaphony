@@ -158,18 +158,18 @@ def main():
         "R29-OFFLINE-PROGRESS", "R30-HAPPY-BOUNCE", "R31-REFUSE-PLAY", "R32-SLEEPY-FACE",
         "R33-DREAM-WAKE", "R34-TRAIT-EFFECTS", "R35-FAVORITE-LINEAGE", "R36-STUFFY-TUMMY",
         "R37-RHYTHM-PLAY", "R38-GROWTH-CHECKPOINT", "R39-MEMORY-ANGEL", "R40-PATH-CHECK",
-        "R41-PLAYTEST-PASS", "R42-PLAY-COOLDOWN", "R43-ANDROID-APP",
+        "R41-PLAYTEST-PASS", "R42-PLAY-COOLDOWN", "R43-ANDROID-APP", "R44-GRADE-LINE",
     ]
     check(rule_ids[-len(added_rules):] == added_rules,
-          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown and Android app rules R19-R43")
+          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app and grade line rules R19-R44")
     for rule in rules["rules"]:
         if rule["id"] in added_rules:
-            want_scope = "both" if rule["id"] in ("R40-PATH-CHECK", "R41-PLAYTEST-PASS", "R43-ANDROID-APP") else "play"
+            want_scope = "both" if rule["id"] in ("R40-PATH-CHECK", "R41-PLAYTEST-PASS", "R43-ANDROID-APP", "R44-GRADE-LINE") else "play"
             check(rule["scope"] == want_scope, f"{rule['id']}: scope must be {want_scope}")
     for rid in rule_ids:
         check(rid in rules_md, f"RULES.md rule map is missing {rid}")
     for done in ("Mess", "Attention call", "Full stomach", "Sleep", "Shorter Play timers", "Mixed grade threshold 40", "Reactions to care", "Dreams after sleep", "Trait effects", "Favorites by lineage", "Overweight / tummy ache", "Music / rhythm toy", "Growth checkpoints", "Memories after an angel", "Check every growth path", "Offline angel rule",
-                "Human playtesting", "Sick clock carries over a new stage", "Play limit", "Independent Android app"):
+                "Human playtesting", "Sick clock carries over a new stage", "Play limit", "Independent Android app", "Feed-only grade line"):
         check(done in backlog, f"BACKLOG.md must record the done task: {done}")
     check(len(re.findall(r"- \[ \] (.+)", backlog)) >= 3,
           "BACKLOG.md must keep the remaining follow-up ideas as open checkboxes")
@@ -343,8 +343,8 @@ def main():
     check(set(mins) == set(grades["scale"]), "grade thresholds must match the grade scale")
     check(mins["good"] > mins["mixed"] > mins["poor"] >= 0, "grade thresholds must descend")
     check(mins["poor"] == 0, "poor threshold must be 0 so every average has a grade")
-    check(mins["good"] == 65 and mins["mixed"] == 40,
-          "grade thresholds must be good 65, mixed 40, poor 0")
+    check(mins["good"] == 65 and mins["mixed"] == 45,
+          "grade thresholds must be good 65, mixed 45, poor 0 (R44)")
 
     # ---- 4. lineages, sprites and traits ----------------------------------
     check(len(lineages) == 3, "expected 3 lineages")
@@ -1158,7 +1158,9 @@ def main():
         f"then a {call['cooldownSeconds']}-second cooldown.",
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
-        "`R01` to `R43`", "BACKLOG.md",
+        "`R01` to `R44`", "BACKLOG.md",
+        "gradeLine, grades",
+        "The `gradeLine` fact block records the Feed-only grade line change (Issue #15), the re-graded playtest runs and the 230-second simulation rerun.",
         "growth path check", "playtest",
         "The `playtest` fact block records the hand-style playtest runs and their findings.",
         "Growth path check: every egg line has 3 children, 9 teens and 27 adults, so there are 81 adult routes (plus the secret Monarch).",
@@ -1226,7 +1228,7 @@ def main():
     for token in ("R39-MEMORY-ANGEL", "tamaphony-angels-v1", "memories.headStartJoy", "memories.maxEntries",
                   "In memory of", "gameMemory", "lifespan", "traits", "Sprite demo"):
         check(token in rules_md, f"RULES.md must describe the memories details: {token}")
-    check("`R01` to `R43`" in rules_md, "RULES.md must number the rules R01 to R43")
+    check("`R01` to `R44`" in rules_md, "RULES.md must number the rules R01 to R44")
     check("growth path check" in rules_md, "RULES.md must list growth path check in the facts")
     check("### Added in this pass (growth path check)" in rules_md,
           "RULES.md must record the growth path check pass")
@@ -1471,12 +1473,75 @@ def main():
     for token in ("files/android/", "files/tamaphony/android.html", "files/android/dist/tamaphony-1.0.0.apk",
                   "independent Android app", "WebView shell", "no INTERNET permission", "Google Play",
                   "Play App Signing", "PRIVACY.md", "tamaphony-release.keystore", "androidApp",
-                  "`R01` to `R43`", "tamaphony-1.0.0.apk", "v1.0.0"):
+                  "`R01` to `R44`", "tamaphony-1.0.0.apk", "v1.0.0"):
         check(token in readme, f"README is missing the Android app fact: {token!r}")
-    check('"./android.html"' in sw and "tamaphony-v26" in sw,
-          "sw.js must cache ./android.html under tamaphony-v26")
+    check('"./android.html"' in sw and "tamaphony-v27" in sw,
+          "sw.js must cache ./android.html under tamaphony-v27")
     for token in ('id="gameAndroidLink"', 'href="android.html"', ".in-android-app .game-android"):
         check(token in html, f"lcd-demo.html must contain: {token}")
+
+    # ---- Feed-only grade line (R44, Issue #15) -----------------------------
+    grade_line = facts.get("gradeLine", {})
+    for key in ("issue", "goodLine", "mixedLine", "previousMixedLine", "poorLine", "basis", "reason",
+                "feedOnly", "otherStyles", "simulation", "note"):
+        check(key in grade_line, f"gradeLine fact is missing {key}")
+    check(grade_line.get("issue") == 15, "gradeLine must record Issue #15")
+    check(grades["minimumAverageCare"] == {"good": 65, "mixed": 45, "poor": 0},
+          "grade thresholds must be good 65, mixed 45, poor 0 (R44)")
+    check(grade_line.get("goodLine") == 65 and grade_line.get("mixedLine") == 45 and
+          grade_line.get("previousMixedLine") == 40 and grade_line.get("poorLine") == 0,
+          "gradeLine must state good 65, mixed 45, previous 40 and poor 0")
+    want_feed_only = [
+        {"feedBelow": 20, "averages": [63.5, 34.6, 34.4], "grades": ["mixed", "poor", "poor"]},
+        {"feedBelow": 25, "averages": [63.5, 37.5, 39.6], "grades": ["mixed", "poor", "poor"]},
+        {"feedBelow": 30, "averages": [63.5, 42.3, 43.3], "grades": ["mixed", "poor", "poor"]},
+        {"feedBelow": 35, "averages": [63.5, 47.7, 46.9], "grades": ["mixed", "mixed", "mixed"]},
+    ]
+    check(grade_line.get("feedOnly") == want_feed_only,
+          "gradeLine.feedOnly must re-grade the four playtest thresholds with the line 45")
+    want_other = [
+        {"style": "attentive feed under 50", "averages": [63.4, 62.8, 62.2], "grades": ["mixed", "mixed", "mixed"]},
+        {"style": "attentive feed under 60", "averages": [74, 75, 73.3], "grades": ["good", "good", "good"]},
+        {"style": "casual", "averages": [63.3, 52.7, 52.0], "grades": ["mixed", "mixed", "mixed"]},
+        {"style": "slow", "averages": [65.1, 63.5, 65.6], "grades": ["mixed", "mixed", "good"]},
+    ]
+    check(grade_line.get("otherStyles") == want_other,
+          "gradeLine.otherStyles must record the playtest styles that keep their grades")
+    sim = grade_line.get("simulation", {})
+    check(sim.get("runSeconds") == 230 and sim.get("stepSeconds") == 0.1 and sim.get("seed") == 2,
+          "gradeLine.simulation must record the 230-second run, 0.1 s steps and seed 2")
+    check(sim.get("attentive", {}).get("averageCare") == [75.7, 76.8, 74.5] and
+          sim.get("attentive", {}).get("grades") == ["good", "good", "good"] and
+          sim.get("casual", {}).get("averageCare") == [63.0, 47.4, 47.3] and
+          sim.get("casual", {}).get("grades") == ["mixed", "mixed", "mixed"] and
+          sim.get("bareMinimum", {}).get("averageCare") == [63.0, 37.1, 39.2] and
+          sim.get("bareMinimum", {}).get("grades") == ["mixed", "poor", "poor"] and
+          sim.get("idle", {}).get("angelAt") == 98.2,
+          "gradeLine.simulation must record the four styles with the same grades")
+    check(sim.get("feedOnly30", {}).get("averageCare") == [63.0, 42.0, 43.0] and
+          sim.get("feedOnly30", {}).get("grades") == ["mixed", "poor", "poor"],
+          "gradeLine.simulation.feedOnly30 must record the Feed-only run under Care 30 as mixed / poor / poor")
+    check(isinstance(grade_line.get("note"), str) and "45" in grade_line["note"] and "40" in grade_line["note"] and
+          "Sprite demo" in grade_line["note"],
+          "gradeLine.note must cover the move from 40 to 45 and Sprite demo")
+    r44 = next((r for r in rules["rules"] if r["id"] == "R44-GRADE-LINE"), {})
+    r44_text = json.dumps(r44, ensure_ascii=False)
+    check(r44.get("scope") == "both", "R44-GRADE-LINE must have scope both")
+    for token in ("gradeLine", "Issue #15", "mixed >= 45", "raised from 40 to 45", "42.3 and 43.3",
+                  "mixed / poor / poor", "75.7 / 76.8 / 74.5", "63.0 / 47.4 / 47.3", "63.0 / 37.1 / 39.2",
+                  "98.2 s", "63.0 / 42.0 / 43.0", "Sprite demo"):
+        check(token in r44_text, f"R44-GRADE-LINE must state: {token}")
+    check("### Tuned in this pass (Feed-only grade line)" in rules_md,
+          "RULES.md must record the Feed-only grade line pass")
+    check("tamaphony-v27" in rules_md, "RULES.md must state the Feed-only grade line cache version tamaphony-v27")
+    for token in ("R44-GRADE-LINE", "gradeLine", "Issue #15", "mixed line", "42.3 / 43.3",
+                  "75.7 / 76.8 / 74.5", "63.0 / 47.4 / 47.3", "63.0 / 37.1 / 39.2", "98.2 s",
+                  "63.0 / 42.0 / 43.0", "mixed / poor / poor"):
+        check(token in rules_md, f"RULES.md must describe the Feed-only grade line details: {token}")
+    check("Feed-only grade line" in backlog and "[#15](https://github.com/treytomes/tamaphony/issues/15)" in backlog,
+          "BACKLOG.md must record the Feed-only grade line task with Issue #15")
+    check("- [ ] **Feed-only grade line at the hunger threshold**" not in backlog,
+          "BACKLOG.md must not keep the Feed-only grade line in the open ideas")
 
     return report()
 

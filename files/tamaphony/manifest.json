@@ -2120,8 +2120,8 @@
     ],
     "grade_rule": {
       "good": "average care >= 65",
-      "mixed": "average care >= 40 and < 65",
-      "poor": "average care < 40"
+      "mixed": "average care >= 45 and < 65",
+      "poor": "average care < 45"
     },
     "average_basis": "Time-weighted average care during the current baby, child or teen stage. Joy is ignored.",
     "traits": {
