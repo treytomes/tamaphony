@@ -112,6 +112,7 @@ def main():
     checkpoints = facts["checkpoints"]
     memories = facts["memories"]
     path_check = facts["pathCheck"]
+    playtest = facts["playtest"]
     sleep = facts["sleep"]
     reactions = facts["reactions"]
     dreams = facts["dreams"]
@@ -145,17 +146,18 @@ def main():
         "R29-OFFLINE-PROGRESS", "R30-HAPPY-BOUNCE", "R31-REFUSE-PLAY", "R32-SLEEPY-FACE",
         "R33-DREAM-WAKE", "R34-TRAIT-EFFECTS", "R35-FAVORITE-LINEAGE", "R36-STUFFY-TUMMY",
         "R37-RHYTHM-PLAY", "R38-GROWTH-CHECKPOINT", "R39-MEMORY-ANGEL", "R40-PATH-CHECK",
+        "R41-PLAYTEST-PASS",
     ]
     check(rule_ids[-len(added_rules):] == added_rules,
-          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory and path check rules R19-R40")
+          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check and playtest rules R19-R41")
     for rule in rules["rules"]:
         if rule["id"] in added_rules:
-            want_scope = "both" if rule["id"] == "R40-PATH-CHECK" else "play"
+            want_scope = "both" if rule["id"] in ("R40-PATH-CHECK", "R41-PLAYTEST-PASS") else "play"
             check(rule["scope"] == want_scope, f"{rule['id']}: scope must be {want_scope}")
     for rid in rule_ids:
         check(rid in rules_md, f"RULES.md rule map is missing {rid}")
     for done in ("Mess", "Attention call", "Full stomach", "Sleep", "Shorter Play timers", "Mixed grade threshold 40", "Reactions to care", "Dreams after sleep", "Trait effects", "Favorites by lineage", "Overweight / tummy ache", "Music / rhythm toy", "Growth checkpoints", "Memories after an angel", "Check every growth path", "Offline angel rule",
-                "Sick clock carries over a new stage"):
+                "Human playtesting", "Sick clock carries over a new stage"):
         check(done in backlog, f"BACKLOG.md must record the done task: {done}")
     check(len(re.findall(r"- \[ \] (.+)", backlog)) >= 3,
           "BACKLOG.md must keep the remaining follow-up ideas as open checkboxes")
@@ -557,6 +559,86 @@ def main():
           "81 adult routes" in path_check["note"] and "Monarch" in path_check["note"] and
           "Sprite demo" in path_check["note"],
           "pathCheck.note must cover the 81 routes, Monarch, audit_rules.py and Sprite demo")
+
+    # ---- 5c. playtest pass (R41) ------------------------------------------
+    r41 = next((r for r in rules["rules"] if r["id"] == "R41-PLAYTEST-PASS"), {})
+    r41_text = json.dumps(r41, ensure_ascii=False)
+    for token in ("190-second", "egg-to-adult", "hand-style player policies", "Care and Joy feel",
+                  "nap length", "mess and attention calls", "Feed-only grades in child and teen",
+                  "poor line of 40", "thresholds 20, 25, 30 and 35", "offline returns",
+                  "facts.playtest", "GitHub issues", "read-only", "real person", "Sprite demo"):
+        check(token in r41_text, f"R41-PLAYTEST-PASS must state: {token}")
+    check(playtest.get("issue") == 12, "playtest.issue must be 12")
+    check(playtest.get("runSeconds") == 190, "playtest.runSeconds must be 190")
+    check(playtest.get("checkSeconds") == 230, "playtest.checkSeconds must be 230")
+    check(playtest.get("readOnly") is True, "playtest.readOnly must be true")
+    check(playtest.get("checks") == [
+        "care and joy feel",
+        "nap length and how often the pet sleeps",
+        "mess and attention calls",
+        "feed-only grades in child and teen",
+        "offline returns after a short break and a long break",
+    ], "playtest.checks must list the five checks from Issue #12")
+    style_want = {
+        "attentive": (["mixed", "mixed", "mixed"], [63.4, 62.8, 62.2], 5, 5, 2, 0, 0),
+        "attentiveEarlyFeed": (["good", "good", "good"], [74, 75, 73.3], 6, 5, 2, 0, 0),
+        "casual": (["mixed", "mixed", "mixed"], [63.3, 52.7, 52], 5, 6, 2, 0, 0),
+        "slow": (["mixed", "mixed", "good"], [65.1, 63.5, 65.6], 5, 9, 2, 0, 0),
+        "feedOnly20": (["mixed", "poor", "poor"], [63.5, 34.6, 34.4], 4, 0, 1, 4, 0),
+        "feedOnly25": (["mixed", "poor", "poor"], [63.5, 37.5, 39.6], 4, 0, 1, 4, 0),
+        "feedOnly30": (["mixed", "mixed", "mixed"], [63.5, 42.3, 43.3], 4, 0, 1, 4, 0),
+        "feedOnly35": (["mixed", "mixed", "mixed"], [63.5, 47.7, 46.9], 4, 0, 1, 4, 0),
+    }
+    styles = playtest.get("styles", {})
+    check(set(styles) == set(style_want), "playtest.styles must hold the eight playtest runs")
+    for key, (want_grades, want_avgs, feeds, plays, naps, sulks, calls) in style_want.items():
+        st = styles.get(key, {})
+        check(st.get("grades") == want_grades, f"playtest.styles.{key}.grades must be {want_grades}")
+        check(st.get("averages") == want_avgs, f"playtest.styles.{key}.averages must be {want_avgs}")
+        check(st.get("feeds") == feeds and st.get("plays") == plays,
+              f"playtest.styles.{key}: feeds must be {feeds} and plays {plays}")
+        check(st.get("naps") == naps and st.get("sulks") == sulks and st.get("calls") == calls,
+              f"playtest.styles.{key}: naps {naps}, sulks {sulks} and calls {calls} must match the run")
+    check(styles.get("attentive", {}).get("feedBelow") == 50 and
+          styles.get("attentiveEarlyFeed", {}).get("feedBelow") == 60,
+          "playtest must record the attentive feeding thresholds 50 and 60")
+    for key, th in (("feedOnly20", 20), ("feedOnly25", 25), ("feedOnly30", 30), ("feedOnly35", 35)):
+        check(styles.get(key, {}).get("feedBelow") == th, f"playtest.styles.{key}.feedBelow must be {th}")
+    check(styles.get("feedOnly25", {}).get("averages") == [63.5, 37.5, 39.6] and
+          styles.get("feedOnly30", {}).get("grades") == ["mixed", "mixed", "mixed"],
+          "playtest must record the Feed-only poor line margin at feeding thresholds 25 and 30")
+    rr = playtest.get("rhythmReaction", {})
+    check(rr == {"hitAtOrBelowMs": 300, "missAtOrAboveMs": 340, "goodHits": 3, "missJoyPerRound": 12},
+          "playtest.rhythmReaction must be 300 ms hit, 340 ms miss, 3 good hits and 12 Joy per missed round")
+    off = playtest.get("offline", {})
+    check(off.get("shortBreak") == {"seconds": 120, "fromStage": "baby", "toStage": "teen",
+                                    "care": 64, "joy": 15, "note": "bored call waiting"},
+          "playtest.offline.shortBreak must record the 2-minute baby to teen return")
+    check(off.get("midBreak") == {"seconds": 300, "fromStage": "baby", "toStage": "adult",
+                                  "care": 47, "joy": 0},
+          "playtest.offline.midBreak must record the 5-minute baby to adult return")
+    check(off.get("longBreak") == {"seconds": 600, "fromStage": "adult", "care": 2,
+                                   "joy": 0, "angel": False},
+          "playtest.offline.longBreak must record the 10-minute adult return at Care 2")
+    check(off.get("angelBreak") == {"seconds": 900, "fromStage": "adult", "angel": True,
+                                    "memory": "Moody Aurora", "lifespanSeconds": 816},
+          "playtest.offline.angelBreak must record the 15-minute angel return")
+    findings = playtest.get("findings", [])
+    check(isinstance(findings, list) and len(findings) == 7,
+          "playtest.findings must list the seven findings")
+    for token in ("Issue #16", "Issue #15", "Issue #18", "Issue #17",
+                  "naps", "calls feel rare", "rhythm toy"):
+        check(any(token in f for f in findings), f"playtest.findings must cover: {token}")
+    check(playtest.get("followUps") == [
+        {"issue": 15, "title": "Feed-only grade line at the hunger threshold"},
+        {"issue": 16, "title": "Show the live stage Care average"},
+        {"issue": 17, "title": "Adult status hides hungry and bored warnings"},
+        {"issue": 18, "title": "Offline time skips growth stages"},
+    ], "playtest.followUps must list issues 15 to 18")
+    check(isinstance(playtest.get("note"), str) and "real Play page" in playtest["note"] and
+          "virtual clock" in playtest["note"] and "not a real person" in playtest["note"] and
+          "read-only" in playtest["note"] and "Sprite demo" in playtest["note"],
+          "playtest.note must cover the real Play page, virtual clock, the real-person limit, read-only and Sprite demo")
 
     # Every manifest sprite must exist as an SVG file with its name, and have its own voice.
     sprite_dir = os.path.join(HERE, "sprites")
@@ -1032,8 +1114,9 @@ def main():
         f"then a {call['cooldownSeconds']}-second cooldown.",
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
-        "`R01` to `R40`", "BACKLOG.md",
-        "growth path check",
+        "`R01` to `R41`", "BACKLOG.md",
+        "growth path check", "playtest",
+        "The `playtest` fact block records the hand-style playtest runs and their findings.",
         "Growth path check: every egg line has 3 children, 9 teens and 27 adults, so there are 81 adult routes (plus the secret Monarch).",
         "The audit checks all routes for the right sprite file, trait names, lessons and seeded voice, and that no sprite or voice is missing.",
         "The four main paths (all good, all mixed, all poor, and the mixed route good / mixed / poor) are also checked on the real Play page.",
@@ -1099,7 +1182,7 @@ def main():
     for token in ("R39-MEMORY-ANGEL", "tamaphony-angels-v1", "memories.headStartJoy", "memories.maxEntries",
                   "In memory of", "gameMemory", "lifespan", "traits", "Sprite demo"):
         check(token in rules_md, f"RULES.md must describe the memories details: {token}")
-    check("`R01` to `R40`" in rules_md, "RULES.md must number the rules R01 to R40")
+    check("`R01` to `R41`" in rules_md, "RULES.md must number the rules R01 to R41")
     check("growth path check" in rules_md, "RULES.md must list growth path check in the facts")
     check("### Added in this pass (growth path check)" in rules_md,
           "RULES.md must record the growth path check pass")
@@ -1134,6 +1217,14 @@ def main():
           "demo evolve must keep the sick clock across a stage change and reset it only for the egg (R13)")
     check("R13: the sick clock keeps counting across a stage change" in html,
           "page and demo clocks must note the R13 sick clock carry-over")
+    check("playtest" in rules_md, "RULES.md must list playtest in the facts")
+    check("### Playtest pass (Issue #12)" in rules_md, "RULES.md must record the playtest pass")
+    check("tamaphony-v24" in rules_md, "RULES.md must state the playtest cache version tamaphony-v24")
+    for token in ("R41-PLAYTEST-PASS", "Issue #12", "read-only", "not a real person", "63.4", "62.2",
+                  "74 / 75 / 73.3", "34.6", "39.6", "42.3", "47.7", "2-minute", "5-minute",
+                  "10-minute", "15-minute", "Moody Aurora", "#15", "#16", "#17", "#18",
+                  "rhythm toy", "12 Joy per round"):
+        check(token in rules_md, f"RULES.md must describe the playtest details: {token}")
 
     return report()
 

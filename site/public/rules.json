@@ -494,6 +494,214 @@
         "voice"
       ],
       "note": "A full growth run takes one of 27 grade routes per egg line: 3 lineages x 3 baby grades x 3 child grades x 3 teen grades = 81 adult routes, plus the secret Monarch when all three grades are good. Each stage must show the right sprite file, trait name, lesson text and seeded voice. The small path check in audit_rules.py checks every route, the sprite files, the trait data and the sfx.js voices; the real Play page is also checked on the 4 main paths (all good, all mixed, all poor and the mixed route good / mixed / poor). The check is read-only and changes no rule number; Sprite demo keeps the same forms and voices."
+    },
+    "playtest": {
+      "issue": 12,
+      "runSeconds": 190,
+      "checkSeconds": 230,
+      "readOnly": true,
+      "checks": [
+        "care and joy feel",
+        "nap length and how often the pet sleeps",
+        "mess and attention calls",
+        "feed-only grades in child and teen",
+        "offline returns after a short break and a long break"
+      ],
+      "styles": {
+        "attentive": {
+          "egg": "dawn",
+          "feedBelow": 50,
+          "playBelow": 55,
+          "playCareAtLeast": 45,
+          "reactionMs": 180,
+          "cleanDelaySeconds": 1.2,
+          "answerDelaySeconds": 1,
+          "grades": ["mixed", "mixed", "mixed"],
+          "averages": [63.4, 62.8, 62.2],
+          "feeds": 5,
+          "plays": 5,
+          "naps": 2,
+          "napSeconds": 20,
+          "cleans": 1,
+          "calls": 0,
+          "sulks": 0,
+          "careMin": 49,
+          "finalCare": 57,
+          "finalJoy": 66
+        },
+        "attentiveEarlyFeed": {
+          "egg": "dawn",
+          "feedBelow": 60,
+          "playBelow": 55,
+          "playCareAtLeast": 45,
+          "reactionMs": 180,
+          "cleanDelaySeconds": 1.2,
+          "answerDelaySeconds": 1,
+          "grades": ["good", "good", "good"],
+          "averages": [74, 75, 73.3],
+          "feeds": 6,
+          "plays": 5,
+          "naps": 2,
+          "napSeconds": 20,
+          "cleans": 1,
+          "calls": 0,
+          "sulks": 0,
+          "careMin": 59,
+          "finalCare": 60,
+          "finalJoy": 74
+        },
+        "casual": {
+          "egg": "dawn",
+          "feedBelow": 40,
+          "playBelow": 35,
+          "playCareAtLeast": 35,
+          "reactionMs": 260,
+          "cleanDelaySeconds": 3.5,
+          "answerDelaySeconds": 2.4,
+          "grades": ["mixed", "mixed", "mixed"],
+          "averages": [63.3, 52.7, 52],
+          "feeds": 5,
+          "plays": 6,
+          "naps": 2,
+          "napSeconds": 20,
+          "cleans": 1,
+          "calls": 0,
+          "sulks": 0,
+          "careMin": 39,
+          "finalCare": 59,
+          "finalJoy": 50
+        },
+        "slow": {
+          "egg": "dawn",
+          "feedBelow": 50,
+          "playBelow": 55,
+          "playCareAtLeast": 45,
+          "reactionMs": 340,
+          "cleanDelaySeconds": 1.2,
+          "answerDelaySeconds": 1,
+          "grades": ["mixed", "mixed", "good"],
+          "averages": [65.1, 63.5, 65.6],
+          "feeds": 5,
+          "plays": 9,
+          "naps": 2,
+          "napSeconds": 20,
+          "cleans": 1,
+          "calls": 0,
+          "sulks": 0,
+          "careMin": 49,
+          "finalCare": 62,
+          "finalJoy": 70
+        },
+        "feedOnly20": {
+          "egg": "dawn",
+          "feedBelow": 20,
+          "grades": ["mixed", "poor", "poor"],
+          "averages": [63.5, 34.6, 34.4],
+          "feeds": 4,
+          "plays": 0,
+          "naps": 1,
+          "calls": 0,
+          "sulks": 4,
+          "dirtySeconds": 41,
+          "finalCare": 42,
+          "finalJoy": 0
+        },
+        "feedOnly25": {
+          "egg": "dawn",
+          "feedBelow": 25,
+          "grades": ["mixed", "poor", "poor"],
+          "averages": [63.5, 37.5, 39.6],
+          "feeds": 4,
+          "plays": 0,
+          "naps": 1,
+          "calls": 0,
+          "sulks": 4,
+          "dirtySeconds": 46,
+          "finalCare": 42,
+          "finalJoy": 0
+        },
+        "feedOnly30": {
+          "egg": "dawn",
+          "feedBelow": 30,
+          "grades": ["mixed", "mixed", "mixed"],
+          "averages": [63.5, 42.3, 43.3],
+          "feeds": 4,
+          "plays": 0,
+          "naps": 1,
+          "calls": 0,
+          "sulks": 4,
+          "dirtySeconds": 48.9,
+          "finalCare": 45,
+          "finalJoy": 0
+        },
+        "feedOnly35": {
+          "egg": "dawn",
+          "feedBelow": 35,
+          "grades": ["mixed", "mixed", "mixed"],
+          "averages": [63.5, 47.7, 46.9],
+          "feeds": 4,
+          "plays": 0,
+          "naps": 1,
+          "calls": 0,
+          "sulks": 4,
+          "dirtySeconds": 53.9,
+          "finalCare": 45,
+          "finalJoy": 0
+        }
+      },
+      "rhythmReaction": {
+        "hitAtOrBelowMs": 300,
+        "missAtOrAboveMs": 340,
+        "goodHits": 3,
+        "missJoyPerRound": 12
+      },
+      "offline": {
+        "shortBreak": {
+          "seconds": 120,
+          "fromStage": "baby",
+          "toStage": "teen",
+          "care": 64,
+          "joy": 15,
+          "note": "bored call waiting"
+        },
+        "midBreak": {
+          "seconds": 300,
+          "fromStage": "baby",
+          "toStage": "adult",
+          "care": 47,
+          "joy": 0
+        },
+        "longBreak": {
+          "seconds": 600,
+          "fromStage": "adult",
+          "care": 2,
+          "joy": 0,
+          "angel": false
+        },
+        "angelBreak": {
+          "seconds": 900,
+          "fromStage": "adult",
+          "angel": true,
+          "memory": "Moody Aurora",
+          "lifespanSeconds": 816
+        }
+      },
+      "findings": [
+        "feeding threshold decides the grade: feeding under Care 50 gave all mixed (averages 63.4 / 62.8 / 62.2), while feeding under Care 60 gave all good and the Monarch (74 / 75 / 73.3); the live stage average is not shown (Issue #16)",
+        "Feed-only grades: feeding under Care 25 gave child 37.5 and teen 39.6 (0.4 under the poor line), while feeding at the Care 30 hunger call gave 42.3 and 43.3 (mixed); the poor grade depends on a narrow feeding timing difference (Issue #15)",
+        "offline growth runs at full speed: a 2-minute break took a 14-second baby to teen and a 5-minute break took it to adult, so the player misses most or all growth and trait lessons (Issue #18)",
+        "offline long break: 10 minutes left an adult at Care 2 and showed the adult 'all grown up' status with no HUNGRY warning (R16 hides HUNGRY and BORED in adult); 15 minutes made the pet an angel (Issue #17)",
+        "naps: 2 naps in a 190-second run, 20 seconds each (23 seconds with Daydreamer); Joy refills during the nap; feel is fine",
+        "mess and calls: attentive and casual runs had 1 clean each (dirty for 1.3 to 3.5 seconds) and no calls or sulks; Joy stayed above 30; calls and sulks appeared only in Feed-only runs (4 sulks each), so calls feel rare for active play",
+        "rhythm toy: reaction up to 300 ms hit all 3 beats; 340 ms or slower missed all 3 every round; misses still give 12 Joy per round and Joy stayed at 70 to 82 with 9 Plays and no calls, so no follow-up was opened"
+      ],
+      "followUps": [
+        {"issue": 15, "title": "Feed-only grade line at the hunger threshold"},
+        {"issue": 16, "title": "Show the live stage Care average"},
+        {"issue": 17, "title": "Adult status hides hungry and bored warnings"},
+        {"issue": 18, "title": "Offline time skips growth stages"}
+      ],
+      "note": "A read-only playtest pass for Issue #12. Hand-style player policies (human click gaps, clean and answer delays, rhythm reaction times and feeding thresholds) ran full 190-second egg-to-adult runs on the real Play page with a virtual clock and a seeded random for dreams, not a real person. facts.playtest records the runs, the checks and the findings: what feels too easy, too hard or confusing. The bench changes no number, timer, save field, sound, sprite or rule; follow-up balance and clarity points are tracked in GitHub issues 15 to 18 and listed in BACKLOG.md. Sprite demo is unchanged."
     }
   },
   "rules": [
@@ -1207,6 +1415,28 @@
         "the path check is read-only: it adds no save field, no sound, no sprite and no rule number, and Sprite demo keeps the same forms and voices"
       ],
       "source": "audit_rules.py path check, sfx.js parseSprite(), profileFor(), patternFor(), lcd-demo.html evolveGame(), setLesson(), renderGame()"
+    },
+    {
+      "id": "R41-PLAYTEST-PASS",
+      "scope": "both",
+      "when": [
+        "a playtest pass records the feel of full egg-to-adult runs",
+        "or the balance numbers, timers, grade lines or page copy change"
+      ],
+      "then": [
+        "play full 190-second egg-to-adult runs on the real Play page with hand-style player policies: human click gaps, clean and answer delays, rhythm reaction times and realistic feeding thresholds; the run covers egg, baby, child, teen and adult",
+        "check 1: Care and Joy feel while playing (stage averages, minimums, feeding thresholds, calls and sulks)",
+        "check 2: nap length and how often the pet sleeps (naps per run, nap seconds, Daydreamer +3 s)",
+        "check 3: mess and attention calls (how often they fire, how long the pet stays dirty, how many sulks)",
+        "check 4: Feed-only grades in child and teen against the poor line of 40, with feeding thresholds 20, 25, 30 and 35",
+        "check 5: offline returns after a short break and a long break (stages reached, Care and Joy left, angel and memory)",
+        "record the numbers and the findings in facts.playtest: what feels too easy, too hard or confusing, and the reaction time and offline results",
+        "use the findings to tune or to open GitHub issues; list the issue numbers in facts.playtest.followUps and in BACKLOG.md",
+        "the playtest bench is read-only: it changes no number, timer, save field, sound, sprite or rule; a balance or clarity change needs its own pass and audit",
+        "the hand-style runs do not replace a real person playing: state that limit when closing the playtest issue",
+        "Sprite demo is unchanged"
+      ],
+      "source": "audit_rules.py playtest check, lcd-demo.html Play page (read-only), RULES.md playtest section"
     }
   ]
 }

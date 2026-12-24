@@ -58,7 +58,7 @@ python3 files/tamaphony/audit_rules.py
 
 ## Rules and facts
 
-`files/tamaphony/rules.json` is the canonical knowledge base. It holds named facts (stages, timers, gauges, actions, stomach, stuffy tummy, rhythm toy, sleep, mess, attention call, reactions to care, dreams, growth checkpoints, memories after an angel, growth path check, grades, lineages, lineage favorites, traits with their effects, save and offline rules) and numbered IF-THEN rules (`R01` to `R40`). This is not a full expert system: there is no inference engine. Both game views read the facts from generated `rules.js`, and the code applies the rules directly. [RULES.md](files/tamaphony/RULES.md) records the audit findings, including open balance questions.
+`files/tamaphony/rules.json` is the canonical knowledge base. It holds named facts (stages, timers, gauges, actions, stomach, stuffy tummy, rhythm toy, sleep, mess, attention call, reactions to care, dreams, growth checkpoints, memories after an angel, growth path check, playtest, grades, lineages, lineage favorites, traits with their effects, save and offline rules) and numbered IF-THEN rules (`R01` to `R41`). This is not a full expert system: there is no inference engine. Both game views read the facts from generated `rules.js`, and the code applies the rules directly. The `playtest` fact block records the hand-style playtest runs and their findings. [RULES.md](files/tamaphony/RULES.md) records the audit findings, including open balance questions.
 
 ## Game rules
 
