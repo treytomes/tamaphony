@@ -1072,6 +1072,7 @@ def build_demo_options():
     favorites = FACTS["favorites"]
     stuffy = FACTS["stuffy"]
     rhythm = FACTS["rhythm"]
+    play_limit = FACTS["playLimit"]
     checkpoints = FACTS["checkpoints"]
     memories = FACTS["memories"]
     play_feed_joy = FACTS["play"]["feed"]["joyGain"]
@@ -1098,8 +1099,10 @@ def build_demo_options():
             stages["egg"]["playSeconds"] + stages["baby"]["playSeconds"] +
             stages["child"]["playSeconds"] + stages["teen"]["playSeconds"]) +
         ". Play starts a " + str(rhythm["beats"]) + "-hop rhythm toy: tap the pet or Play when it hops. " +
-        "A good hit gives +" + str(rhythm["goodJoyGain"]) + " Joy; a miss gives +" + str(rhythm["missJoyGain"]) + " Joy." +
-        " Feed fills the stomach; digestion adds Care over time. Three quick Feeds make a " +
+        "A good hit gives +" + str(rhythm["goodJoyGain"]) + " Joy; a miss gives +" + str(rhythm["missJoyGain"]) + " Joy. " +
+        "Play has an " + str(play_limit["cooldownSeconds"]) + " s cooldown from the start of each round: " +
+        "Play is refused with \"" + play_limit["message"] + "\" until it ends. " +
+        "Feed fills the stomach; digestion adds Care over time. Three quick Feeds make a " +
         str(stuffy["seconds"]) + " s tummy ache: Feed gives +" + str(stuffy["feedJoyGain"]) +
         " Joy instead of +" + str(play_feed_joy) + " until it passes. Feed " +
         str(mess["feedsPerMess"]) + " times → mess; tap the mess to clean it. " +

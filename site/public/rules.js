@@ -189,6 +189,13 @@ window.TamaphonyRules = {
       "prompt": "Tap when the pet hops!",
       "note": "Small timing toy for Play. A Play starts a round of beats (3) hops: after leadInSeconds (0.6 s) the pet hops, then hops again every beatSeconds (1 s). Each hop opens a tap window of hitWindowSeconds (0.3 s). Tap the pet or Play in the window for a good hit: +goodJoyGain (10) Joy (cap 100). Tap between hops (early) or miss the window: +missJoyGain (4) Joy (cap 100). Three good hits give 30 Joy, two good hits and one miss give 24 (the old flat Play gain), and three misses give 12. Trait and favorite modifiers apply once when the round starts. A round is not saved and ends early if the pet sleeps, gets sick, grows, becomes an angel, starts a new egg, loads a save or switches to Sprite demo. The round shows an overlay (#gameRhythm) and adds a hop animation (.beat); it adds no new sprite."
     },
+    "playLimit": {
+      "cooldownSeconds": 8,
+      "startOn": "round start",
+      "roundSeconds": 2.9,
+      "message": "Catch your breath!",
+      "note": "Play limit for Issue #13. An accepted Play starts a rhythm round and sets the Play cooldown to cooldownSeconds (8) at round start (R10, R37). A full round lasts about roundSeconds (2.9 s: a 0.6 s lead-in, then 3 hops 1 s apart, with the last 0.3 s tap window closing at 2.9 s), so Play is refused for about 5 s after a full round ends. While the cooldown is above 0 and no round is active, Play is refused with message ('Catch your breath!'): no Joy, no Care cost, no sleepiness, no rhythm round and no R38 checkpoint flag; the pet pops and plays its voice, and the Play button stays enabled while the pet is awake (R31). Refusal order: a tap during an active round is a rhythm tap (R37); at Care 0 R10 shows 'Too weak...'; under the R31 refusal line R31 shows 'Too hungry...'; otherwise the Play cooldown shows 'Catch your breath!'. The cooldown counts down by dt on every Play tick while the pet is hatched, awake or asleep; it pauses in egg and angel; it carries across growth stages (R05); it resets to 0 on a new egg (R01) and when the pet becomes an angel (R12); it is saved as playCooldown and older saves, egg saves and angel saves load it as 0 (R17); it counts down during offline catch-up (R29). It changes no other number: Care cost, +8 s sleepiness, rhythm Joy, traits, favorites, grades, sleep, calls, mess and sickness stay the same (R10, R37). Sprite demo has no rhythm toy and no Play cooldown (R18)."
+    },
     "sleep": {
       "sleepyAfterAwakeSeconds": 100,
       "playAddsSleepySeconds": 8,
@@ -793,7 +800,7 @@ window.TamaphonyRules = {
         "create stage egg with the chosen egg sprite",
         "timer = stages.egg.playSeconds",
         "care = gauges.care.playStart and joy = gauges.joy.playStart",
-        "reset route, grades, averages, sick clock, mess, call, stomach, stuffy, sleep state, checkpoint flags (R38), any rhythm round (R37) and the R39 memory card",
+        "reset route, grades, averages, sick clock, mess, call, stomach, stuffy, sleep state, the Play cooldown (R42), checkpoint flags (R38), any rhythm round (R37) and the R39 memory card",
         "if a remembered angel has not given a head start yet, the newest such memory gives it to this egg once: joy starts at gauges.joy.playStart + memories.headStartJoy (5), capped at gauges.joy.max (100), the memory is marked as given, and the flash area shows 'In memory of <name>! +5 Joy' instead of 'An egg!' (R39)",
         "save the new egg and play the fresh or egg voice"
       ],
@@ -855,6 +862,7 @@ window.TamaphonyRules = {
         "append grade to the route and store it for the finished stage",
         "baby -> child, child -> teen, teen -> adult; choose the next sprite from the route",
         "timer := next stage's Play or demo seconds, or 0 for adult",
+        "the Play cooldown (R42) carries over to the next stage and is not reset",
         "fullness, the stuffy timer, sleepiness, an active sleep and the call cooldown carry over to the next stage",
         "reset stage averages; the sick clock is not reset and carries over to the new stage (R13)",
         "an active rhythm round ends at once with no more beats (R37); Play saves, shows the trait lesson and plays the evolve sound; Sprite demo plays the evolve sound",
@@ -938,7 +946,8 @@ window.TamaphonyRules = {
       "then": [
         "if care <= 0: no gain, show Too weak..., play the sick voice and start no rhythm round (R31, R37)",
         "when 0 < care < reactions.refusePlay.careBelow (30): refuse Play with Too hungry..., change nothing and start no rhythm round (R31, R37)",
-        "otherwise start a rhythm round (R37): the accepted Play costs play.play.careCost (3) Care and adds sleep.playAddsSleepySeconds (8) to sleepiness once",
+        "otherwise, when the Play cooldown (R42) is above 0: refuse Play with 'Catch your breath!', change nothing and start no rhythm round (R42)",
+        "otherwise (cooldown 0) start a rhythm round (R37): the accepted Play costs play.play.careCost (3) Care and adds sleep.playAddsSleepySeconds (8) to sleepiness once",
         "the base Joy comes from the rhythm beats in R37 instead of a flat play.play.joyGain (24): a good hit gives rhythm.goodJoyGain (10) Joy and a miss gives rhythm.missJoyGain (4) Joy, so three good hits give 30, two good hits and one miss give 24, and three misses give 12",
         "trait modifiers (R34) apply once when the round starts: Sunny Start gives +2 Joy on the first Play of each stage; Tough Start takes 2 Joy off every Play; Bright Spark costs 1 less Care; Stubborn Streak refuses Play below Care 33 instead of 30; Shy Start's +2 Care cushion is taken back at the pet's first accepted Play",
         "an accepted Play (a started rhythm round) sets the stage's first-Play flag (stagePlayed), which resets at each new stage and new egg",
@@ -976,7 +985,7 @@ window.TamaphonyRules = {
       "then": [
         "stage := angel",
         "timer := 0, terminal state; the pet can no longer be fed or played",
-        "clear mess, call, stomach fullness, stuffy timer, sleepiness, sleep state and any rhythm round (R37); sprite := state-angel; play the angel sound; Play saves once",
+        "clear mess, call, stomach fullness, stuffy timer, sleepiness, sleep state, the Play cooldown (R42) and any rhythm round (R37); sprite := state-angel; play the angel sound; Play saves once",
         "when the pet becomes an angel, add its R39 memory to the local memory list: name (short name of its last form sprite), lineage, learned traits and lifespan (seconds from egg start to angel)",
         "sick clock resets to 0 only when care > 0 (digestion raises care above 0 after feeding, or the Shy Start care cushion), or on a new egg (R01); a new stage does not reset it (R13)"
       ],
@@ -1052,6 +1061,7 @@ window.TamaphonyRules = {
         "autosave every play.autosaveMs milliseconds while not angel",
         "the save also stores the checkpoint flags as checkpoints (R38)",
         "the save also stores age (seconds since the new egg, for R39 lifespan) and, while the pet is an egg, the honored memory card data as memorial (R39)",
+        "the save also stores the Play cooldown as playCooldown (R42); older saves and egg or angel saves load it as 0",
         "load accepts a valid version, known egg, known stage, grades in the scale, path length matching routeLengthByStage, gauges clamped, and optional mess, call, fullness, stuffy, sleep, savedAt, checkpoint, age and memorial fields clamped to their ranges",
         "missing, invalid or older mess, call, fullness, stuffy and sleep fields load with safe defaults (clean, no call, fullness 0, stuffy timer 0, awake, sleepiness 0)",
         "missing or invalid checkpoint flags load as false, and an egg save clears them, so a loaded pet still gets each celebration once (R38)",
@@ -1070,7 +1080,7 @@ window.TamaphonyRules = {
         "the Sprite demo view is open"
       ],
       "then": [
-        "it is an unsaved test bench: no localStorage save, no joy gauge, no mess, no attention call, no full stomach, no stuffy tummy (R36), no sleep, no reactions to care (R30-R32), no dreams (R33), no trait effects (R34), no rhythm toy (R37), no favorites (R35) no growth checkpoints (R38) and no memories of angels (R39)",
+        "it is an unsaved test bench: no localStorage save, no joy gauge, no mess, no attention call, no full stomach, no stuffy tummy (R36), no sleep, no reactions to care (R30-R32), no dreams (R33), no trait effects (R34), no rhythm toy (R37), no Play cooldown (R42), no favorites (R35) no growth checkpoints (R38) and no memories of angels (R39)",
         "growth mode uses stages.*.demoSeconds, starts care at gauges.care.demoStart, and follows R03-R06, R11-R15",
         "growth mode does not decay care during egg; after hatching it decays at the slider rate, default demo.careDecayDefaultPerSecond",
         "Feed adds demo.feed.careGain (15) to Care at once and is allowed in every stage; Skip stage forces the next transition using the current average or current care",
@@ -1254,7 +1264,7 @@ window.TamaphonyRules = {
         "elapsed = clamp((Date.now() - savedAt) / 1000, 0, offline.maxSeconds) is greater than 0"
       ],
       "then": [
-        "run the normal Play tick rules for the elapsed time in steps of offline.stepSeconds (0.1 s): R08 decay (Care decay uses offline.careDecayMultiplier 0.1: 0.1 per second awake, 0.03 per second asleep), R20 mess drain, R25 digest, R36 stuffy timer countdown, R05/R06 growth and grades, R11 sickness, R26-R28 sleep (a full nap runs the R33 dream wake; the Joy gain applies, but no bubble or flash shows) and R22-R24 calls",
+        "run the normal Play tick rules for the elapsed time in steps of offline.stepSeconds (0.1 s): R08 decay (Care decay uses offline.careDecayMultiplier 0.1: 0.1 per second awake, 0.03 per second asleep), R20 mess drain, R25 digest, R36 stuffy timer countdown, R42 Play cooldown countdown, R05/R06 growth and grades, R11 sickness, R26-R28 sleep (a full nap runs the R33 dream wake; the Joy gain applies, but no bubble or flash shows) and R22-R24 calls",
         "the egg timer also runs: the egg hatches after its timer and the baby continues to age",
         "time-weighted care averages include the offline time, so an ignored offline stage lowers its grade",
         "the sick clock runs offline (offline.pauseSickClock is false): after 8 consecutive seconds at Care 0 during catch-up the pet becomes an angel, and catch-up stops at the angel; a stage change during catch-up does not reset the sick clock (R13); with Care above 0 on return the normal 8-second sick window applies if Care reaches 0 online",
@@ -1266,7 +1276,8 @@ window.TamaphonyRules = {
         "the stuffy timer counts down during catch-up too (R36), but no Feed taps happen offline, so the lower stuffy Feed Joy does not apply there",
         "no rhythm round runs offline and none is saved: a round ends at once when the page closes or loads (R37)",
         "growth checkpoints (R38) never fire or flash during catch-up; full Care reached offline fires on the next online tick only if Care is still at 100",
-        "offline time counts in the pet's age (R39); an offline angel adds one R39 memory (name, lineage, traits, lifespan) to the local list with no flash or sound, and the next new egg can use it for the +5 Joy head start"
+        "offline time counts in the pet's age (R39); an offline angel adds one R39 memory (name, lineage, traits, lifespan) to the local list with no flash or sound, and the next new egg can use it for the +5 Joy head start",
+        "the Play cooldown (R42) counts down during catch-up too, but no Play taps happen offline, so no new cooldown starts and no Play is refused there"
       ],
       "source": "loadGame(), applyOffline(), stepGame(), saveGame(), defaultAge()"
     },
@@ -1302,7 +1313,8 @@ window.TamaphonyRules = {
         "flash reactions.refusePlay.message ('Too hungry...'), pop the pet and play the pet voice",
         "the Play button stays enabled while the pet is awake so the refusal message can show; it is disabled for egg, angel and asleep",
         "when care <= 0, R10 still applies: show 'Too weak...' and play the sick voice",
-        "with the Stubborn Streak trait (R34), the refusal line is Care 33 instead of 30: Play is refused at Care 1 to 32, with the same message and no changes"
+        "with the Stubborn Streak trait (R34), the refusal line is Care 33 instead of 30: Play is refused at Care 1 to 32, with the same message and no changes",
+        "when the Play cooldown (R42) is above 0 and Care is at or above the refusal line, Play is refused with 'Catch your breath!' and nothing changes (R42); the button stays enabled while awake"
       ],
       "source": "playWithPet(), renderGame()"
     },
@@ -1419,11 +1431,11 @@ window.TamaphonyRules = {
         "a tap while a hop window is open is a good hit: +rhythm.goodJoyGain (10) Joy, cap 100; a tap between hops (early) or no tap before the window closes is a miss: +rhythm.missJoyGain (4) Joy, cap 100",
         "three good hits give 30 Joy (more than the old flat 24); two good hits and one miss give 24 (the old flat play.play.joyGain); three misses give 12 (less than 24)",
         "flat modifiers apply once when the round starts, not per beat: Tough Start (R34) -2 Joy, Sunny Start (R34) +2 Joy on the first Play round of each stage, and a favorite Play (R35) +4 Joy; a favorite round with three good hits gives 30 + 4 = 34 and a round with one miss gives 24 + 4 = 28",
-        "Care cost (play.play.careCost 3, or 2 with Bright Spark, R34), sleep.playAddsSleepySeconds (8) sleepiness, the Shy Start cushion take-back (R34) and the stage first-Play flag apply once when the round starts, as in R10 and R34",
+        "Care cost (play.play.careCost 3, or 2 with Bright Spark, R34), sleep.playAddsSleepySeconds (8) sleepiness, the Shy Start cushion take-back (R34) the stage first-Play flag apply once when the round starts, and a new round sets the R42 Play cooldown (8 s from round start), as in R10 and R34",
         "each beat resolves and saves at once, so Joy from finished beats and the round-start costs and bonuses stay if the round ends early",
         "at round end a favorite Play flashes its lineage favorite message and does the happy bounce (R35); any other Play flashes 'Wheee!' and pops the pet",
         "tapping the pet or the Play button during a round is a rhythm tap only: it does not answer a call, wake the pet, or play the pet voice",
-        "no rhythm round starts for a refused Play ('Too hungry...', R31), at Care 0 ('Too weak...'), while asleep, in egg or in angel",
+        "no rhythm round starts for a refused Play ('Too hungry...', R31), during the Play cooldown ('Catch your breath!', R42), at Care 0 ('Too weak...'), while asleep, in egg or in angel",
         "a round ends at once, with no more beats and no more Joy, when the pet falls asleep (R26), gets sick at Care 0 (R11), grows to a new stage (R05), becomes an angel (R12), starts a new egg (R01), loads a save (R17) or switches to Sprite demo (R02)",
         "rounds are not saved: a reload mid-round loads the saved pet with no active round; offline catch-up (R29) has no rhythm taps and adds no round Joy",
         "a good hit plays the pet voice and a hop plays the select sound; the round shows a mini-game overlay (#gameRhythm) with the prompt 'Tap when the pet hops!' and one dot per beat (yellow open, green hit, red miss), and the pet does a hop animation (.beat): page UI, not a new sprite",
@@ -1514,6 +1526,28 @@ window.TamaphonyRules = {
         "Sprite demo is unchanged"
       ],
       "source": "audit_rules.py playtest check, lcd-demo.html Play page (read-only), RULES.md playtest section"
+    },
+    {
+      "id": "R42-PLAY-COOLDOWN",
+      "scope": "play",
+      "when": [
+        "stage.playAllowed is true (baby, child, teen or adult), the pet is awake, care > 0 and care is at or above the R31 refusal line, the player taps Play, no rhythm round is active and the Play cooldown is 0: a new rhythm round starts (R10, R37)",
+        "stage.playAllowed is true, the pet is awake, no rhythm round is active, care > 0 and care is at or above the R31 refusal line, and the player taps Play while the Play cooldown is above 0"
+      ],
+      "then": [
+        "playLimit sets the limit: cooldownSeconds 8, startOn 'round start' and message 'Catch your breath!'",
+        "an accepted Play sets the Play cooldown to playLimit.cooldownSeconds (8) when the round starts (R10, R37); a full round lasts about 2.9 s, so Play is refused for about 5 s after a full round ends",
+        "while the Play cooldown is above 0 and no round is active, Play is refused with 'Catch your breath!': no Joy, no Care cost, no sleepiness, no rhythm round and no R38 checkpoint flag; the pet pops and plays its voice",
+        "refusal order: a tap during an active round is a rhythm tap (R37); at Care 0 R10 shows 'Too weak...'; under the R31 refusal line R31 shows 'Too hungry...'; otherwise the Play cooldown shows 'Catch your breath!'",
+        "the Play button stays enabled while the pet is awake, including during the cooldown, so the message can show (R31); it is disabled for egg, angel and asleep",
+        "the Play cooldown counts down by dt on every Play tick while the pet is hatched, awake or asleep; it pauses in egg and angel",
+        "the Play cooldown carries across growth stages (R05); it resets to 0 on a new egg (R01) and when the pet becomes an angel (R12)",
+        "the Play cooldown is saved as playCooldown (R17); older saves and egg or angel saves load it as 0; a reload keeps the saved cooldown and starts no round (R37)",
+        "the Play cooldown counts down during offline catch-up (R29); offline catch-up has no Play taps and adds no rhythm round",
+        "the cooldown changes no other number: Care cost, +8 sleepiness, rhythm Joy, traits, favorites, grades, sleep, calls, mess and sickness stay the same (R10, R37)",
+        "Sprite demo has no rhythm toy and no Play cooldown (R18)"
+      ],
+      "source": "playWithPet(), startRhythm(), stepGame(), saveGame(), loadGame()"
     }
   ]
 };

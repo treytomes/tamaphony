@@ -109,6 +109,7 @@ def main():
     stomach = facts["stomach"]
     stuffy = facts["stuffy"]
     rhythm = facts["rhythm"]
+    play_limit = facts["playLimit"]
     checkpoints = facts["checkpoints"]
     memories = facts["memories"]
     path_check = facts["pathCheck"]
@@ -146,10 +147,10 @@ def main():
         "R29-OFFLINE-PROGRESS", "R30-HAPPY-BOUNCE", "R31-REFUSE-PLAY", "R32-SLEEPY-FACE",
         "R33-DREAM-WAKE", "R34-TRAIT-EFFECTS", "R35-FAVORITE-LINEAGE", "R36-STUFFY-TUMMY",
         "R37-RHYTHM-PLAY", "R38-GROWTH-CHECKPOINT", "R39-MEMORY-ANGEL", "R40-PATH-CHECK",
-        "R41-PLAYTEST-PASS",
+        "R41-PLAYTEST-PASS", "R42-PLAY-COOLDOWN",
     ]
     check(rule_ids[-len(added_rules):] == added_rules,
-          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check and playtest rules R19-R41")
+          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest and play cooldown rules R19-R42")
     for rule in rules["rules"]:
         if rule["id"] in added_rules:
             want_scope = "both" if rule["id"] in ("R40-PATH-CHECK", "R41-PLAYTEST-PASS") else "play"
@@ -157,7 +158,7 @@ def main():
     for rid in rule_ids:
         check(rid in rules_md, f"RULES.md rule map is missing {rid}")
     for done in ("Mess", "Attention call", "Full stomach", "Sleep", "Shorter Play timers", "Mixed grade threshold 40", "Reactions to care", "Dreams after sleep", "Trait effects", "Favorites by lineage", "Overweight / tummy ache", "Music / rhythm toy", "Growth checkpoints", "Memories after an angel", "Check every growth path", "Offline angel rule",
-                "Human playtesting", "Sick clock carries over a new stage"):
+                "Human playtesting", "Sick clock carries over a new stage", "Play limit"):
         check(done in backlog, f"BACKLOG.md must record the done task: {done}")
     check(len(re.findall(r"- \[ \] (.+)", backlog)) >= 3,
           "BACKLOG.md must keep the remaining follow-up ideas as open checkboxes")
@@ -247,6 +248,18 @@ def main():
           "a favorite Play with one miss must still give 28 Joy")
     check(isinstance(rhythm.get("prompt"), str) and rhythm["prompt"].strip(),
           "rhythm.prompt must be text")
+    check(play_limit.get("cooldownSeconds") == 8, "playLimit.cooldownSeconds must be 8")
+    check(play_limit.get("startOn") == "round start", "playLimit.startOn must be round start")
+    check(play_limit.get("roundSeconds") == 2.9, "playLimit.roundSeconds must be 2.9")
+    check(play_limit.get("message") == "Catch your breath!", "playLimit.message must be Catch your breath!")
+    check(abs(play_limit["cooldownSeconds"] - play_limit["roundSeconds"] - 5.1) < 1e-9,
+          "the Play cooldown must leave about 5.1 s after a full round")
+    check(0 < play_limit["roundSeconds"] < play_limit["cooldownSeconds"] < sleep.get("sleepyAfterAwakeSeconds", 0),
+          "a Play round must be shorter than its cooldown, and the cooldown shorter than the nap line")
+    check(isinstance(play_limit.get("note"), str) and "playCooldown" in play_limit["note"] and
+          "Catch your breath!" in play_limit["note"] and "offline" in play_limit["note"] and
+          "Sprite demo" in play_limit["note"],
+          "playLimit.note must cover playCooldown, the message, offline and Sprite demo")
     check(checkpoints.get("events") == ["feed", "play", "fullCare", "clean"],
           "checkpoints.events must be feed, play, fullCare and clean")
     check(checkpoints.get("messages") == {
@@ -458,6 +471,17 @@ def main():
                 "R31-REFUSE-PLAY", "R34-TRAIT-EFFECTS", "R35-FAVORITE-LINEAGE"):
         rule = next((r for r in rules["rules"] if r["id"] == rid), {})
         check("R37" in json.dumps(rule), f"{rid} must note its R37 rhythm toy modifier")
+    r42 = next((r for r in rules["rules"] if r["id"] == "R42-PLAY-COOLDOWN"), {})
+    r42_text = json.dumps(r42, ensure_ascii=False)
+    for token in ("playLimit", "cooldownSeconds 8", "startOn 'round start'", "Catch your breath!",
+                  "about 2.9 s", "about 5 s", "no R38 checkpoint flag", "playCooldown", "Too weak...",
+                  "Too hungry...", "carries across growth stages", "new egg", "angel", "offline catch-up",
+                  "Sprite demo", "R01", "R05", "R10", "R12", "R17", "R18", "R29", "R31", "R37"):
+        check(token in r42_text, f"R42-PLAY-COOLDOWN must state: {token}")
+    for rid in ("R01-START-EGG", "R05-GROW-STAGE", "R10-PLAY-ACTION", "R12-ANGEL", "R17-SAVE",
+                "R18-DEMO-BENCH", "R29-OFFLINE-PROGRESS", "R31-REFUSE-PLAY", "R37-RHYTHM-PLAY"):
+        rule = next((r for r in rules["rules"] if r["id"] == rid), {})
+        check("R42" in json.dumps(rule), f"{rid} must note its R42 Play cooldown modifier")
     r38 = next((r for r in rules["rules"] if r["id"] == "R38-GROWTH-CHECKPOINT"), {})
     r38_text = json.dumps(r38, ensure_ascii=False)
     for token in ("checkpoints.events", "checkpoints.messages[name]", "First Feed! ★", "First Play! ★",
@@ -900,6 +924,8 @@ def main():
             stages["child"]["playSeconds"] + stages["teen"]["playSeconds"]) +
         ". Play starts a " + str(rhythm["beats"]) + "-hop rhythm toy: tap the pet or Play when it hops. " +
         "A good hit gives +" + str(rhythm["goodJoyGain"]) + " Joy; a miss gives +" + str(rhythm["missJoyGain"]) + " Joy. " +
+        "Play has an " + str(play_limit["cooldownSeconds"]) + " s cooldown from the start of each round: " +
+        "Play is refused with \"" + play_limit["message"] + "\" until it ends. " +
         "Feed fills the stomach; digestion adds Care over time. Three quick Feeds make a " +
         str(stuffy["seconds"]) + " s tummy ache: Feed gives +" + str(stuffy["feedJoyGain"]) +
         " Joy instead of +" + str(play["feed"]["joyGain"]) + " until it passes. Feed " +
@@ -1004,7 +1030,10 @@ def main():
                   "function takeMemory", "function defaultAge", "function formatLifespan", "function memoryFlash",
                   "function memoryCard", 'id="gameMemory"', "g.age", "g.memorial", "s.memorial", "s.age",
                   "memorial: g.memorial", "recordMemory()", "takeMemory()", "defaultAge(s.stage, timer)",
-                  "g.memorial = null", "An egg!"):
+                  "g.memorial = null", "An egg!", "const PLAY_LIMIT = F.playLimit",
+                  "PLAY_LIMIT.cooldownSeconds", "PLAY_LIMIT.message", "g.playCooldown = PLAY_LIMIT.cooldownSeconds",
+                  "g.playCooldown > 0", "if (g.playCooldown < 1e-6) g.playCooldown = 0;",
+                  "playCooldown: 0", "playCooldown: g.playCooldown", "s.playCooldown"):
         check(token in html, f"lcd-demo.html is missing stomach, sleep, mess, call, offline, reaction, dream, trait or favorite wiring: {token}")
     check('$("gamePlay").disabled = !F.stages[st].playAllowed || care <= 0 || g.asleep' not in html,
           "Play button must stay enabled under Care 30 so the refusal message can show (R31)")
@@ -1016,7 +1045,8 @@ def main():
                              ("asleep", "s.asleep === true"), ("sleepTimer", "s.sleepTimer"),
                              ("sleepiness", "s.sleepiness"), ("stagePlayed", "s.stagePlayed === true"),
                              ("shyBonus", "s.shyBonus === true"), ("giftTimer", "s.giftTimer"),
-                             ("stuffyTimer", "s.stuffyTimer"), ("checkpoints", "s.checkpoints"),
+                             ("stuffyTimer", "s.stuffyTimer"), ("playCooldown", "s.playCooldown"),
+                             ("checkpoints", "s.checkpoints"),
                              ("age", "s.age"), ("memorial", "s.memorial")):
         check(f"{field}: g.{field}" in html, f"saveGame must store {field}")
         check(load_expr in html, f"loadGame must read {field} with a safe default")
@@ -1052,7 +1082,10 @@ def main():
         f"An accepted Feed at Care {happy['careAtLeast']} or more makes the pet do a happy bounce and flashes \"{happy['message']}\"",
         f"Play needs Care {refuse['careBelow']} or more: at Care 1 to {refuse['careBelow'] - 1} the pet refuses with \"{refuse['message']}\" and nothing changes (no Joy, no Care cost, no sleepiness).",
         "At Care 0 Play shows \"Too weak...\".",
-        "It has no mess, calls, stomach, stuffy tummy, sleep, reactions to care, dreams, trait effects, rhythm toy, favorites, checkpoints or memories.",
+        "It has no mess, calls, stomach, stuffy tummy, sleep, reactions to care, dreams, trait effects, rhythm toy, play cooldown, favorites, checkpoints or memories.",
+        "Play has an 8 s cooldown from the start of each round: Play is refused with \"Catch your breath!\" and nothing changes until it ends (about 5 s after a full round).",
+        "The cooldown counts down awake or asleep, carries across stages, resets on a new egg and at the angel, counts down offline, and is saved as `playCooldown`; older saves load it as 0.",
+        "play cooldown, sleep state", "play cooldown, sleep,",
         "growth checkpoints", "memories after an angel",
         "Growth checkpoints: each pet gets four one-time small celebrations: first Feed, first Play, first clean, and the first time Care reaches 100.",
         "They flash a gold message in the flash area (\"First Feed! ★\", \"First Play! ★\", \"First Clean! ★\", \"Care is full! ★\") instead of that action's normal flash for that one time.",
@@ -1108,13 +1141,13 @@ def main():
         f"An awake dirty pet loses Joy {mess['joyDecayExtraPerSecond']} point per second faster.",
         f"Attention call: an awake healthy baby, child, teen or adult calls when Care is under {care_warn}, "
         f"or else when Joy is under {joy_warn}.",
-        "The save also stores mess, attention call, stomach, stuffy timer, sleep state, trait timers, age, the memory card and the savedAt time; older saves load with clean defaults and no offline progress.",
+        "The save also stores mess, attention call, stomach, stuffy timer, play cooldown, sleep state, trait timers, age, the memory card and the savedAt time; older saves load with clean defaults and no offline progress.",
         "While it is asleep, a tap wakes it early.",
         f"Tap the pet within {call['giveUpSeconds']} seconds to answer: +{call['answerJoyGain']} Joy, "
         f"then a {call['cooldownSeconds']}-second cooldown.",
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
-        "`R01` to `R41`", "BACKLOG.md",
+        "`R01` to `R42`", "BACKLOG.md",
         "growth path check", "playtest",
         "The `playtest` fact block records the hand-style playtest runs and their findings.",
         "Growth path check: every egg line has 3 children, 9 teens and 27 adults, so there are 81 adult routes (plus the secret Monarch).",
@@ -1182,7 +1215,7 @@ def main():
     for token in ("R39-MEMORY-ANGEL", "tamaphony-angels-v1", "memories.headStartJoy", "memories.maxEntries",
                   "In memory of", "gameMemory", "lifespan", "traits", "Sprite demo"):
         check(token in rules_md, f"RULES.md must describe the memories details: {token}")
-    check("`R01` to `R41`" in rules_md, "RULES.md must number the rules R01 to R41")
+    check("`R01` to `R42`" in rules_md, "RULES.md must number the rules R01 to R42")
     check("growth path check" in rules_md, "RULES.md must list growth path check in the facts")
     check("### Added in this pass (growth path check)" in rules_md,
           "RULES.md must record the growth path check pass")
@@ -1225,6 +1258,19 @@ def main():
                   "10-minute", "15-minute", "Moody Aurora", "#15", "#16", "#17", "#18",
                   "rhythm toy", "12 Joy per round"):
         check(token in rules_md, f"RULES.md must describe the playtest details: {token}")
+
+    check("### Tuned in this pass (Play cooldown)" in rules_md,
+          "RULES.md must record the Play cooldown pass")
+    check("tamaphony-v25" in rules_md, "RULES.md must state the Play cooldown cache version tamaphony-v25")
+    for token in ("R42-PLAY-COOLDOWN", "playLimit", "playLimit.cooldownSeconds", "playLimit.message",
+                  "Catch your breath!", "playLimit.roundSeconds", "playCooldown", "Issue #13",
+                  "8 s cooldown", "2.9 s", "about 5 s", "75.7 / 76.8 / 74.5", "49.1 / 50.6",
+                  "37.1 / 39.2", "at 0, 8, 16 and 24 s", "play cooldown"):
+        check(token in rules_md, f"RULES.md must describe the Play cooldown details: {token}")
+    check("the play cooldown" in rules_md.lower(), "RULES.md must describe the Play cooldown facts")
+    check("Play limit" in backlog and "[#13](https://github.com/treytomes/tamaphony/issues/13)" in backlog,
+          "BACKLOG.md must record the Play limit task with Issue #13")
+    check("- [ ] **Play limit**" not in backlog, "BACKLOG.md must not keep Play limit in the open ideas")
 
     return report()
 
