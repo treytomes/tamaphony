@@ -107,6 +107,7 @@ def main():
     stomach = facts["stomach"]
     stuffy = facts["stuffy"]
     rhythm = facts["rhythm"]
+    checkpoints = facts["checkpoints"]
     sleep = facts["sleep"]
     reactions = facts["reactions"]
     dreams = facts["dreams"]
@@ -139,16 +140,16 @@ def main():
         "R25-DIGEST", "R26-SLEEP-START", "R27-SLEEP-EFFECTS", "R28-SLEEP-WAKE",
         "R29-OFFLINE-PROGRESS", "R30-HAPPY-BOUNCE", "R31-REFUSE-PLAY", "R32-SLEEPY-FACE",
         "R33-DREAM-WAKE", "R34-TRAIT-EFFECTS", "R35-FAVORITE-LINEAGE", "R36-STUFFY-TUMMY",
-        "R37-RHYTHM-PLAY",
+        "R37-RHYTHM-PLAY", "R38-GROWTH-CHECKPOINT",
     ]
     check(rule_ids[-len(added_rules):] == added_rules,
-          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy and rhythm rules R19-R37")
+          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm and checkpoint rules R19-R38")
     for rule in rules["rules"]:
         if rule["id"] in added_rules:
             check(rule["scope"] == "play", f"{rule['id']}: mess, call, stomach and sleep rules are Play only")
     for rid in rule_ids:
         check(rid in rules_md, f"RULES.md rule map is missing {rid}")
-    for done in ("Mess", "Attention call", "Full stomach", "Sleep", "Shorter Play timers", "Mixed grade threshold 40", "Reactions to care", "Dreams after sleep", "Trait effects", "Favorites by lineage", "Overweight / tummy ache", "Music / rhythm toy"):
+    for done in ("Mess", "Attention call", "Full stomach", "Sleep", "Shorter Play timers", "Mixed grade threshold 40", "Reactions to care", "Dreams after sleep", "Trait effects", "Favorites by lineage", "Overweight / tummy ache", "Music / rhythm toy", "Growth checkpoints"):
         check(done in backlog, f"BACKLOG.md must record the done task: {done}")
     check(len(re.findall(r"- \[ \] (.+)", backlog)) >= 5,
           "BACKLOG.md must keep the remaining follow-up ideas as open checkboxes")
@@ -238,6 +239,18 @@ def main():
           "a favorite Play with one miss must still give 28 Joy")
     check(isinstance(rhythm.get("prompt"), str) and rhythm["prompt"].strip(),
           "rhythm.prompt must be text")
+    check(checkpoints.get("events") == ["feed", "play", "fullCare", "clean"],
+          "checkpoints.events must be feed, play, fullCare and clean")
+    check(checkpoints.get("messages") == {
+        "feed": "First Feed! ★", "play": "First Play! ★",
+        "fullCare": "Care is full! ★", "clean": "First Clean! ★",
+    }, "checkpoints.messages must hold the four celebration messages")
+    check(checkpoints.get("tip") ==
+          "First Feed, first Play, first clean and first full Care each flash a one-time celebration.",
+          "checkpoints.tip must describe the four one-time celebrations")
+    check(isinstance(checkpoints.get("note"), str) and "new egg" in checkpoints["note"] and
+          "#gameMsg" in checkpoints["note"] and "Sprite demo" in checkpoints["note"],
+          "checkpoints.note must cover the new egg, flash area and Sprite demo")
     for key in ("sleepyAfterAwakeSeconds", "playAddsSleepySeconds", "sleepSeconds",
                 "joyRefillPerSecond", "wakeJoyLoss"):
         check(isinstance(sleep.get(key), (int, float)) and sleep[key] > 0, f"sleep.{key} must be positive")
@@ -420,6 +433,18 @@ def main():
                 "R31-REFUSE-PLAY", "R34-TRAIT-EFFECTS", "R35-FAVORITE-LINEAGE"):
         rule = next((r for r in rules["rules"] if r["id"] == rid), {})
         check("R37" in json.dumps(rule), f"{rid} must note its R37 rhythm toy modifier")
+    r38 = next((r for r in rules["rules"] if r["id"] == "R38-GROWTH-CHECKPOINT"), {})
+    r38_text = json.dumps(r38, ensure_ascii=False)
+    for token in ("checkpoints.events", "checkpoints.messages[name]", "First Feed! ★", "First Play! ★",
+                  "Care is full! ★", "First Clean! ★", "gold cheer", "#gameMsg", ".cheer", "checkpoints",
+                  "new egg", "offline catch-up", "Sprite demo", "stay the same", "refused",
+                  "first accepted Feed", "first accepted Play", "first clean"):
+        check(token in r38_text, f"R38-GROWTH-CHECKPOINT must state: {token}")
+    for rid in ("R01-START-EGG", "R09-FEED", "R10-PLAY-ACTION", "R17-SAVE", "R18-DEMO-BENCH",
+                "R21-CLEAN-MESS", "R25-DIGEST", "R29-OFFLINE-PROGRESS", "R34-TRAIT-EFFECTS",
+                "R37-RHYTHM-PLAY"):
+        rule = next((r for r in rules["rules"] if r["id"] == rid), {})
+        check("R38" in json.dumps(rule), f"{rid} must note its R38 growth checkpoint modifier")
 
     for special_sprite in (facts["states"]["sickSprite"], facts["states"]["angelSprite"]):
         check(special_sprite in sprite_ids, f"unknown state sprite {special_sprite}")
@@ -568,6 +593,7 @@ def main():
             " (" + ("Feed" if favorites["byLineage"][lin]["action"] == "feed" else "Play") + ")"
             for lin, cfg in lineages.items()) +
         f". A favorite gives +{favorites['joyBonus']} Joy and a happy bounce." +
+        " " + checkpoints["tip"] +
         " If the page is closed, the pet still ages and loses Care (up to " +
         str(offline["maxSeconds"] // 3600) + " hours); it cannot become an angel while you are away."
     )
@@ -639,7 +665,14 @@ def main():
                   "function finishRhythm", "function cancelRhythm", "function hopPet", "function renderRhythm",
                   'id="gameRhythm"', "g-rhythm", "g-beat-hop", "game-pet.beat", "rhythmResolve(rhythm.open > 0)",
                   "rhythmResolve(false)", "finishRhythm()", "cancelRhythm()", "r.favorite", "if (favorite) {",
-                  "rhythmDots.replaceChildren", "rhythm = { elapsed: 0", "nextHopAt", "nextHopAt += RHYTHM.beatSeconds"):
+                  "rhythmDots.replaceChildren", "rhythm = { elapsed: 0", "nextHopAt", "nextHopAt += RHYTHM.beatSeconds",
+                  "const CHECKPOINTS = F.checkpoints", "CHECKPOINTS.events", "CHECKPOINTS.messages.feed",
+                  "CHECKPOINTS.messages.play", "CHECKPOINTS.messages.fullCare", "CHECKPOINTS.messages.clean",
+                  "CHECKPOINTS.tip", "freshCheckpoints", "function markCheckpoint",
+                  "markCheckpoint(\"feed\")", "markCheckpoint(\"play\")", "markCheckpoint(\"fullCare\")",
+                  "markCheckpoint(\"clean\")", "flashGame(text, cheer)",
+                  "el.classList.toggle(\"cheer\", !!cheer)", ".gmsg.cheer", "g-msg-cheer",
+                  "g.checkpoints", "s.checkpoints"):
         check(token in html, f"lcd-demo.html is missing stomach, sleep, mess, call, offline, reaction, dream, trait or favorite wiring: {token}")
     check('$("gamePlay").disabled = !F.stages[st].playAllowed || care <= 0 || g.asleep' not in html,
           "Play button must stay enabled under Care 30 so the refusal message can show (R31)")
@@ -651,7 +684,7 @@ def main():
                              ("asleep", "s.asleep === true"), ("sleepTimer", "s.sleepTimer"),
                              ("sleepiness", "s.sleepiness"), ("stagePlayed", "s.stagePlayed === true"),
                              ("shyBonus", "s.shyBonus === true"), ("giftTimer", "s.giftTimer"),
-                             ("stuffyTimer", "s.stuffyTimer")):
+                             ("stuffyTimer", "s.stuffyTimer"), ("checkpoints", "s.checkpoints")):
         check(f"{field}: g.{field}" in html, f"saveGame must store {field}")
         check(load_expr in html, f"loadGame must read {field} with a safe default")
 
@@ -686,7 +719,13 @@ def main():
         f"An accepted Feed at Care {happy['careAtLeast']} or more makes the pet do a happy bounce and flashes \"{happy['message']}\"",
         f"Play needs Care {refuse['careBelow']} or more: at Care 1 to {refuse['careBelow'] - 1} the pet refuses with \"{refuse['message']}\" and nothing changes (no Joy, no Care cost, no sleepiness).",
         "At Care 0 Play shows \"Too weak...\".",
-        "It has no mess, calls, stomach, stuffy tummy, sleep, reactions to care, dreams, trait effects, rhythm toy or favorites.",
+        "It has no mess, calls, stomach, stuffy tummy, sleep, reactions to care, dreams, trait effects, rhythm toy, favorites or checkpoints.",
+        "growth checkpoints",
+        "Growth checkpoints: each pet gets four one-time small celebrations: first Feed, first Play, first clean, and the first time Care reaches 100.",
+        "They flash a gold message in the flash area (\"First Feed! ★\", \"First Play! ★\", \"First Clean! ★\", \"Care is full! ★\") instead of that action's normal flash for that one time.",
+        "They are pure feedback: they do not change Care, Joy, fullness, sounds or grades.",
+        "They reset on a new egg, are saved as `checkpoints`, and older saves load with all four flags false.",
+        "Offline catch-up does not fire them. Sprite demo has none.",
         "Three quick Feeds make a 12-second tummy ache: Feed gives +1 joy instead of +3 until it passes",
         "a favorite Feed gives +1 + 4 = 5",
         "stuffy face badge", "Tummy ache: Feed gives less Joy.", "stuffy timer",
@@ -737,7 +776,7 @@ def main():
         f"then a {call['cooldownSeconds']}-second cooldown.",
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
-        "`R01` to `R37`", "BACKLOG.md",
+        "`R01` to `R38`", "BACKLOG.md",
     ]
     for token in readme_tokens:
         check(token in readme, f"README is missing or contradicts a rule fact: {token!r}")
@@ -786,6 +825,14 @@ def main():
     for token in ("R37-RHYTHM-PLAY", "rhythm.beats", "rhythm.goodJoyGain", "rhythm.missJoyGain",
                   "Tap when the pet hops!", "gameRhythm", "g-beat-hop", "3-hop rhythm round"):
         check(token in rules_md, f"RULES.md must describe the rhythm toy details: {token}")
+    check("`R01` to `R38`" in rules_md, "RULES.md must number the rules R01 to R38")
+    check("growth checkpoints" in rules_md, "RULES.md must list growth checkpoints in the facts")
+    check("### Added in this pass (growth checkpoints)" in rules_md,
+          "RULES.md must record the growth checkpoints pass")
+    check("tamaphony-v19" in rules_md, "RULES.md must state the growth checkpoints cache version tamaphony-v19")
+    for token in ("R38-GROWTH-CHECKPOINT", "checkpoints.messages", "First Feed! ★", "First Play! ★",
+                  "Care is full! ★", "First Clean! ★", "g-msg-cheer", "checkpoints", "new egg"):
+        check(token in rules_md, f"RULES.md must describe the growth checkpoint details: {token}")
 
     return report()
 

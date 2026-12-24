@@ -1072,6 +1072,7 @@ def build_demo_options():
     favorites = FACTS["favorites"]
     stuffy = FACTS["stuffy"]
     rhythm = FACTS["rhythm"]
+    checkpoints = FACTS["checkpoints"]
     play_feed_joy = FACTS["play"]["feed"]["joyGain"]
 
     def time_short(sec):
@@ -1113,6 +1114,7 @@ def build_demo_options():
             " (" + ("Feed" if favorites["byLineage"][lin]["action"] == "feed" else "Play") + ")"
             for lin, cfg in lineages.items()) +
         ". A favorite gives +" + str(favorites["joyBonus"]) + " Joy and a happy bounce." +
+        " " + checkpoints["tip"] +
         " If the page is closed, the pet still ages and loses Care (up to " +
         str(offline["maxSeconds"] // 3600) + " hours); it cannot become an angel while you are away."
     )

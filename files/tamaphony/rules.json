@@ -241,6 +241,22 @@
       "adultHint": "the secret Monarch needs three good stages",
       "note": "When a full nap ends (the sleep timer reaches 0), the pet wakes with one random small event. Math.random picks evenly from events: dream shows the dream bubble with dreamText for showSeconds; joy adds joyGain to Joy (cap 100) and flashes joyMessage instead of 'Good morning!'; hint shows the dream bubble with the next stage label and Play length (an adult gets adultHint). An early tap wake (R28) and the Care 0 wake (R27) get no dream event. During offline catch-up (R29) the event still applies (the Joy gain counts), but no bubble, flash or sound shows."
     },
+    "checkpoints": {
+      "events": [
+        "feed",
+        "play",
+        "fullCare",
+        "clean"
+      ],
+      "messages": {
+        "feed": "First Feed! ★",
+        "play": "First Play! ★",
+        "fullCare": "Care is full! ★",
+        "clean": "First Clean! ★"
+      },
+      "tip": "First Feed, first Play, first clean and first full Care each flash a one-time celebration.",
+      "note": "One-time small celebrations for feedback only. Each pet gets four: first accepted Feed (R09), first accepted Play round (R10, R37), first time Care reaches the cap at 100 (R25 digestion or R34 Shy Start cushion) and first clean of a mess (R21). Each flag starts false on a new egg (R01), is set once at the moment the event happens and is saved as checkpoints (R17); older saves load with all flags false. When a flag fires, its message flashes in the existing flash area (#gameMsg) with the gold cheer style (.cheer) instead of that action's normal flash for that one time; the pet animation, sounds and all rule numbers stay the same. Offline catch-up (R29) never fires or flashes a checkpoint. Refused or blocked actions do not fire one. Sprite demo has none (R18)."
+    },
     "grades": {
       "scale": [
         "good",
@@ -424,7 +440,7 @@
         "create stage egg with the chosen egg sprite",
         "timer = stages.egg.playSeconds",
         "care = gauges.care.playStart and joy = gauges.joy.playStart",
-        "reset route, grades, averages, sick clock, mess, call, stomach, stuffy, sleep state and any rhythm round (R37)",
+        "reset route, grades, averages, sick clock, mess, call, stomach, stuffy, sleep state, checkpoint flags (R38) and any rhythm round (R37)",
         "save the new egg and play the fresh or egg voice"
       ],
       "source": "startGame()"
@@ -551,7 +567,8 @@
         "works at care 0: the next tick of digestion raises care above 0 and clears the sick clock",
         "save, show Yum! (or Yum! Uh oh... when R19 makes a mess), and play the feed sound",
         "when care >= reactions.happyBounce.careAtLeast (90), the pet does a happy bounce instead of the normal pop (R30)",
-        "a favorite Feed (R35) adds favorites.joyBonus (4) to the Joy gain (3 + 4 = 7, or 1 + 4 = 5 while stuffy, R36), plays the happy bounce and flashes the lineage favorite message"
+        "a favorite Feed (R35) adds favorites.joyBonus (4) to the Joy gain (3 + 4 = 7, or 1 + 4 = 5 while stuffy, R36), plays the happy bounce and flashes the lineage favorite message",
+        "a first accepted Feed for this pet flashes checkpoints.messages.feed ('First Feed! ★') with the gold cheer style instead of the normal Feed flash; the bounce, sound and numbers do not change (R38)"
       ],
       "source": "feed()"
     },
@@ -570,6 +587,7 @@
         "trait modifiers (R34) apply once when the round starts: Sunny Start gives +2 Joy on the first Play of each stage; Tough Start takes 2 Joy off every Play; Bright Spark costs 1 less Care; Stubborn Streak refuses Play below Care 33 instead of 30; Shy Start's +2 Care cushion is taken back at the pet's first accepted Play",
         "an accepted Play (a started rhythm round) sets the stage's first-Play flag (stagePlayed), which resets at each new stage and new egg",
         "a favorite Play (R35) adds favorites.joyBonus (4) once to the round total, plays the happy bounce and flashes the lineage favorite message instead of Wheee! at round end",
+        "a first accepted Play for this pet flashes checkpoints.messages.play ('First Play! ★') with the gold cheer style when the round starts (R38); the round and its numbers do not change",
         "at round end, a non-favorite Play flashes Wheee! and pops the pet; Sprite demo has no rhythm toy",
         "when asleep or in egg or angel: Play is disabled and does nothing"
       ],
@@ -671,8 +689,10 @@
       "then": [
         "write the pet and savedAt (Date.now() in epoch milliseconds) to localStorage key save.key (tamaphony-pet-v1) and remove legacyKey",
         "autosave every play.autosaveMs milliseconds while not angel",
-        "load accepts a valid version, known egg, known stage, grades in the scale, path length matching routeLengthByStage, gauges clamped, and optional mess, call, fullness, stuffy, sleep and savedAt fields clamped to their ranges",
+        "the save also stores the checkpoint flags as checkpoints (R38)",
+        "load accepts a valid version, known egg, known stage, grades in the scale, path length matching routeLengthByStage, gauges clamped, and optional mess, call, fullness, stuffy, sleep, savedAt and checkpoint fields clamped to their ranges",
         "missing, invalid or older mess, call, fullness, stuffy and sleep fields load with safe defaults (clean, no call, fullness 0, stuffy timer 0, awake, sleepiness 0)",
+        "missing or invalid checkpoint flags load as false, and an egg save clears them, so a loaded pet still gets each celebration once (R38)",
         "missing or invalid savedAt loads with no offline progress",
         "invalid saves are ignored and Play starts a new Dawn egg",
         "Start fresh removes the save; load restores the saved pet, applies offline progress (R29) for the time since savedAt, saves once and shows a welcome message",
@@ -687,7 +707,7 @@
         "the Sprite demo view is open"
       ],
       "then": [
-        "it is an unsaved test bench: no localStorage save, no joy gauge, no mess, no attention call, no full stomach, no stuffy tummy (R36), no sleep, no reactions to care (R30-R32), no dreams (R33), no trait effects (R34), no rhythm toy (R37) and no favorites (R35)",
+        "it is an unsaved test bench: no localStorage save, no joy gauge, no mess, no attention call, no full stomach, no stuffy tummy (R36), no sleep, no reactions to care (R30-R32), no dreams (R33), no trait effects (R34), no rhythm toy (R37), no favorites (R35) and no growth checkpoints (R38)",
         "growth mode uses stages.*.demoSeconds, starts care at gauges.care.demoStart, and follows R03-R06, R11-R15",
         "growth mode does not decay care during egg; after hatching it decays at the slider rate, default demo.careDecayDefaultPerSecond",
         "Feed adds demo.feed.careGain (15) to Care at once and is allowed in every stage; Skip stage forces the next transition using the current average or current care",
@@ -739,7 +759,8 @@
       "then": [
         "set dirty := false and reset the mess feed counter to 0",
         "save, hide the mess icon, flash 'Clean!' and play a user sound",
-        "a mess lasts across growth stages until it is cleaned or a new egg starts"
+        "a mess lasts across growth stages until it is cleaned or a new egg starts",
+        "the first clean for this pet flashes checkpoints.messages.clean ('First Clean! ★') with the gold cheer style instead of 'Clean!' (R38)"
       ],
       "source": "cleanMess(), renderGame()"
     },
@@ -805,7 +826,8 @@
         "care := min(gauges.care.max, care + the digested amount)",
         "one meal of stomach.mealSize (32) takes about 5 seconds at 6.4 per second",
         "this runs in the digest step after mess and before growth, awake or asleep; digestion pauses in egg and angel",
-        "Care above 100 from digestion is lost; fullness carries across growth stages, resets to 0 on a new egg and is cleared when the pet becomes an angel"
+        "Care above 100 from digestion is lost; fullness carries across growth stages, resets to 0 on a new egg and is cleared when the pet becomes an angel",
+        "when online digestion raises Care to gauges.care.max (100) for the first time in a pet, the full Care checkpoint flashes once (R38); offline catch-up does not fire it (R29)"
       ],
       "source": "gameTick(), feed(), startGame(), loadGame(), saveGame()"
     },
@@ -878,7 +900,8 @@
         "Sprite demo is unsaved and gets no offline progress",
         "trait effects (R34) run during catch-up too (gift timer, Joy decay, sleep length, first-Play flag); gift Joy applies but its flash does not show",
         "the stuffy timer counts down during catch-up too (R36), but no Feed taps happen offline, so the lower stuffy Feed Joy does not apply there",
-        "no rhythm round runs offline and none is saved: a round ends at once when the page closes or loads (R37)"
+        "no rhythm round runs offline and none is saved: a round ends at once when the page closes or loads (R37)",
+        "growth checkpoints (R38) never fire or flash during catch-up; full Care reached offline fires on the next online tick only if Care is still at 100"
       ],
       "source": "loadGame(), applyOffline(), stepGame(), saveGame()"
     },
@@ -971,6 +994,7 @@
         "Kind Heart (teen good): while awake, every 30 seconds the pet finds a small gift: +3 Joy (cap 100) and flash 'A small gift! +3 Joy'; the gift timer pauses during sleep",
         "Quiet Step (teen mixed): an attention call waits 2 extra seconds before the pet sulks (12 s instead of 10 s)",
         "Wild Streak (teen poor): while awake, Joy drains 0.2 per second faster (1.5 instead of 1.3)",
+        "Shy Start's +2 Care cushion can fill Care to 100, which fires the one-time full Care checkpoint (R38)",
         "offline catch-up runs the same effects (R29) but shows no flash; grades, sickness, angel, the sleepiness threshold, mess and dream numbers do not change",
         "Play Joy and Care cost changes apply once when a rhythm round starts (R37); the first-Play flag (stagePlayed) is set when a round starts and resets at each new stage, a new egg and an angel; the Shy cushion flag (shyBonus) is saved and resets on a new egg and an angel; the gift timer starts at 0 on a new egg and is saved; a refused Play does not set the first-Play flag",
         "Sprite demo has no traits and no trait effects"
@@ -1038,9 +1062,32 @@
         "a round ends at once, with no more beats and no more Joy, when the pet falls asleep (R26), gets sick at Care 0 (R11), grows to a new stage (R05), becomes an angel (R12), starts a new egg (R01), loads a save (R17) or switches to Sprite demo (R02)",
         "rounds are not saved: a reload mid-round loads the saved pet with no active round; offline catch-up (R29) has no rhythm taps and adds no round Joy",
         "a good hit plays the pet voice and a hop plays the select sound; the round shows a mini-game overlay (#gameRhythm) with the prompt 'Tap when the pet hops!' and one dot per beat (yellow open, green hit, red miss), and the pet does a hop animation (.beat): page UI, not a new sprite",
+        "an accepted Play that is the pet's first Play flashes checkpoints.messages.play ('First Play! ★') with the gold cheer style when the round starts (R38); it does not change the round",
         "Care, grades, sickness, mess, calls, stomach, stuffy tummy and Sprite demo do not change; the rhythm toy is Play only and Sprite demo has none"
       ],
       "source": "startRhythm(), rhythmStep(), rhythmTap(), rhythmResolve(), finishRhythm(), cancelRhythm(), hopPet(), renderRhythm(), playWithPet(), petTap(), stepGame()"
+    },
+    {
+      "id": "R38-GROWTH-CHECKPOINT",
+      "scope": "play",
+      "when": [
+        "stage.feedAllowed is true, the pet is awake, and R09 accepts a Feed: the pet's first accepted Feed",
+        "stage.playAllowed is true, the pet is awake, care > 0 and care is at or above the R31 refusal line, and the player taps Play: the pet's first accepted Play round (R10, R37)",
+        "stage is baby, child, teen or adult and Care reaches gauges.care.max (100) online, from R25 digestion or the R34 Shy Start cushion: the pet's first full Care",
+        "the pet is dirty and the player taps the mess icon and R21 cleans it: the pet's first clean"
+      ],
+      "then": [
+        "the pet has 4 one-time flags for checkpoints.events: feed (first accepted Feed), play (first accepted Play round), fullCare (first full Care at 100) and clean (first clean); each flag starts false on a new egg (R01)",
+        "when the event happens and its flag is false, set the flag to true and flash checkpoints.messages[name] in the existing flash area (#gameMsg) with the gold cheer style (.cheer): 'First Feed! ★', 'First Play! ★', 'Care is full! ★' or 'First Clean! ★'",
+        "the checkpoint flash replaces that action's normal flash for that one time: Feed's 'Yum!', 'Yum! So happy!', 'Yum! Uh oh...' or favorite message; 'Learned: <trait>' when the Shy Start cushion fills Care; or 'Clean!'. The first Play round flashes 'First Play! ★' when the round starts, while round end keeps its normal 'Wheee!' or favorite message",
+        "the celebration is pure feedback: the pet animation, sound, Joy, Care, fullness, mess, sleep, calls, traits, favorites, grades, sickness, rhythm Joy and every rule number stay the same",
+        "refused or blocked actions do not set a flag: refused Feed ('Too full...', R32), refused Play ('Too hungry...', R31), Play at Care 0 ('Too weak...'), an asleep pet, egg or angel, and tapping Feed, Play or the pet with no mess",
+        "the first Play flag is set and saved when the round starts (R10, R37); the other flags save with their action or tick",
+        "the flags are saved as checkpoints (R17) and reset to false on a new egg (R01); older saves load with all 4 flags false, so a loaded pet still gets each celebration once",
+        "offline catch-up (R29) does not set flags or flash checkpoints; full Care reached offline fires on the next online tick only if Care is still at 100",
+        "growth checkpoints are Play only and add no new sound; Sprite demo has none (R18)"
+      ],
+      "source": "markCheckpoint(), feed(), startRhythm(), cleanMess(), stepGame(), startGame(), loadGame(), saveGame()"
     }
   ]
 }

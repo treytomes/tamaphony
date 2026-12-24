@@ -343,6 +343,13 @@
     20%, 65% { opacity: 1; transform: translateY(0); }
     100% { opacity: 0; transform: translateY(-7px); }
   }
+  .gmsg.cheer { color: #7a4a00; letter-spacing: .3px; }
+  .gmsg.cheer.show { animation: g-msg-cheer 1.25s ease; }
+  @keyframes g-msg-cheer {
+    0% { opacity: 0; transform: translateY(5px) scale(.85); }
+    18%, 70% { opacity: 1; transform: translateY(0) scale(1.08); }
+    100% { opacity: 0; transform: translateY(-7px) scale(1); }
+  }
   .g-call {
     position: absolute; top: clamp(8px, 1.2vw, 14px); right: clamp(8px, 1.2vw, 14px); z-index: 4;
     width: clamp(24px, 3vw, 34px); height: clamp(24px, 3vw, 34px);
@@ -774,7 +781,7 @@
           <small>Clears the saved pet. The game saves by itself.</small>
         </div>
       </div>
-      <p class="game-tip" id="gameTip">New pets start as an egg. Egg: 10 s · Baby: 30 s · Child: 1 min · Teen: 1 min 30 s. A full egg-to-adult run takes 3 min 10 s. Play starts a 3-hop rhythm toy: tap the pet or Play when it hops. A good hit gives +10 Joy; a miss gives +4 Joy. Feed fills the stomach; digestion adds Care over time. Three quick Feeds make a 12 s tummy ache: Feed gives +1 Joy instead of +3 until it passes. Feed 3 times → mess; tap the mess to clean it. Care or Joy under 30 → the pet calls; tap the pet to answer. After 100 s awake, a 20 s nap: Care drains slower, Joy refills; tap to wake. Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ 65, mixed ≥ 40, poor &lt; 40. All three good → secret Monarch. Each trait also changes one small number. Each lineage has a favorite: Dawn loves the sunrise snack (Feed), Moss loves leaf chase (Play), Star loves star tag (Play). A favorite gives +4 Joy and a happy bounce. If the page is closed, the pet still ages and loses Care (up to 8 hours); it cannot become an angel while you are away.</p>
+      <p class="game-tip" id="gameTip">New pets start as an egg. Egg: 10 s · Baby: 30 s · Child: 1 min · Teen: 1 min 30 s. A full egg-to-adult run takes 3 min 10 s. Play starts a 3-hop rhythm toy: tap the pet or Play when it hops. A good hit gives +10 Joy; a miss gives +4 Joy. Feed fills the stomach; digestion adds Care over time. Three quick Feeds make a 12 s tummy ache: Feed gives +1 Joy instead of +3 until it passes. Feed 3 times → mess; tap the mess to clean it. Care or Joy under 30 → the pet calls; tap the pet to answer. After 100 s awake, a 20 s nap: Care drains slower, Joy refills; tap to wake. Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ 65, mixed ≥ 40, poor &lt; 40. All three good → secret Monarch. Each trait also changes one small number. Each lineage has a favorite: Dawn loves the sunrise snack (Feed), Moss loves leaf chase (Play), Star loves star tag (Play). A favorite gives +4 Joy and a happy bounce. First Feed, first Play, first clean and first full Care each flash a one-time celebration. If the page is closed, the pet still ages and loses Care (up to 8 hours); it cannot become an angel while you are away.</p>
     </aside>
   </div>
 </section>
@@ -1496,6 +1503,7 @@
   const REACTIONS = F.reactions;
   const DREAMS = F.dreams;
   const FAVORITES = F.favorites;
+  const CHECKPOINTS = F.checkpoints;
   const GRADES = F.grades.scale;
   const GROWING_STAGES = F.progression.gradedStages;
   const ROUTE_LENGTH = F.progression.routeLengthByStage;
@@ -1599,6 +1607,14 @@
   const favoriteFor = () => (g ? FAVORITES.byLineage[g.lineage] : null);
   const isFavorite = (action) => { const fav = favoriteFor(); return !!fav && fav.action === action; };
 
+  // R38: one-time growth checkpoints. Each flag is saved so it fires once per pet.
+  const freshCheckpoints = () => Object.fromEntries(CHECKPOINTS.events.map((name) => [name, false]));
+  function markCheckpoint(name) {
+    if (!g || offline || !g.checkpoints || g.checkpoints[name] || !CHECKPOINTS.events.includes(name)) return false;
+    g.checkpoints[name] = true;
+    return true;
+  }
+
   // ---- browser save (localStorage) ----
   function saveGame() {
     if (!g || offline) return;
@@ -1625,6 +1641,7 @@
         stagePlayed: g.stagePlayed,
         shyBonus: g.shyBonus,
         giftTimer: g.giftTimer,
+        checkpoints: g.checkpoints,
         care: care,
         joy: joy,
         savedAt: Date.now(),
@@ -1710,6 +1727,11 @@
         shyBonus = false;
         giftTimer = 0;
       }
+      // R38: checkpoint flags are optional so older saves load clean.
+      const savedCheck = s.checkpoints && typeof s.checkpoints === "object" ? s.checkpoints : {};
+      const checkpoints = freshCheckpoints();
+      CHECKPOINTS.events.forEach((name) => { checkpoints[name] = savedCheck[name] === true; });
+      if (s.stage === "egg") CHECKPOINTS.events.forEach((name) => { checkpoints[name] = false; });
       if (asleep && (sleepTimer <= 0 || savedCare <= 0)) asleep = false;
       if (!asleep) sleepTimer = 0;
       if (asleep) sleepiness = 0;
@@ -1766,6 +1788,7 @@
         stagePlayed,
         shyBonus,
         giftTimer,
+        checkpoints,
         perfect,
       };
       if (!["baby", "child", "teen"].some((k) => g.grades[k] && TRAITS[k][g.grades[k]].effect.type === "gift")) g.giftTimer = 0;
@@ -1794,10 +1817,11 @@
     }
   }
 
-  function flashGame(text) {
+  function flashGame(text, cheer) {
     if (offline) return;
     const el = $("gameMsg");
     el.textContent = text;
+    el.classList.toggle("cheer", !!cheer);
     el.classList.remove("show");
     void el.offsetWidth;
     el.classList.add("show");
@@ -1930,6 +1954,7 @@
       stagePlayed: false,
       shyBonus: false,
       giftTimer: 0,
+      checkpoints: freshCheckpoints(),
       perfect: false,
     };
     care = CARE.playStart;
@@ -2153,10 +2178,11 @@
 
   function cleanMess() {
     if (!g || !g.dirty || g.stage === "egg" || g.stage === "angel") return;
+    const firstClean = markCheckpoint("clean");
     g.dirty = false;
     g.feedCount = 0;
     saveGame();
-    flashGame("Clean!");
+    flashGame(firstClean ? CHECKPOINTS.messages.clean : "Clean!", firstClean);
     renderGame();
     sfx("select", true);
   }
@@ -2172,6 +2198,7 @@
     const happy = care >= REACTIONS.happyBounce.careAtLeast;
     // R35: a favorite Feed adds the lineage Joy bonus.
     const favorite = isFavorite("feed");
+    const firstFeed = markCheckpoint("feed"); // R38: first accepted Feed celebration.
     // R36: a stuffy tummy lowers the base Feed Joy gain until it passes.
     const feedJoy = g.stuffyTimer > 0 ? STUFFY.feedJoyGain : FEED_JOY;
     g.fullness = Math.min(STOMACH.capacity, g.fullness + STOMACH.mealSize);
@@ -2188,7 +2215,7 @@
     }
     clearCallIfSatisfied();
     saveGame();
-    flashGame(madeMess ? "Yum! Uh oh..." : happy ? REACTIONS.happyBounce.message : favorite ? favoriteFor().message : "Yum!");
+    flashGame(firstFeed ? CHECKPOINTS.messages.feed : madeMess ? "Yum! Uh oh..." : happy ? REACTIONS.happyBounce.message : favorite ? favoriteFor().message : "Yum!", firstFeed);
     if (happy || favorite) happyBounce(); else popPet();
     renderGame();
     sfx("feed", true, voice);
@@ -2297,6 +2324,7 @@
   function startRhythm() {
     const favorite = isFavorite("play"); // R35
     const firstPlay = !g.stagePlayed;
+    const firstPlayCheckpoint = markCheckpoint("play"); // R38: first accepted Play celebration.
     // R34: Sunny Start +2 on the first Play of the stage; Tough Start -2 Joy; Bright Spark -1 Care cost.
     const flatJoy = traitBonus("playJoyDelta") + (firstPlay ? traitBonus("firstPlayJoyBonus") : 0) +
       (favorite ? FAVORITES.joyBonus : 0); // R35: the favorite bonus applies once per round.
@@ -2319,6 +2347,7 @@
     saveGame();
     renderRhythm();
     renderGame();
+    if (firstPlayCheckpoint) flashGame(CHECKPOINTS.messages.play, true); // R38
     sfx("play", true, voice);
   }
 
@@ -2525,6 +2554,11 @@
         }
         // R37: the rhythm toy runs on the Play clock after sleep and calls.
         if (!offline && rhythm) rhythmStep(dt);
+        // R38: full Care at 100 is a one-time celebration; offline catch-up never fires it.
+        if (!offline && F.stages[g.stage].feedAllowed && care >= CARE.max && markCheckpoint("fullCare")) {
+          saveGame();
+          flashGame(CHECKPOINTS.messages.fullCare, true);
+        }
       }
   }
 
@@ -2644,6 +2678,7 @@
       " Each lineage has a favorite: " + Object.entries(F.lineages).map(([key, cfg]) =>
         cfg.label + " loves " + FAVORITES.byLineage[key].label + " (" + (FAVORITES.byLineage[key].action === "feed" ? "Feed" : "Play") + ")").join(", ") +
       ". A favorite gives +" + FAVORITES.joyBonus + " Joy and a happy bounce." +
+      " " + CHECKPOINTS.tip +
       " If the page is closed, the pet still ages and loses Care (up to " +
       (F.offline.maxSeconds / 3600) + " hours); it cannot become an angel while you are away.";
   }
