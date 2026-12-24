@@ -159,10 +159,10 @@ def main():
         "R33-DREAM-WAKE", "R34-TRAIT-EFFECTS", "R35-FAVORITE-LINEAGE", "R36-STUFFY-TUMMY",
         "R37-RHYTHM-PLAY", "R38-GROWTH-CHECKPOINT", "R39-MEMORY-ANGEL", "R40-PATH-CHECK",
         "R41-PLAYTEST-PASS", "R42-PLAY-COOLDOWN", "R43-ANDROID-APP", "R44-GRADE-LINE",
-        "R45-LIVE-AVERAGE", "R46-ADULT-WARNING",
+        "R45-LIVE-AVERAGE", "R46-ADULT-WARNING", "R47-OFFLINE-GROWTH",
     ]
     check(rule_ids[-len(added_rules):] == added_rules,
-          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average and adult warning rules R19-R46")
+          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning and offline growth rules R19-R47")
     for rule in rules["rules"]:
         if rule["id"] in added_rules:
             want_scope = "both" if rule["id"] in ("R40-PATH-CHECK", "R41-PLAYTEST-PASS", "R43-ANDROID-APP", "R44-GRADE-LINE") else "play"
@@ -171,10 +171,11 @@ def main():
         check(rid in rules_md, f"RULES.md rule map is missing {rid}")
     for done in ("Mess", "Attention call", "Full stomach", "Sleep", "Shorter Play timers", "Mixed grade threshold 40", "Reactions to care", "Dreams after sleep", "Trait effects", "Favorites by lineage", "Overweight / tummy ache", "Music / rhythm toy", "Growth checkpoints", "Memories after an angel", "Check every growth path", "Offline angel rule",
                 "Human playtesting", "Sick clock carries over a new stage", "Play limit", "Independent Android app", "Feed-only grade line",
-                "Show the live stage Care average", "Adult status hides hungry and bored warnings"):
+                "Show the live stage Care average", "Adult status hides hungry and bored warnings",
+                "Offline time skips growth stages"):
         check(done in backlog, f"BACKLOG.md must record the done task: {done}")
-    check(len(re.findall(r"- \[ \] (.+)", backlog)) >= 1,
-          "BACKLOG.md must keep the remaining follow-up ideas as open checkboxes")
+    check(len(re.findall(r"- \[ \] (.+)", backlog)) == 0,
+          "BACKLOG.md must not keep built ideas as open checkboxes")
 
     # ---- 2. stage and progression facts -----------------------------------
     check(list(stages.keys()) == progression["order"] + ["angel"],
@@ -526,7 +527,8 @@ def main():
     for token in ("offline.careDecayMultiplier 0.1", "0.1 per second awake, 0.03 per second asleep",
                   "offline.pauseSickClock is false", "sick clock runs offline", "becomes an angel",
                   "catch-up stops at the angel", "adds one R39 memory", "about 16 min 48 s",
-                  "about 13 min 8 s", "no flash or sound"):
+                  "about 13 min 8 s", "no flash or sound", "growth timers pause offline",
+                  "offline.pauseGrowth is true", "R47", "egg left closed stays an egg"):
         check(token in r29_text, f"R29-OFFLINE-PROGRESS must state: {token}")
     r08 = next((r for r in rules["rules"] if r["id"] == "R08-DECAY"), {})
     r08_text = json.dumps(r08)
@@ -564,8 +566,9 @@ def main():
           "R04-EGG-HATCH must state that the new baby's sick clock starts at 0")
     check("carries over a new stage" in json.dumps(progression, ensure_ascii=False),
           "progression.note must state that the sick clock carries over a new stage")
-    check("does not reset the sick clock" in json.dumps(r29, ensure_ascii=False),
-          "R29-OFFLINE-PROGRESS must note that a stage change does not reset the sick clock")
+    check("no stage change happens offline" in json.dumps(r29, ensure_ascii=False) and
+          "R47" in json.dumps(r29, ensure_ascii=False),
+          "R29-OFFLINE-PROGRESS must state that no stage change happens offline (R47)")
     r40 = next((r for r in rules["rules"] if r["id"] == "R40-PATH-CHECK"), {})
     r40_text = json.dumps(r40)
     for token in ("27 grade routes per egg line", "81 adult routes", "adult-monarch",
@@ -958,10 +961,10 @@ def main():
         f". A favorite gives +{favorites['joyBonus']} Joy and a happy bounce." +
         " " + checkpoints["tip"] +
         " " + memories["tip"] +
-        " If the page is closed, the pet still ages and loses Care (up to " +
-        str(offline["maxSeconds"] // 3600) + " hours) at " +
+        " If the page is closed, the pet stays in its stage and its growth timers pause (up to " +
+        str(offline["maxSeconds"] // 3600) + " hours), but it still loses Care at " +
         f"{offline['careDecayMultiplier'] * play['careDecayPerSecond']:g} per second (" +
-        f"{round(1 / offline['careDecayMultiplier'])} times slower); it can become an angel while you are away."
+        f"{round(1 / offline['careDecayMultiplier'])} times slower) and can become an angel while you are away."
     )
     expected_hint = (
         "Pick an egg. Each baby, child and teen has 3 next forms, picked by the time-weighted "
@@ -1165,11 +1168,17 @@ def main():
         f"then a {call['cooldownSeconds']}-second cooldown.",
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
-        "`R01` to `R46`", "BACKLOG.md",
-        "gradeLine, liveAverage, adultStatus, grades",
+        "`R01` to `R47`", "BACKLOG.md",
+        "gradeLine, liveAverage, adultStatus, offlineGrowth, grades",
         "The `gradeLine` fact block records the Feed-only grade line change (Issue #15), the re-graded playtest runs and the 230-second simulation rerun.",
         "The `liveAverage` fact block records the live stage average display (Issue #16).",
         "The `adultStatus` fact block records the adult warning status order (Issue #17).",
+        "The `offlineGrowth` fact block records the paused offline growth timers (Issue #18).",
+        "The egg and stage timers pause while the page is closed: the pet does not hatch or change stage",
+        "a 2-minute break from a 14-second baby save stays a baby with 0:16 left",
+        "an egg left closed stays an egg and cannot become an angel offline",
+        "a 2-minute break from a Care 74 baby shows \"Avg 68 · good\"; a 5-minute break shows \"Avg 60 · mixed\"",
+        "a full-Care adult left closed with naps becomes an angel after about 18 min 12 s",
         "Live status and warnings: the live pill and status line follow egg → angel → sick → asleep → HUNGRY (Care under 30) → BORED (Joy under 30) → adult (GROWN UP) → happy.",
         "Live stage average: while the pet is in a growing stage (baby, child or teen), the Care card's hint line (`#gameStageAvg`) shows the live stage average and grade, like \"Avg 63 · mixed\" (green good, amber mixed, red poor): the current time-weighted stage Care average rounded down and the grade it would get (good ≥ 65, mixed ≥ 45, poor < 45).",
         "growth path check", "playtest",
@@ -1239,7 +1248,7 @@ def main():
     for token in ("R39-MEMORY-ANGEL", "tamaphony-angels-v1", "memories.headStartJoy", "memories.maxEntries",
                   "In memory of", "gameMemory", "lifespan", "traits", "Sprite demo"):
         check(token in rules_md, f"RULES.md must describe the memories details: {token}")
-    check("`R01` to `R46`" in rules_md, "RULES.md must number the rules R01 to R46")
+    check("`R01` to `R47`" in rules_md, "RULES.md must number the rules R01 to R47")
     check("growth path check" in rules_md, "RULES.md must list growth path check in the facts")
     check("### Added in this pass (growth path check)" in rules_md,
           "RULES.md must record the growth path check pass")
@@ -1484,10 +1493,10 @@ def main():
     for token in ("files/android/", "files/tamaphony/android.html", "files/android/dist/tamaphony-1.0.0.apk",
                   "independent Android app", "WebView shell", "no INTERNET permission", "Google Play",
                   "Play App Signing", "PRIVACY.md", "tamaphony-release.keystore", "androidApp",
-                  "`R01` to `R46`", "tamaphony-1.0.0.apk", "v1.0.0"):
+                  "`R01` to `R47`", "tamaphony-1.0.0.apk", "v1.0.0"):
         check(token in readme, f"README is missing the Android app fact: {token!r}")
-    check('"./android.html"' in sw and "tamaphony-v29" in sw,
-          "sw.js must cache ./android.html under tamaphony-v29")
+    check('"./android.html"' in sw and "tamaphony-v30" in sw,
+          "sw.js must cache ./android.html under tamaphony-v30")
     for token in ('id="gameAndroidLink"', 'href="android.html"', ".in-android-app .game-android"):
         check(token in html, f"lcd-demo.html must contain: {token}")
 
@@ -1655,6 +1664,76 @@ def main():
           "BACKLOG.md must record the adult warnings task with Issue #17")
     check("- [ ] **Adult status hides hungry and bored warnings**" not in backlog,
           "BACKLOG.md must not keep the adult warnings in the open ideas")
+
+    # ---- Offline growth (R47, Issue #18) -----------------------------------
+    offline_growth = facts.get("offlineGrowth", {})
+    for key in ("issue", "decision", "pauseGrowth", "pausedTimers", "keptOffline", "checks", "note"):
+        check(key in offline_growth, f"offlineGrowth fact is missing {key}")
+    check(offline_growth.get("issue") == 18, "offlineGrowth must record Issue #18")
+    check(offline_growth.get("pauseGrowth") is True and offline.get("pauseGrowth") is True,
+          "offlineGrowth.pauseGrowth and offline.pauseGrowth must be true (R47)")
+    check(offline_growth.get("pausedTimers") == ["egg", "baby", "child", "teen"] and
+          offline.get("pausedTimers") == ["egg", "baby", "child", "teen"],
+          "offlineGrowth must pause the egg, baby, child and teen timers")
+    check(offline.get("maxSeconds") == 28800 and offline.get("stepSeconds") == 0.1 and
+          offline.get("careDecayMultiplier") == 0.1 and offline.get("pauseSickClock") is False,
+          "offline maxSeconds, stepSeconds, careDecayMultiplier and pauseSickClock must not change (R47)")
+    checks = offline_growth.get("checks", {})
+    check(checks.get("shortBreak") == {"seconds": 120, "stage": "baby", "timer": 16, "care": 63.4,
+                                       "joy": 19.9, "asleep": True, "ageSeconds": 134,
+                                       "liveAverage": "Avg 68 · good"},
+          "offlineGrowth.checks.shortBreak must record the 2-minute baby return")
+    check(checks.get("midBreak") == {"seconds": 300, "stage": "baby", "timer": 16, "care": 46.8,
+                                     "joy": 0, "ageSeconds": 314, "liveAverage": "Avg 60 · mixed"},
+          "offlineGrowth.checks.midBreak must record the 5-minute baby return")
+    check(checks.get("tenMin") == {"seconds": 600, "stage": "baby", "timer": 16, "care": 19.6,
+                                   "joy": 0, "ageSeconds": 614, "status": "hungry"},
+          "offlineGrowth.checks.tenMin must record the 10-minute baby return")
+    check(checks.get("fifteenMinBaby") == {"seconds": 900, "result": "angel", "stage": "angel",
+                                           "ageSeconds": 818, "offlineSeconds": 804,
+                                           "memoryLifespanSeconds": 818},
+          "offlineGrowth.checks.fifteenMinBaby must record the 15-minute baby angel")
+    check(checks.get("fifteenMinAdult") == {"seconds": 900, "stage": "adult", "care": 18.4,
+                                            "joy": 0, "ageSeconds": 1030},
+          "offlineGrowth.checks.fifteenMinAdult must record the 15-minute adult return")
+    check(checks.get("twentyMinAdult") == {"seconds": 1200, "result": "angel", "ageSeconds": 1222,
+                                           "offlineSeconds": 1092, "memoryLifespanSeconds": 1222},
+          "offlineGrowth.checks.twentyMinAdult must record the 20-minute adult angel")
+    check(checks.get("eggTenMin") == {"seconds": 600, "stage": "egg", "timer": 5, "care": 65,
+                                      "joy": 65, "ageSeconds": 603},
+          "offlineGrowth.checks.eggTenMin must record the 10-minute egg return")
+    check("online, a baby at timer 1 s grows to child and an egg at timer 1 s hatches to a baby"
+          in checks.get("online", ""), "offlineGrowth.checks.online must record online growth")
+    for token in ("Issue #18", "egg timer", "stage timers pause", "still run", "2-minute break",
+                  "0:16 left", "63.4", "46.8", "Avg 68 · good", "Avg 60 · mixed", "age 818 s",
+                  "egg left closed", "1092 s offline", "18 min 12 s", "do not change", "no sprite",
+                  "126", "Sprite demo", "growth timers pause"):
+        check(token in offline_growth.get("note", ""), f"offlineGrowth.note must state: {token}")
+    r47 = next((r for r in rules["rules"] if r["id"] == "R47-OFFLINE-GROWTH"), {})
+    r47_text = json.dumps(r47, ensure_ascii=False)
+    check(r47.get("scope") == "play", "R47-OFFLINE-GROWTH must have scope play")
+    for token in ("offlineGrowth", "Issue #18", "offline.pauseGrowth true", "egg timer", "does not hatch",
+                  "0:16 left", "Avg 68 · good", "Avg 60 · mixed", "an egg left closed stays an egg",
+                  "still run offline", "angel at age 818 s", "1092 s offline", "Welcome back!",
+                  "no sprite", "126", "Sprite demo"):
+        check(token in r47_text, f"R47-OFFLINE-GROWTH must state: {token}")
+    check(html.count("if (!offline || !OFFLINE.pauseGrowth)") == 2 and "const OFFLINE = F.offline" in html,
+          "Play page must pause the egg and stage timers offline from OFFLINE.pauseGrowth (R47)")
+    check("the pet stays in its stage and its growth timers pause" in html and
+          "The egg and stage timers pause while the page is closed" in readme,
+          "Play tip and README must say the growth timers pause offline (R47)")
+    check("### Fixed in this pass (offline growth)" in rules_md,
+          "RULES.md must record the offline growth pass")
+    check("tamaphony-v30" in rules_md, "RULES.md must state the offline growth cache version tamaphony-v30")
+    for token in ("R47-OFFLINE-GROWTH", "offlineGrowth", "Issue #18", "0:16 left", "Avg 68 · good",
+                  "Avg 60 · mixed", "age 818 s", "1092 s offline", "18 min 12 s", "126", "Sprite demo",
+                  "tamaphony-v30"):
+        check(token in rules_md, f"RULES.md must describe the offline growth details: {token}")
+    check("Offline time skips growth stages" in backlog and
+          "[#18](https://github.com/treytomes/tamaphony/issues/18)" in backlog,
+          "BACKLOG.md must record the offline growth task with Issue #18")
+    check("- [ ] **Offline time skips growth stages**" not in backlog,
+          "BACKLOG.md must not keep the offline growth idea in the open ideas")
 
     return report()
 

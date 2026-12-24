@@ -724,7 +724,101 @@
       "stepSeconds": 0.1,
       "careDecayMultiplier": 0.1,
       "pauseSickClock": false,
-      "note": "When Play loads a save, the time since savedAt (epoch milliseconds, capped at maxSeconds = 8 hours) runs forward under the normal Play rules in stepSeconds (0.1 s) steps. The pet ages, hatches, decays, digests, sleeps, makes a mess, gets sick and calls. During catch-up Care decays at offline.careDecayMultiplier (0.1) times the normal rate: 0.1 per second awake and 0.03 per second asleep. The sick clock runs offline (offline.pauseSickClock is false), so the pet can become an angel while the page is closed: after 8 consecutive seconds at Care 0. An offline angel adds its R39 memory, with no flash or sound, and catch-up stops at the angel. With no pause, a full-Care pet left awake lasts about 16 min 48 s before it becomes an angel, and a Care 78 pet lasts about 13 min 8 s (naps add time, because Care decays 10 times slower asleep too); a short break that ends before Care hits 0 is safe. A save with no savedAt gets no offline progress."
+      "pauseGrowth": true,
+      "pausedTimers": [
+        "egg",
+        "baby",
+        "child",
+        "teen"
+      ],
+      "note": "When Play loads a save, the time since savedAt (epoch milliseconds, capped at maxSeconds = 8 hours) runs forward under the normal Play rules in stepSeconds (0.1 s) steps. Growth pauses offline (offline.pauseGrowth is true, R47): the egg timer and the baby, child and teen stage timers do not count down, so the pet does not hatch or change stage while the page is closed. The pet still ages in age, decays, digests, sleeps, makes a mess, gets sick and calls; the stuffy timer, Play cooldown, gift timer and stage Care average sampling also run. An egg left closed stays an egg and does not lose Care or become an angel. During catch-up Care decays at offline.careDecayMultiplier (0.1) times the normal rate: 0.1 per second awake and 0.03 per second asleep. The sick clock runs offline (offline.pauseSickClock is false), so a hatched pet can become an angel while the page is closed: after 8 consecutive seconds at Care 0. An offline angel adds its R39 memory, with no flash or sound, and catch-up stops at the angel. With no pause, a full-Care pet left awake lasts about 16 min 48 s before it becomes an angel, and a Care 78 pet lasts about 13 min 8 s (naps add time, because Care decays 10 times slower asleep too); a short break that ends before Care hits 0 is safe. A save with no savedAt gets no offline progress."
+    },
+    "offlineGrowth": {
+      "issue": 18,
+      "decision": "pause the egg and stage timers offline; keep Care and Joy decay, digestion, sleep, mess, calls, the stuffy timer, the Play cooldown, the gift timer, the stage Care average sampling and the sick clock offline",
+      "pauseGrowth": true,
+      "pausedTimers": [
+        "egg",
+        "baby",
+        "child",
+        "teen"
+      ],
+      "keptOffline": [
+        "Care decay",
+        "Joy decay",
+        "digestion",
+        "sleep",
+        "mess",
+        "calls",
+        "stuffy timer",
+        "Play cooldown",
+        "gift timer",
+        "stage Care average sampling",
+        "sick clock",
+        "age"
+      ],
+      "checks": {
+        "shortBreak": {
+          "seconds": 120,
+          "stage": "baby",
+          "timer": 16,
+          "care": 63.4,
+          "joy": 19.9,
+          "asleep": true,
+          "ageSeconds": 134,
+          "liveAverage": "Avg 68 · good"
+        },
+        "midBreak": {
+          "seconds": 300,
+          "stage": "baby",
+          "timer": 16,
+          "care": 46.8,
+          "joy": 0,
+          "ageSeconds": 314,
+          "liveAverage": "Avg 60 · mixed"
+        },
+        "tenMin": {
+          "seconds": 600,
+          "stage": "baby",
+          "timer": 16,
+          "care": 19.6,
+          "joy": 0,
+          "ageSeconds": 614,
+          "status": "hungry"
+        },
+        "fifteenMinBaby": {
+          "seconds": 900,
+          "result": "angel",
+          "stage": "angel",
+          "ageSeconds": 818,
+          "offlineSeconds": 804,
+          "memoryLifespanSeconds": 818
+        },
+        "fifteenMinAdult": {
+          "seconds": 900,
+          "stage": "adult",
+          "care": 18.4,
+          "joy": 0,
+          "ageSeconds": 1030
+        },
+        "twentyMinAdult": {
+          "seconds": 1200,
+          "result": "angel",
+          "ageSeconds": 1222,
+          "offlineSeconds": 1092,
+          "memoryLifespanSeconds": 1222
+        },
+        "eggTenMin": {
+          "seconds": 600,
+          "stage": "egg",
+          "timer": 5,
+          "care": 65,
+          "joy": 65,
+          "ageSeconds": 603
+        },
+        "online": "online, a baby at timer 1 s grows to child and an egg at timer 1 s hatches to a baby"
+      },
+      "note": "Issue #18. A break no longer skips growth stages. During offline catch-up the egg timer and the baby, child and teen stage timers pause (offline.pauseGrowth is true), while Care and Joy decay, digestion, sleep, mess, calls, the stuffy timer, the Play cooldown, the gift timer, the stage Care average sampling and the sick clock still run. A 2-minute break from a 14-second baby save (Care 74, Joy 64) now comes back at baby with 0:16 left, Care 63.4 and Joy 19.9 (the live average is 'Avg 68 · good'); a 5-minute break also stays at baby (Care 46.8, Joy 0, 'Avg 60 · mixed'). Long breaks still cost Care: a 10-minute break leaves that baby at Care 19.6 with the hungry warning; a 15-minute break makes it an angel at age 818 s (804 s offline; memory lifespan 818 s); an egg left closed for 10 minutes stays an egg with timer 5 s, Care 65, Joy 65 and age 603 s. An adult at Care 100 left closed for 15 minutes stays adult (Care 18.4, age 1030 s) and becomes an angel at age 1222 s (1092 s offline, about 18 min 12 s with naps). The Care 100 and Care 78 'left awake' angel times (about 16 min 48 s and about 13 min 8 s) do not change. Growth resumes unchanged on return: online, a baby at timer 1 s grows to child and an egg at timer 1 s hatches to a baby. No save field, sound or sprite changes, and no sprite is added (the sprite count stays 126); Sprite demo is unchanged. The Play tip now says the pet stays in its stage and its growth timers pause (up to 8 hours), but it still loses Care at 0.1 per second (10 times slower) and can become an angel while you are away."
     },
     "memories": {
       "storageKey": "tamaphony-angels-v1",
@@ -733,7 +827,7 @@
       "headStartJoy": 5,
       "memoryTitle": "In memory of",
       "tip": "Each pet that becomes an angel goes into a short memory list, and the next new egg starts with +5 Joy and an \"In memory of...\" flash.",
-      "note": "When a pet becomes an angel (R12), Play adds one memory to a short local list saved under tamaphony-angels-v1: its name (the short name of its last form sprite), its lineage, the traits it learned (R07, in order) and its lifespan in seconds (from egg start to angel). The list keeps the newest memories.maxEntries (5) entries and drops the oldest. When the next new egg starts (R01, Start fresh or an egg button), the newest memory that has not given a head start yet is used once: Joy starts at gauges.joy.playStart + memories.headStartJoy (75, capped at 100), the memory is marked as given in the list, and the flash area shows 'In memory of <name>! +5 Joy' instead of 'An egg!'. Each memory gives a head start to one egg only; other memories stay in the list. While the egg is on screen, the memory card (#gameMemory) shows the name, lifespan and traits of the honored pet. The list is checked on load: bad JSON, a wrong version, a bad list and bad entries are ignored or dropped; a missing list loads as empty. The pet save adds the pet's age (for lifespan) and the honored memory while it is an egg (R17). Offline catch-up cannot make an angel (R29), so it adds no memory. Sprite demo has none (R18)."
+      "note": "When a pet becomes an angel (R12), Play adds one memory to a short local list saved under tamaphony-angels-v1: its name (the short name of its last form sprite), its lineage, the traits it learned (R07, in order) and its lifespan in seconds (from egg start to angel). The list keeps the newest memories.maxEntries (5) entries and drops the oldest. When the next new egg starts (R01, Start fresh or an egg button), the newest memory that has not given a head start yet is used once: Joy starts at gauges.joy.playStart + memories.headStartJoy (75, capped at 100), the memory is marked as given in the list, and the flash area shows 'In memory of <name>! +5 Joy' instead of 'An egg!'. Each memory gives a head start to one egg only; other memories stay in the list. While the egg is on screen, the memory card (#gameMemory) shows the name, lifespan and traits of the honored pet. The list is checked on load: bad JSON, a wrong version, a bad list and bad entries are ignored or dropped; a missing list loads as empty. The pet save adds the pet's age (for lifespan) and the honored memory while it is an egg (R17). An offline angel adds its memory the same way, with no flash or sound (R29). Sprite demo has none (R18)."
     },
     "pathCheck": {
       "lineages": 3,
@@ -1630,11 +1724,11 @@
         "elapsed = clamp((Date.now() - savedAt) / 1000, 0, offline.maxSeconds) is greater than 0"
       ],
       "then": [
-        "run the normal Play tick rules for the elapsed time in steps of offline.stepSeconds (0.1 s): R08 decay (Care decay uses offline.careDecayMultiplier 0.1: 0.1 per second awake, 0.03 per second asleep), R20 mess drain, R25 digest, R36 stuffy timer countdown, R42 Play cooldown countdown, R05/R06 growth and grades, R11 sickness, R26-R28 sleep (a full nap runs the R33 dream wake; the Joy gain applies, but no bubble or flash shows) and R22-R24 calls",
-        "the egg timer also runs: the egg hatches after its timer and the baby continues to age",
-        "time-weighted care averages include the offline time, so an ignored offline stage lowers its grade",
-        "the sick clock runs offline (offline.pauseSickClock is false): after 8 consecutive seconds at Care 0 during catch-up the pet becomes an angel, and catch-up stops at the angel; a stage change during catch-up does not reset the sick clock (R13); with Care above 0 on return the normal 8-second sick window applies if Care reaches 0 online",
-        "with the slower offline Care decay, a full-Care pet left awake lasts about 16 min 48 s before it becomes an angel, and a Care 78 pet lasts about 13 min 8 s; naps add time because Care decays 10 times slower asleep too (an egg left alone from birth became an angel at about 854 s); a short break that ends before Care hits 0 is safe",
+        "run the normal Play tick rules for the elapsed time in steps of offline.stepSeconds (0.1 s): R08 decay (Care decay uses offline.careDecayMultiplier 0.1: 0.1 per second awake, 0.03 per second asleep), R20 mess drain, R25 digest, R36 stuffy timer countdown, R42 Play cooldown countdown, R11 sickness, R26-R28 sleep (a full nap runs the R33 dream wake; the Joy gain applies, but no bubble or flash shows) and R22-R24 calls",
+        "growth timers pause offline (R47, facts.offlineGrowth, offline.pauseGrowth is true): the egg timer and the baby, child and teen stage timers do not count down, so the pet does not hatch or change stage, learn traits or finish growth during catch-up; the saved timer resumes on return; an egg left closed stays an egg, loses no Care and cannot become an angel offline (R03)",
+        "time-weighted care averages still sample Care during offline time (R06), so an ignored offline stage lowers its grade when the stage later ends",
+        "the sick clock runs offline (offline.pauseSickClock is false): after 8 consecutive seconds at Care 0 during catch-up the pet becomes an angel, and catch-up stops at the angel; no stage change happens offline (R47), so the sick clock stays in the same stage; with Care above 0 on return the normal 8-second sick window applies if Care reaches 0 online",
+        "with the slower offline Care decay, a full-Care pet left awake lasts about 16 min 48 s before it becomes an angel, and a Care 78 pet lasts about 13 min 8 s; naps add time because Care decays 10 times slower asleep too; a short break that ends before Care hits 0 is safe",
         "no sounds, flashes or pet saves run during the catch-up (the R39 memory list is still written when an offline angel adds a memory); after it, save once with a new savedAt and show 'Welcome back! <time> away.' (for example '30 s', '1 min 40 s' or '8 h')",
         "offline time is capped at offline.maxSeconds (8 hours); a save with no savedAt gets no offline progress",
         "Sprite demo is unsaved and gets no offline progress",
@@ -1983,6 +2077,22 @@
         "the growing-stage warnings and Sprite demo are unchanged (R16, R18)"
       ],
       "source": "renderGame()"
+    },
+    {
+      "id": "R47-OFFLINE-GROWTH",
+      "scope": "play",
+      "when": [
+        "Play runs offline catch-up for a save that is not an angel (R29)"
+      ],
+      "then": [
+        "offlineGrowth (Issue #18) sets offline.pauseGrowth true: the egg timer and the baby, child and teen stage timers do not count down during catch-up, so the pet does not hatch or change stage, learn traits or finish growth while the page is closed",
+        "the saved timer resumes unchanged on return: a 2-minute break from a 14-second baby save (Care 74, Joy 64) comes back at baby with 0:16 left, Care 63.4 and Joy 19.9, and a 5-minute break also stays at baby (Care 46.8, Joy 0); an egg left closed stays an egg (the egg has no Care decay and cannot become an angel offline, R03)",
+        "Care and Joy decay, digestion, sleep, naps, mess, calls, the stuffy timer, the Play cooldown, the gift timer, the stage Care average sampling and the sick clock still run offline (R29); the Care 100 and Care 78 'left awake' angel times (about 16 min 48 s and about 13 min 8 s) do not change; a 15-minute break from that baby save makes an angel at age 818 s, and a full-Care adult left closed becomes an angel at 1092 s offline (18 min 12 s, with naps); offline Care still decays 10 times slower",
+        "offline stage Care sampling means an ignored offline stage lowers its grade when the stage later ends (R06); the live stage average (R45) shows the effect on return: 'Avg 68 · good' after 2 minutes and 'Avg 60 · mixed' after 5 minutes from that baby",
+        "the welcome flash still says 'Welcome back! <time> away.'; age still counts offline time for R39 lifespan; online growth is unchanged (a baby at timer 1 s grows to child); no other rule number, save field, sound or sprite changes, and no sprite is added (the sprite count stays 126)",
+        "the Play tip sentence now reads: 'If the page is closed, the pet stays in its stage and its growth timers pause (up to 8 hours), but it still loses Care at 0.1 per second (10 times slower) and can become an angel while you are away.'; Sprite demo is unchanged (R18)"
+      ],
+      "source": "applyOffline(), stepGame()"
     }
   ]
 }
