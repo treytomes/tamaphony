@@ -7,6 +7,7 @@ When an idea is built, add its facts and IF-THEN rules to `rules.json`, update t
 
 ## Done
 
+- [x] **Trait effects.** Issue [#6](https://github.com/treytomes/tamaphony/issues/6). Rule R34. Each of the 9 traits changes one small number from the moment it is learned until a new egg starts: Sunny Start (+2 Joy on the first Play each stage), Shy Start (+2 Care until the first Play), Tough Start (−2 Joy per Play), Bright Spark (−1 Care per Play), Daydreamer (+3 s per nap), Stubborn Streak (Play refused under Care 33), Kind Heart (+3 Joy gift every 30 s awake), Quiet Step (+2 s to answer a call), Wild Streak (+0.2/s awake Joy drain). Effects are facts in `rules.json`; grades did not change in the simulation. See the trait effects section of `RULES.md`.
 - [x] **Dreams after sleep.** Issue [#5](https://github.com/treytomes/tamaphony/issues/5). Rule R33. When a full nap ends, the pet wakes with one random small event: a dream bubble for 3 seconds, +5 Joy, or a hint about its next stage (name and length; an adult gets a Monarch hint). An early tap wake gets no dream event. During offline catch-up the event still applies, but no bubble or flash shows. Sprite demo is unchanged. See the dreams after sleep section of `RULES.md`.
 - [x] **Reactions to care.** Issue [#2](https://github.com/treytomes/tamaphony/issues/2). Rules R30–R32. An accepted Feed at Care 90 or more does a happy bounce and flashes "Yum! So happy!". Play is refused with "Too hungry..." when Care is 1–29 (no Joy, no Care cost, no sleepiness). A Feed refused as too full shows a sleepy face badge for 2 seconds. Sprite demo is unchanged. See the reactions to care section of `RULES.md`.
 
@@ -25,7 +26,6 @@ These ideas moved to GitHub Issues on 2026-12-23: https://github.com/treytomes/t
 
 - [ ] **Favorites by lineage** — [#7](https://github.com/treytomes/tamaphony/issues/7)
 - [ ] **Overweight / tummy ache** — [#8](https://github.com/treytomes/tamaphony/issues/8)
-- [ ] **Traits change behavior** — [#6](https://github.com/treytomes/tamaphony/issues/6)
 - [ ] **Music / rhythm toy** — [#3](https://github.com/treytomes/tamaphony/issues/3)
 - [ ] **Memories after an angel** — [#4](https://github.com/treytomes/tamaphony/issues/4)
 - [ ] **Growth checkpoints** — [#1](https://github.com/treytomes/tamaphony/issues/1)

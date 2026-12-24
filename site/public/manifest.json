@@ -2130,43 +2130,90 @@
         "baby": {
           "good": {
             "name": "Sunny Start",
-            "lesson": "Learned to trust and try new things."
+            "lesson": "Learned to trust and try new things.",
+            "effect": {
+              "type": "firstPlayJoyBonus",
+              "amount": 2,
+              "text": "First Play each stage: +2 Joy."
+            }
           },
           "mixed": {
             "name": "Shy Start",
-            "lesson": "Learned to watch first, then join in."
+            "lesson": "Learned to watch first, then join in.",
+            "effect": {
+              "type": "careCushion",
+              "amount": 2,
+              "text": "Gives +2 Care until the first Play."
+            }
           },
           "poor": {
             "name": "Tough Start",
-            "lesson": "Learned to guard its food and space."
+            "lesson": "Learned to guard its food and space.",
+            "effect": {
+              "type": "playJoyDelta",
+              "amount": -2,
+              "text": "Play gives 2 less Joy."
+            }
           }
         },
         "child": {
           "good": {
             "name": "Bright Spark",
-            "lesson": "Learned to solve new puzzles fast."
+            "lesson": "Learned to solve new puzzles fast.",
+            "effect": {
+              "type": "playCareCostDelta",
+              "amount": -1,
+              "text": "Play costs 1 less Care."
+            }
           },
           "mixed": {
             "name": "Daydreamer",
-            "lesson": "Learned to take its time."
+            "lesson": "Learned to take its time.",
+            "effect": {
+              "type": "sleepSecondsDelta",
+              "amount": 3,
+              "text": "Each nap lasts 3 seconds longer (23 s instead of 20 s)."
+            }
           },
           "poor": {
             "name": "Stubborn Streak",
-            "lesson": "Learned to dig in and refuse to move."
+            "lesson": "Learned to dig in and refuse to move.",
+            "effect": {
+              "type": "playRefuseDelta",
+              "amount": 3,
+              "text": "Play is refused under Care 33 (instead of 30)."
+            }
           }
         },
         "teen": {
           "good": {
             "name": "Kind Heart",
-            "lesson": "Learned to share and cheer for others."
+            "lesson": "Learned to share and cheer for others.",
+            "effect": {
+              "type": "gift",
+              "intervalSeconds": 30,
+              "joyGain": 3,
+              "message": "A small gift! +3 Joy",
+              "text": "Finds a small gift of +3 Joy every 30 seconds."
+            }
           },
           "mixed": {
             "name": "Quiet Step",
-            "lesson": "Learned to keep its thoughts to itself."
+            "lesson": "Learned to keep its thoughts to itself.",
+            "effect": {
+              "type": "callGiveUpDelta",
+              "amount": 2,
+              "text": "Calls wait 2 extra seconds before the pet sulks (12 s instead of 10 s)."
+            }
           },
           "poor": {
             "name": "Wild Streak",
-            "lesson": "Learned to chase trouble and break rules."
+            "lesson": "Learned to chase trouble and break rules.",
+            "effect": {
+              "type": "joyDecayDelta",
+              "amount": 0.2,
+              "text": "Joy drains 0.2 per second faster while awake."
+            }
           }
         }
       }

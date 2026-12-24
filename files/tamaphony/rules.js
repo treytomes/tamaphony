@@ -263,43 +263,90 @@ window.TamaphonyRules = {
       "baby": {
         "good": {
           "name": "Sunny Start",
-          "lesson": "Learned to trust and try new things."
+          "lesson": "Learned to trust and try new things.",
+          "effect": {
+            "type": "firstPlayJoyBonus",
+            "amount": 2,
+            "text": "First Play each stage: +2 Joy."
+          }
         },
         "mixed": {
           "name": "Shy Start",
-          "lesson": "Learned to watch first, then join in."
+          "lesson": "Learned to watch first, then join in.",
+          "effect": {
+            "type": "careCushion",
+            "amount": 2,
+            "text": "Gives +2 Care until the first Play."
+          }
         },
         "poor": {
           "name": "Tough Start",
-          "lesson": "Learned to guard its food and space."
+          "lesson": "Learned to guard its food and space.",
+          "effect": {
+            "type": "playJoyDelta",
+            "amount": -2,
+            "text": "Play gives 2 less Joy."
+          }
         }
       },
       "child": {
         "good": {
           "name": "Bright Spark",
-          "lesson": "Learned to solve new puzzles fast."
+          "lesson": "Learned to solve new puzzles fast.",
+          "effect": {
+            "type": "playCareCostDelta",
+            "amount": -1,
+            "text": "Play costs 1 less Care."
+          }
         },
         "mixed": {
           "name": "Daydreamer",
-          "lesson": "Learned to take its time."
+          "lesson": "Learned to take its time.",
+          "effect": {
+            "type": "sleepSecondsDelta",
+            "amount": 3,
+            "text": "Each nap lasts 3 seconds longer (23 s instead of 20 s)."
+          }
         },
         "poor": {
           "name": "Stubborn Streak",
-          "lesson": "Learned to dig in and refuse to move."
+          "lesson": "Learned to dig in and refuse to move.",
+          "effect": {
+            "type": "playRefuseDelta",
+            "amount": 3,
+            "text": "Play is refused under Care 33 (instead of 30)."
+          }
         }
       },
       "teen": {
         "good": {
           "name": "Kind Heart",
-          "lesson": "Learned to share and cheer for others."
+          "lesson": "Learned to share and cheer for others.",
+          "effect": {
+            "type": "gift",
+            "intervalSeconds": 30,
+            "joyGain": 3,
+            "message": "A small gift! +3 Joy",
+            "text": "Finds a small gift of +3 Joy every 30 seconds."
+          }
         },
         "mixed": {
           "name": "Quiet Step",
-          "lesson": "Learned to keep its thoughts to itself."
+          "lesson": "Learned to keep its thoughts to itself.",
+          "effect": {
+            "type": "callGiveUpDelta",
+            "amount": 2,
+            "text": "Calls wait 2 extra seconds before the pet sulks (12 s instead of 10 s)."
+          }
         },
         "poor": {
           "name": "Wild Streak",
-          "lesson": "Learned to chase trouble and break rules."
+          "lesson": "Learned to chase trouble and break rules.",
+          "effect": {
+            "type": "joyDecayDelta",
+            "amount": 0.2,
+            "text": "Joy drains 0.2 per second faster while awake."
+          }
         }
       }
     },
@@ -404,7 +451,8 @@ window.TamaphonyRules = {
         "timer := next stage's Play or demo seconds, or 0 for adult",
         "fullness, sleepiness, an active sleep and the call cooldown carry over to the next stage",
         "reset stage averages and the sick clock",
-        "Play saves, shows the trait lesson and plays the evolve sound; Sprite demo plays the evolve sound"
+        "Play saves, shows the trait lesson and plays the evolve sound; Sprite demo plays the evolve sound",
+        "reset the stage first-Play flag on every new stage (R34)"
       ],
       "source": "evolveGame(), evolve()"
     },
@@ -430,7 +478,9 @@ window.TamaphonyRules = {
       "then": [
         "record the named trait facts.traits[stage][g]",
         "show its lesson banner and mark the matching trait chip",
-        "the pet has 0, 1, 2 or 3 traits from its path"
+        "the pet has 0, 1, 2 or 3 traits from its path",
+        "each trait also has one small effect in facts.traits[stage][grade].effect; it applies from then on (R34); Shy Start adds its +2 Care cushion at once",
+        "the lesson banner and trait chip show the effect text: lesson + effect.text"
       ],
       "source": "evolveGame(), setLesson(), renderGame()"
     },
@@ -444,7 +494,8 @@ window.TamaphonyRules = {
       "then": [
         "care := max(0, care - play.careDecayPerSecond * (sleep.careDecayMultiplier if asleep else 1) * dt): 1 per second awake, 0.3 per second asleep",
         "when awake, joy := max(0, joy - play.joyDecayPerSecond * dt); when asleep, Joy does not decay and refills in R27",
-        "decay continues in adult"
+        "decay continues in adult",
+        "trait modifier (R34): while awake, Wild Streak adds 0.2 per second to Joy decay"
       ],
       "source": "gameTick()"
     },
@@ -479,7 +530,9 @@ window.TamaphonyRules = {
         "save, show Wheee!, and play the play sound",
         "when care <= 0: no gain, show Too weak..., play the sick voice (R31)",
         "when 0 < care < reactions.refusePlay.careBelow (30): refuse Play with Too hungry... and change nothing (R31)",
-        "when asleep: Play is disabled and does nothing"
+        "when asleep: Play is disabled and does nothing",
+        "trait modifiers (R34): Sunny Start gives +2 Joy on the first Play of each stage; Tough Start takes 2 Joy off every Play; Bright Spark costs 1 less Care; Stubborn Streak refuses Play below Care 33 instead of 30; Shy Start's +2 Care cushion is taken back at the pet's first accepted Play",
+        "an accepted Play sets the stage's first-Play flag (stagePlayed), which resets at each new stage and new egg"
       ],
       "source": "playWithPet()"
     },
@@ -664,7 +717,8 @@ window.TamaphonyRules = {
         "set call time := 0, show the call bubble, play the pet voice once and run the call clock",
         "an active call ends quietly when its trigger clears (care >= 30 for hungry, joy >= 30 for bored), when the pet becomes sick (care <= 0), an angel or asleep, or when a new egg starts",
         "the pet can call again when the cooldown reaches 0; growth does not reset the call or cooldown",
-        "the cooldown ticks down while the stage is baby, child, teen or adult and care > 0, awake or asleep"
+        "the cooldown ticks down while the stage is baby, child, teen or adult and care > 0, awake or asleep",
+        "trait modifier (R34): Quiet Step adds 2 seconds to the give-up time (12 s instead of 10 s)"
       ],
       "source": "gameTick(), clearCallIfSatisfied(), startGame(), loadGame(), renderGame()"
     },
@@ -726,7 +780,8 @@ window.TamaphonyRules = {
         "each Play adds sleep.playAddsSleepySeconds (8) to sleepiness",
         "when sleepiness reaches 100 and care >= gauges.care.warnBelow (30), set asleep := true, sleep timer := sleep.sleepSeconds (20), sleepiness := 0, end any active call quietly, flash 'Zzz...' and save",
         "if care is below 30, sleepiness holds at 100 until care reaches 30",
-        "growth does not reset sleepiness or an active sleep; a new egg resets sleepiness to 0, asleep false and the sleep timer to 0"
+        "growth does not reset sleepiness or an active sleep; a new egg resets sleepiness to 0, asleep false and the sleep timer to 0",
+        "trait modifier (R34): Daydreamer adds 3 seconds to each nap (23 s instead of 20 s)"
       ],
       "source": "gameTick(), playWithPet(), startGame(), loadGame(), renderGame()"
     },
@@ -779,7 +834,8 @@ window.TamaphonyRules = {
         "the sick clock pauses offline (offline.pauseSickClock): the pet can get sick while the page is closed but cannot become an angel; if Care is 0 on return, the sick clock restarts at 0 so the player gets the full sick window",
         "no sounds, flashes or saves run during the catch-up; after it, save once with a new savedAt and show 'Welcome back! <time> away.' (for example '30 s', '1 min 40 s' or '8 h')",
         "offline time is capped at offline.maxSeconds (8 hours); a save with no savedAt gets no offline progress",
-        "Sprite demo is unsaved and gets no offline progress"
+        "Sprite demo is unsaved and gets no offline progress",
+        "trait effects (R34) run during catch-up too (gift timer, Joy decay, sleep length, first-Play flag); gift Joy applies but its flash does not show"
       ],
       "source": "loadGame(), applyOffline(), stepGame(), saveGame()"
     },
@@ -813,7 +869,8 @@ window.TamaphonyRules = {
         "refuse Play: no Joy gain, no Care cost and no sleepiness",
         "flash reactions.refusePlay.message ('Too hungry...'), pop the pet and play the pet voice",
         "the Play button stays enabled while the pet is awake so the refusal message can show; it is disabled for egg, angel and asleep",
-        "when care <= 0, R10 still applies: show 'Too weak...' and play the sick voice"
+        "when care <= 0, R10 still applies: show 'Too weak...' and play the sick voice",
+        "with the Stubborn Streak trait (R34), the refusal line is Care 33 instead of 30: Play is refused at Care 1 to 32, with the same message and no changes"
       ],
       "source": "playWithPet(), renderGame()"
     },
@@ -852,6 +909,29 @@ window.TamaphonyRules = {
         "Sprite demo has no sleep and no dreams; Care, grades, sleepiness, mess and calls do not change"
       ],
       "source": "gameTick(), stepGame(), dreamWake(), showDream()"
+    },
+    {
+      "id": "R34-TRAIT-EFFECTS",
+      "scope": "play",
+      "when": [
+        "the pet has learned a trait: its grade for baby, child or teen is in the route (R07)"
+      ],
+      "then": [
+        "each trait has one effect: facts.traits[stage][grade].effect with a type, amount (or interval and gift numbers), message when needed and text; effects apply from the moment the trait is learned until a new egg starts, and continue in adult",
+        "Sunny Start (baby good): the first Play of each stage gives +2 extra Joy (26 instead of 24)",
+        "Shy Start (baby mixed): +2 Care when learned (cap 100); the pet keeps the cushion until its first accepted Play, which takes 2 Care back (floor 0); a refused Play does not take it",
+        "Tough Start (baby poor): each Play gives 2 less Joy (22 instead of 24)",
+        "Bright Spark (child good): each Play costs 1 less Care (2 instead of 3)",
+        "Daydreamer (child mixed): each nap lasts 3 seconds longer (23 s instead of 20 s)",
+        "Stubborn Streak (child poor): Play is refused while Care is under 33 instead of 30 (1 to 32); Care 0 is still Too weak...",
+        "Kind Heart (teen good): while awake, every 30 seconds the pet finds a small gift: +3 Joy (cap 100) and flash 'A small gift! +3 Joy'; the gift timer pauses during sleep",
+        "Quiet Step (teen mixed): an attention call waits 2 extra seconds before the pet sulks (12 s instead of 10 s)",
+        "Wild Streak (teen poor): while awake, Joy drains 0.2 per second faster (1.5 instead of 1.3)",
+        "offline catch-up runs the same effects (R29) but shows no flash; grades, sickness, angel, the sleepiness threshold, mess and dream numbers do not change",
+        "the first-Play flag (stagePlayed) resets at each new stage, a new egg and an angel; the Shy cushion flag (shyBonus) is saved and resets on a new egg and an angel; the gift timer starts at 0 on a new egg and is saved; a refused Play does not set the first-Play flag",
+        "Sprite demo has no traits and no trait effects"
+      ],
+      "source": "traitBonus(), traitEffect(), playWithPet(), stepGame(), renderGame()"
     }
   ]
 };

@@ -1098,6 +1098,7 @@ def build_demo_options():
         " Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ " +
         str(g["good"]) + ", mixed ≥ " + str(g["mixed"]) +
         ", poor &lt; " + str(g["mixed"]) + ". All three good → secret Monarch." +
+        " Each trait also changes one small number." +
         " If the page is closed, the pet still ages and loses Care (up to " +
         str(offline["maxSeconds"] // 3600) + " hours); it cannot become an angel while you are away."
     )

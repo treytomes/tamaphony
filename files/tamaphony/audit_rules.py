@@ -135,16 +135,16 @@ def main():
         "R22-ATTENTION-CALL", "R23-CALL-ANSWER", "R24-CALL-SULK",
         "R25-DIGEST", "R26-SLEEP-START", "R27-SLEEP-EFFECTS", "R28-SLEEP-WAKE",
         "R29-OFFLINE-PROGRESS", "R30-HAPPY-BOUNCE", "R31-REFUSE-PLAY", "R32-SLEEPY-FACE",
-        "R33-DREAM-WAKE",
+        "R33-DREAM-WAKE", "R34-TRAIT-EFFECTS",
     ]
     check(rule_ids[-len(added_rules):] == added_rules,
-          "rules must end with the mess, call, stomach, sleep, offline, reaction and dream rules R19-R33")
+          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream and trait rules R19-R34")
     for rule in rules["rules"]:
         if rule["id"] in added_rules:
             check(rule["scope"] == "play", f"{rule['id']}: mess, call, stomach and sleep rules are Play only")
     for rid in rule_ids:
         check(rid in rules_md, f"RULES.md rule map is missing {rid}")
-    for done in ("Mess", "Attention call", "Full stomach", "Sleep", "Shorter Play timers", "Mixed grade threshold 40", "Reactions to care", "Dreams after sleep"):
+    for done in ("Mess", "Attention call", "Full stomach", "Sleep", "Shorter Play timers", "Mixed grade threshold 40", "Reactions to care", "Dreams after sleep", "Trait effects"):
         check(done in backlog, f"BACKLOG.md must record the done task: {done}")
     check(len(re.findall(r"- \[ \] (.+)", backlog)) >= 5,
           "BACKLOG.md must keep the remaining follow-up ideas as open checkboxes")
@@ -278,6 +278,65 @@ def main():
             check(isinstance(trait.get("lesson"), str) and trait["lesson"].strip(), f"traits.{stage_key}.{grade}: missing lesson")
             trait_names.append(trait.get("name"))
     check(len(trait_names) == len(set(trait_names)) == 9, "there must be 9 unique trait names")
+
+    # R34: each trait carries one small effect; a careful audit of every effect's number and text.
+    base_refuse = reactions["refusePlay"]["careBelow"]
+    base_giveup = call["giveUpSeconds"]
+    base_nap = sleep["sleepSeconds"]
+    play_joy = play["play"]["joyGain"]
+    play_cost = play["play"]["careCost"]
+    expected_effects = {
+        "baby": {
+            "good": {"type": "firstPlayJoyBonus", "amount": 2,
+                     "text": "First Play each stage: +2 Joy."},
+            "mixed": {"type": "careCushion", "amount": 2,
+                      "text": "Gives +2 Care until the first Play."},
+            "poor": {"type": "playJoyDelta", "amount": -2,
+                     "text": "Play gives 2 less Joy."},
+        },
+        "child": {
+            "good": {"type": "playCareCostDelta", "amount": -1,
+                     "text": "Play costs 1 less Care."},
+            "mixed": {"type": "sleepSecondsDelta", "amount": 3,
+                      "text": f"Each nap lasts 3 seconds longer ({base_nap + 3} s instead of {base_nap} s)."},
+            "poor": {"type": "playRefuseDelta", "amount": 3,
+                     "text": f"Play is refused under Care {base_refuse + 3} (instead of {base_refuse})."},
+        },
+        "teen": {
+            "good": {"type": "gift", "intervalSeconds": 30, "joyGain": 3, "message": "A small gift! +3 Joy",
+                     "text": "Finds a small gift of +3 Joy every 30 seconds."},
+            "mixed": {"type": "callGiveUpDelta", "amount": 2,
+                      "text": f"Calls wait 2 extra seconds before the pet sulks ({base_giveup + 2} s instead of {base_giveup} s)."},
+            "poor": {"type": "joyDecayDelta", "amount": 0.2,
+                     "text": "Joy drains 0.2 per second faster while awake."},
+        },
+    }
+    effect_types = []
+    for stage_key, by_grade in expected_effects.items():
+        for grade, expected in by_grade.items():
+            effect = facts["traits"][stage_key][grade].get("effect", {})
+            check(set(effect) == set(expected),
+                  f"traits.{stage_key}.{grade}.effect must have exactly the keys {sorted(expected)}")
+            for key, value in expected.items():
+                check(effect.get(key) == value, f"traits.{stage_key}.{grade}.effect.{key} must be {value!r}")
+            effect_types.append(effect.get("type"))
+    check(len(effect_types) == len(set(effect_types)) == 9, "there must be 9 unique trait effect types")
+    check(0 < play_joy + expected_effects["baby"]["poor"]["amount"] < play_joy,
+          "Tough Start must lower Play Joy and keep it positive")
+    check(0 < play_cost + expected_effects["child"]["good"]["amount"] < play_cost,
+          "Bright Spark must lower Play Care cost and keep it positive")
+    check(0 < play["joyDecayPerSecond"] + expected_effects["teen"]["poor"]["amount"] <= play["joyDecayPerSecond"] + 0.5,
+          "Wild Streak must add a small awake Joy decay")
+    check(f"+{expected_effects['teen']['good']['joyGain']} Joy" in expected_effects["teen"]["good"]["message"],
+          "Kind Heart gift message must state its Joy gain")
+    r34 = next((r for r in rules["rules"] if r["id"] == "R34-TRAIT-EFFECTS"), {})
+    r34_text = json.dumps(r34)
+    for name in trait_names:
+        check(name in r34_text, f"R34-TRAIT-EFFECTS must describe the effect of {name}")
+    for rid in ("R05-GROW-STAGE", "R07-LEARN-TRAIT", "R08-DECAY", "R10-PLAY-ACTION",
+                "R22-ATTENTION-CALL", "R26-SLEEP-START", "R29-OFFLINE-PROGRESS", "R31-REFUSE-PLAY"):
+        rule = next((r for r in rules["rules"] if r["id"] == rid), {})
+        check("R34" in json.dumps(rule), f"{rid} must note its R34 trait modifier")
 
     for special_sprite in (facts["states"]["sickSprite"], facts["states"]["angelSprite"]):
         check(special_sprite in sprite_ids, f"unknown state sprite {special_sprite}")
@@ -416,6 +475,7 @@ def main():
         " Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ " +
         str(g["good"]) + ", mixed ≥ " + str(g["mixed"]) +
         ", poor < " + str(g["mixed"]) + ". All three good → secret Monarch." +
+        " Each trait also changes one small number." +
         " If the page is closed, the pet still ages and loses Care (up to " +
         str(offline["maxSeconds"] // 3600) + " hours); it cannot become an angel while you are away."
     )
@@ -467,8 +527,16 @@ def main():
                   "g-happy", "g-face-in", "const DREAMS = F.dreams", "DREAMS.events",
                   "DREAMS.joyGain", "DREAMS.showSeconds", "DREAMS.dreamText", "DREAMS.joyMessage",
                   "DREAMS.hintLabel", "DREAMS.adultHint", "function dreamWake", "function showDream",
-                  'id="gameDream"', "dreamWake()", "showDream(hint)", "is the final form", "g-dream-in"):
-        check(token in html, f"lcd-demo.html is missing stomach, sleep, mess, call, offline or reaction wiring: {token}")
+                  'id="gameDream"', "dreamWake()", "showDream(hint)", "is the final form", "g-dream-in",
+                  "const TRAIT_EFFECTS", "effectAmount", "SLEEP_MAX", "CALL_GIVE_UP_MAX",
+                  "function traitEffect", "function traitBonus", "traitBonus(\"firstPlayJoyBonus\")",
+                  "traitBonus(\"playJoyDelta\")", "traitBonus(\"playCareCostDelta\")",
+                  "traitBonus(\"sleepSecondsDelta\")", "traitBonus(\"playRefuseDelta\")",
+                  "traitBonus(\"callGiveUpDelta\")", "traitBonus(\"joyDecayDelta\")",
+                  "traitEffect(\"gift\")", "traitEffect(\"careCushion\")", "GIFT.intervalSeconds",
+                  "GIFT.joyGain", "GIFT.message", "g.stagePlayed", "g.shyBonus", "g.giftTimer",
+                  "info.effect.text", "Each trait also changes one small number."):
+        check(token in html, f"lcd-demo.html is missing stomach, sleep, mess, call, offline, reaction, dream or trait wiring: {token}")
     check('$("gamePlay").disabled = !F.stages[st].playAllowed || care <= 0 || g.asleep' not in html,
           "Play button must stay enabled under Care 30 so the refusal message can show (R31)")
     check('$("gamePlay").disabled = !F.stages[st].playAllowed || g.asleep' in html,
@@ -477,7 +545,8 @@ def main():
                              ("callReason", "s.callReason"), ("callTime", "s.callTime"),
                              ("callCooldown", "s.callCooldown"), ("fullness", "s.fullness"),
                              ("asleep", "s.asleep === true"), ("sleepTimer", "s.sleepTimer"),
-                             ("sleepiness", "s.sleepiness")):
+                             ("sleepiness", "s.sleepiness"), ("stagePlayed", "s.stagePlayed === true"),
+                             ("shyBonus", "s.shyBonus === true"), ("giftTimer", "s.giftTimer")):
         check(f"{field}: g.{field}" in html, f"saveGame must store {field}")
         check(load_expr in html, f"loadGame must read {field} with a safe default")
 
@@ -512,7 +581,18 @@ def main():
         f"An accepted Feed at Care {happy['careAtLeast']} or more makes the pet do a happy bounce and flashes \"{happy['message']}\"",
         f"Play needs Care {refuse['careBelow']} or more: at Care 1 to {refuse['careBelow'] - 1} the pet refuses with \"{refuse['message']}\" and nothing changes (no Joy, no Care cost, no sleepiness).",
         "At Care 0 Play shows \"Too weak...\".",
-        "It has no mess, calls, stomach, sleep, reactions to care or dreams.",
+        "It has no mess, calls, stomach, sleep, reactions to care, dreams or trait effects.",
+        "traits with their effects", "Each trait also changes one small number",
+        "Sunny Start (baby good): the first Play each stage gives +2 Joy.",
+        "Shy Start (baby mixed): +2 Care when learned; the first Play takes the 2 Care back.",
+        "Tough Start (baby poor): Play gives 2 less Joy.",
+        "Bright Spark (child good): Play costs 1 less Care.",
+        "Daydreamer (child mixed): each nap lasts 3 seconds longer.",
+        "Stubborn Streak (child poor): Play is refused under Care 33 instead of 30.",
+        "Kind Heart (teen good): every 30 seconds awake, the pet finds a small gift of +3 Joy.",
+        "Quiet Step (teen mixed): attention calls wait 2 extra seconds before the pet sulks.",
+        "Wild Streak (teen poor): Joy drains 0.2 points per second faster while awake.",
+        "Trait effects do not change grades or sickness.", "trait timers",
         f"When a full nap ends, the pet wakes with one random small event: a dream bubble for {dreams['showSeconds']} seconds, "
         f"+{dreams['joyGain']} Joy, or a hint about its next stage",
         f"Digestion adds that {stomach['mealSize']} as Care at {stomach['digestPerSecond']} per second "
@@ -536,13 +616,13 @@ def main():
         f"An awake dirty pet loses Joy {mess['joyDecayExtraPerSecond']} point per second faster.",
         f"Attention call: an awake healthy baby, child, teen or adult calls when Care is under {care_warn}, "
         f"or else when Joy is under {joy_warn}.",
-        "The save also stores mess, attention call, stomach, sleep state and the savedAt time; older saves load with clean defaults and no offline progress.",
+        "The save also stores mess, attention call, stomach, sleep state, trait timers and the savedAt time; older saves load with clean defaults and no offline progress.",
         "While it is asleep, a tap wakes it early.",
         f"Tap the pet within {call['giveUpSeconds']} seconds to answer: +{call['answerJoyGain']} Joy, "
         f"then a {call['cooldownSeconds']}-second cooldown.",
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
-        "`R01` to `R33`", "BACKLOG.md",
+        "`R01` to `R34`", "BACKLOG.md",
     ]
     for token in readme_tokens:
         check(token in readme, f"README is missing or contradicts a rule fact: {token!r}")
@@ -566,6 +646,13 @@ def main():
     check("tamaphony-v14" in rules_md, "RULES.md must state the dreams after sleep cache version tamaphony-v14")
     check("Dream hint:" in rules_md and "Sweet dream! +5 Joy" in rules_md,
           "RULES.md must state the dream messages")
+    check("### Added in this pass (trait effects)" in rules_md,
+          "RULES.md must record the trait effects pass")
+    check("tamaphony-v15" in rules_md, "RULES.md must state the trait effects cache version tamaphony-v15")
+    for token in ("R34-TRAIT-EFFECTS", "traitBonus", "shyBonus", "stagePlayed", "giftTimer",
+                  "Each trait also changes one small number.", "Sunny Start", "Shy Start", "Tough Start",
+                  "Bright Spark", "Daydreamer", "Stubborn Streak", "Kind Heart", "Quiet Step", "Wild Streak"):
+        check(token in rules_md, f"RULES.md must describe the trait effect details: {token}")
 
     return report()
 
