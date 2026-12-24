@@ -425,8 +425,9 @@ window.TamaphonyRules = {
     "offline": {
       "maxSeconds": 28800,
       "stepSeconds": 0.1,
-      "pauseSickClock": true,
-      "note": "When Play loads a save, the time since savedAt (epoch milliseconds, capped at maxSeconds = 8 hours) runs forward under the normal Play rules in stepSeconds (0.1 s) steps. The pet ages, hatches, decays, digests, sleeps, makes a mess, gets sick and calls. The sick clock pauses offline, so the pet cannot become an angel while the page is closed; if Care is 0 on return, the player gets the full sick window. A save with no savedAt gets no offline progress."
+      "careDecayMultiplier": 0.1,
+      "pauseSickClock": false,
+      "note": "When Play loads a save, the time since savedAt (epoch milliseconds, capped at maxSeconds = 8 hours) runs forward under the normal Play rules in stepSeconds (0.1 s) steps. The pet ages, hatches, decays, digests, sleeps, makes a mess, gets sick and calls. During catch-up Care decays at offline.careDecayMultiplier (0.1) times the normal rate: 0.1 per second awake and 0.03 per second asleep. The sick clock runs offline (offline.pauseSickClock is false), so the pet can become an angel while the page is closed: after 8 consecutive seconds at Care 0. An offline angel adds its R39 memory, with no flash or sound, and catch-up stops at the angel. With no pause, a full-Care pet left awake lasts about 16 min 48 s before it becomes an angel, and a Care 78 pet lasts about 13 min 8 s (naps add time, because Care decays 10 times slower asleep too); a short break that ends before Care hits 0 is safe. A save with no savedAt gets no offline progress."
     },
     "memories": {
       "storageKey": "tamaphony-angels-v1",
@@ -615,6 +616,7 @@ window.TamaphonyRules = {
       ],
       "then": [
         "care := max(0, care - play.careDecayPerSecond * (sleep.careDecayMultiplier if asleep else 1) * dt): 1 per second awake, 0.3 per second asleep",
+        "during offline catch-up (R29), Care decay is multiplied by offline.careDecayMultiplier (0.1): 0.1 per second awake, 0.03 per second asleep",
         "when awake, joy := max(0, joy - play.joyDecayPerSecond * dt); when asleep, Joy does not decay and refills in R27",
         "decay continues in adult",
         "trait modifier (R34): while awake, Wild Streak adds 0.2 per second to Joy decay"
@@ -964,18 +966,19 @@ window.TamaphonyRules = {
         "elapsed = clamp((Date.now() - savedAt) / 1000, 0, offline.maxSeconds) is greater than 0"
       ],
       "then": [
-        "run the normal Play tick rules for the elapsed time in steps of offline.stepSeconds (0.1 s): R08 decay, R20 mess drain, R25 digest, R36 stuffy timer countdown, R05/R06 growth and grades, R11 sickness, R26-R28 sleep (a full nap runs the R33 dream wake; the Joy gain applies, but no bubble or flash shows) and R22-R24 calls",
+        "run the normal Play tick rules for the elapsed time in steps of offline.stepSeconds (0.1 s): R08 decay (Care decay uses offline.careDecayMultiplier 0.1: 0.1 per second awake, 0.03 per second asleep), R20 mess drain, R25 digest, R36 stuffy timer countdown, R05/R06 growth and grades, R11 sickness, R26-R28 sleep (a full nap runs the R33 dream wake; the Joy gain applies, but no bubble or flash shows) and R22-R24 calls",
         "the egg timer also runs: the egg hatches after its timer and the baby continues to age",
         "time-weighted care averages include the offline time, so an ignored offline stage lowers its grade",
-        "the sick clock pauses offline (offline.pauseSickClock): the pet can get sick while the page is closed but cannot become an angel; if Care is 0 on return, the sick clock restarts at 0 so the player gets the full sick window",
-        "no sounds, flashes or saves run during the catch-up; after it, save once with a new savedAt and show 'Welcome back! <time> away.' (for example '30 s', '1 min 40 s' or '8 h')",
+        "the sick clock runs offline (offline.pauseSickClock is false): after 8 consecutive seconds at Care 0 during catch-up the pet becomes an angel, and catch-up stops at the angel; with Care above 0 on return the normal 8-second sick window applies if Care reaches 0 online",
+        "with the slower offline Care decay, a full-Care pet left awake lasts about 16 min 48 s before it becomes an angel, and a Care 78 pet lasts about 13 min 8 s; naps add time because Care decays 10 times slower asleep too (an egg left alone from birth became an angel at about 854 s); a short break that ends before Care hits 0 is safe",
+        "no sounds, flashes or pet saves run during the catch-up (the R39 memory list is still written when an offline angel adds a memory); after it, save once with a new savedAt and show 'Welcome back! <time> away.' (for example '30 s', '1 min 40 s' or '8 h')",
         "offline time is capped at offline.maxSeconds (8 hours); a save with no savedAt gets no offline progress",
         "Sprite demo is unsaved and gets no offline progress",
         "trait effects (R34) run during catch-up too (gift timer, Joy decay, sleep length, first-Play flag); gift Joy applies but its flash does not show",
         "the stuffy timer counts down during catch-up too (R36), but no Feed taps happen offline, so the lower stuffy Feed Joy does not apply there",
         "no rhythm round runs offline and none is saved: a round ends at once when the page closes or loads (R37)",
         "growth checkpoints (R38) never fire or flash during catch-up; full Care reached offline fires on the next online tick only if Care is still at 100",
-        "offline time counts in the pet's age (R39), and the sick clock pauses, so offline catch-up cannot make an angel and adds no R39 memory"
+        "offline time counts in the pet's age (R39); an offline angel adds one R39 memory (name, lineage, traits, lifespan) to the local list with no flash or sound, and the next new egg can use it for the +5 Joy head start"
       ],
       "source": "loadGame(), applyOffline(), stepGame(), saveGame(), defaultAge()"
     },
@@ -1178,7 +1181,7 @@ window.TamaphonyRules = {
         "while the egg is on screen, the memory card (#gameMemory) shows 'In memory of <name> (lived <lifespan>). Traits: <traits>. This egg starts with +5 Joy.'; the card hides at hatch and does not show on later stages",
         "the memory list is validated on load: bad JSON, a wrong version, a bad list or bad entries are ignored or dropped; a missing list loads as empty; the list stays when Start fresh or an egg button clears the saved pet",
         "the pet save also stores age (seconds since the new egg, for lifespan) and memorial (the honored memory while the pet is an egg) (R17); older saves with no age estimate it from the stage timers and load with no memorial",
-        "offline catch-up cannot make an angel (R29), so it adds no memory; starting the next egg is the only rule that gives the head start",
+        "when offline catch-up makes a pet an angel (R29), it adds one memory the same way, with no flash or sound, and catch-up stops at the angel; starting the next egg is the only rule that gives the head start",
         "memories change no Care, grade, timer or sound; the +5 starting Joy is the only number change; a fresh egg without a memory is unchanged; Sprite demo has none (R18)"
       ],
       "source": "recordMemory(), loadMemories(), saveMemories(), takeMemory(), defaultAge(), formatLifespan(), startGame(), loadGame(), saveGame(), stepGame(), renderGame()"

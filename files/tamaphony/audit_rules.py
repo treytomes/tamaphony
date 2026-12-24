@@ -154,9 +154,9 @@ def main():
             check(rule["scope"] == want_scope, f"{rule['id']}: scope must be {want_scope}")
     for rid in rule_ids:
         check(rid in rules_md, f"RULES.md rule map is missing {rid}")
-    for done in ("Mess", "Attention call", "Full stomach", "Sleep", "Shorter Play timers", "Mixed grade threshold 40", "Reactions to care", "Dreams after sleep", "Trait effects", "Favorites by lineage", "Overweight / tummy ache", "Music / rhythm toy", "Growth checkpoints", "Memories after an angel", "Check every growth path"):
+    for done in ("Mess", "Attention call", "Full stomach", "Sleep", "Shorter Play timers", "Mixed grade threshold 40", "Reactions to care", "Dreams after sleep", "Trait effects", "Favorites by lineage", "Overweight / tummy ache", "Music / rhythm toy", "Growth checkpoints", "Memories after an angel", "Check every growth path", "Offline angel rule"):
         check(done in backlog, f"BACKLOG.md must record the done task: {done}")
-    check(len(re.findall(r"- \[ \] (.+)", backlog)) >= 5,
+    check(len(re.findall(r"- \[ \] (.+)", backlog)) >= 4,
           "BACKLOG.md must keep the remaining follow-up ideas as open checkboxes")
 
     # ---- 2. stage and progression facts -----------------------------------
@@ -304,7 +304,13 @@ def main():
           offline["maxSeconds"] % 3600 == 0, "offline.maxSeconds must be a positive whole number of hours")
     check(isinstance(offline.get("stepSeconds"), (int, float)) and 0 < offline["stepSeconds"] <= 0.1,
           "offline.stepSeconds must be positive and at most the live tick cap of 0.1 s")
-    check(offline.get("pauseSickClock") is True, "offline.pauseSickClock must be true so the pet cannot become an angel offline")
+    check(offline.get("pauseSickClock") is False,
+          "offline.pauseSickClock must be false so the sick clock runs offline (R29)")
+    check(offline.get("careDecayMultiplier") == 0.1,
+          "offline.careDecayMultiplier must be 0.1 (Care decays 10 times slower offline)")
+    check(isinstance(offline.get("note"), str) and "angel" in offline["note"] and "0.1" in offline["note"] and
+          "pauseSickClock" in offline["note"] and "R39" in offline["note"],
+          "offline.note must explain the slower Care decay, offline angels and the R39 memory")
     check(grades["scale"] == ["good", "mixed", "poor"], "grade scale must be good, mixed, poor")
     mins = grades["minimumAverageCare"]
     check(set(mins) == set(grades["scale"]), "grade thresholds must match the grade scale")
@@ -473,6 +479,28 @@ def main():
                 "R29-OFFLINE-PROGRESS"):
         rule = next((r for r in rules["rules"] if r["id"] == rid), {})
         check("R39" in json.dumps(rule), f"{rid} must note its R39 memory modifier")
+    check("adds one memory the same way" in json.dumps(r39),
+          "R39-MEMORY-ANGEL must state that an offline angel adds one memory")
+    r29 = next((r for r in rules["rules"] if r["id"] == "R29-OFFLINE-PROGRESS"), {})
+    r29_text = json.dumps(r29, ensure_ascii=False)
+    for token in ("offline.careDecayMultiplier 0.1", "0.1 per second awake, 0.03 per second asleep",
+                  "offline.pauseSickClock is false", "sick clock runs offline", "becomes an angel",
+                  "catch-up stops at the angel", "adds one R39 memory", "about 16 min 48 s",
+                  "about 13 min 8 s", "no flash or sound"):
+        check(token in r29_text, f"R29-OFFLINE-PROGRESS must state: {token}")
+    r08 = next((r for r in rules["rules"] if r["id"] == "R08-DECAY"), {})
+    r08_text = json.dumps(r08)
+    check("offline.careDecayMultiplier" in r08_text and "R29" in r08_text,
+          "R08-DECAY must note its R29 slower offline Care decay")
+    check(offline["careDecayMultiplier"] * play["careDecayPerSecond"] == 0.1,
+          "offline Care decay must be 0.1 per second awake")
+    check(round(offline["careDecayMultiplier"] * play["careDecayPerSecond"] * sleep["careDecayMultiplier"], 2) == 0.03,
+          "offline Care decay must be 0.03 per second asleep")
+    sick_s = facts["timers"]["sickToAngelSeconds"]
+    check(round(78 / (offline["careDecayMultiplier"] * play["careDecayPerSecond"]) + sick_s) == 788,
+          "a Care 78 pet must become an angel about 788 s (13 min 8 s) into an offline break")
+    check(round(100 / (offline["careDecayMultiplier"] * play["careDecayPerSecond"]) + sick_s) == 1008,
+          "a full-Care pet must become an angel about 1008 s (16 min 48 s) into an offline break")
     r40 = next((r for r in rules["rules"] if r["id"] == "R40-PATH-CHECK"), {})
     r40_text = json.dumps(r40)
     for token in ("27 grade routes per egg line", "81 adult routes", "adult-monarch",
@@ -783,7 +811,9 @@ def main():
         " " + checkpoints["tip"] +
         " " + memories["tip"] +
         " If the page is closed, the pet still ages and loses Care (up to " +
-        str(offline["maxSeconds"] // 3600) + " hours); it cannot become an angel while you are away."
+        str(offline["maxSeconds"] // 3600) + " hours) at " +
+        f"{offline['careDecayMultiplier'] * play['careDecayPerSecond']:g} per second (" +
+        f"{round(1 / offline['careDecayMultiplier'])} times slower); it can become an angel while you are away."
     )
     expected_hint = (
         "Pick an egg. Each baby, child and teen has 3 next forms, picked by the time-weighted "
@@ -824,7 +854,7 @@ def main():
                   'id="gameZzz"', "Too full...", "Grumble...", "Good morning!", "Zzz...", "ASLEEP",
                   "g.asleep", "g.fullness", "g.sleepTimer", "g.sleepiness",
                   "const OFFLINE = F.offline", "OFFLINE.maxSeconds", "OFFLINE.stepSeconds",
-                  "function applyOffline", "function stepGame", "offline = true",
+                  "OFFLINE.careDecayMultiplier", "function applyOffline", "function stepGame", "offline = true",
                   "savedAt: Date.now()", "s.savedAt", "Welcome back! ", "offline.pauseSickClock",
                   "const REACTIONS = F.reactions", "REACTIONS.happyBounce.careAtLeast",
                   "REACTIONS.refusePlay.careBelow", "REACTIONS.refusePlay.message",
@@ -961,7 +991,9 @@ def main():
         f"mixed ≥ {g['mixed']}, poor < {g['mixed']}.",
         f"After {sick_s} consecutive seconds at care 0 → angel (game over).",
         f"up to {offline['maxSeconds'] // 3600} hours", "time-weighted",
-        "The sick clock pauses offline",
+        "Offline Care decays 10 times slower than online: 0.1 per second awake and 0.03 per second asleep (Joy still drains at the normal rate).",
+        "The sick clock runs offline, so a pet left closed for long becomes an angel while the page is closed: a pet awake at Care 100 lasts about 16 min 48 s, and at Care 78 about 13 min 8 s.",
+        "An offline angel adds its memory to the local list with no flash or sound, and the next new egg can use it for the +5 Joy head start.",
         "A save with no savedAt timestamp gets no offline progress.",
         "savedAt time",
         f"Mess: every {mess['feedsPerMess']} Feeds (while the pet is clean) it makes a mess.",
@@ -1050,6 +1082,12 @@ def main():
                   "audit_rules.py", "all good", "all mixed", "all poor", "mixed route",
                   "voice", "126"):
         check(token in rules_md, f"RULES.md must describe the growth path check details: {token}")
+    check("### Tuned in this pass (offline angel rule)" in rules_md,
+          "RULES.md must record the offline angel rule pass")
+    check("tamaphony-v22" in rules_md, "RULES.md must state the offline angel rule cache version tamaphony-v22")
+    for token in ("R29-OFFLINE-PROGRESS", "offline.careDecayMultiplier", "0.1", "0.03", "pauseSickClock",
+                  "offline angel", "13 min 8 s", "16 min 48 s", "Issue #10", "0.1 per second"):
+        check(token in rules_md, f"RULES.md must describe the offline angel rule details: {token}")
 
     return report()
 

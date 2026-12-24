@@ -789,7 +789,7 @@
           <small>Clears the saved pet. The game saves by itself.</small>
         </div>
       </div>
-      <p class="game-tip" id="gameTip">New pets start as an egg. Egg: 10 s · Baby: 30 s · Child: 1 min · Teen: 1 min 30 s. A full egg-to-adult run takes 3 min 10 s. Play starts a 3-hop rhythm toy: tap the pet or Play when it hops. A good hit gives +10 Joy; a miss gives +4 Joy. Feed fills the stomach; digestion adds Care over time. Three quick Feeds make a 12 s tummy ache: Feed gives +1 Joy instead of +3 until it passes. Feed 3 times → mess; tap the mess to clean it. Care or Joy under 30 → the pet calls; tap the pet to answer. After 100 s awake, a 20 s nap: Care drains slower, Joy refills; tap to wake. Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ 65, mixed ≥ 40, poor &lt; 40. All three good → secret Monarch. Each trait also changes one small number. Each lineage has a favorite: Dawn loves the sunrise snack (Feed), Moss loves leaf chase (Play), Star loves star tag (Play). A favorite gives +4 Joy and a happy bounce. First Feed, first Play, first clean and first full Care each flash a one-time celebration. Each pet that becomes an angel goes into a short memory list, and the next new egg starts with +5 Joy and an "In memory of..." flash. If the page is closed, the pet still ages and loses Care (up to 8 hours); it cannot become an angel while you are away.</p>
+      <p class="game-tip" id="gameTip">New pets start as an egg. Egg: 10 s · Baby: 30 s · Child: 1 min · Teen: 1 min 30 s. A full egg-to-adult run takes 3 min 10 s. Play starts a 3-hop rhythm toy: tap the pet or Play when it hops. A good hit gives +10 Joy; a miss gives +4 Joy. Feed fills the stomach; digestion adds Care over time. Three quick Feeds make a 12 s tummy ache: Feed gives +1 Joy instead of +3 until it passes. Feed 3 times → mess; tap the mess to clean it. Care or Joy under 30 → the pet calls; tap the pet to answer. After 100 s awake, a 20 s nap: Care drains slower, Joy refills; tap to wake. Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ 65, mixed ≥ 40, poor &lt; 40. All three good → secret Monarch. Each trait also changes one small number. Each lineage has a favorite: Dawn loves the sunrise snack (Feed), Moss loves leaf chase (Play), Star loves star tag (Play). A favorite gives +4 Joy and a happy bounce. First Feed, first Play, first clean and first full Care each flash a one-time celebration. Each pet that becomes an angel goes into a short memory list, and the next new egg starts with +5 Joy and an "In memory of..." flash. If the page is closed, the pet still ages and loses Care (up to 8 hours) at 0.1 per second (10 times slower); it can become an angel while you are away.</p>
     </aside>
   </div>
 </section>
@@ -2535,7 +2535,7 @@
     } finally {
       offline = false;
     }
-    // R29 offline.pauseSickClock: give the player the full sick window on return.
+    // R29 offline.pauseSickClock: when true, give the player the full sick window on return.
     if (g.stage !== "angel") {
       if (care <= 0 && OFFLINE.pauseSickClock) g.zeroTime = 0;
       sickWarned = false;
@@ -2557,7 +2557,8 @@
         g.age += dt; // R39: lifespan counts every Play second from the new egg.
         // R08/R27 decay runs before R06 care sampling and growth (R13).
         // R34: Wild Streak speeds awake Joy decay.
-        const decay = CARE_DECAY * (g.asleep ? SLEEP.careDecayMultiplier : 1);
+        // R29: offline Care decays 10 times slower.
+        const decay = CARE_DECAY * (g.asleep ? SLEEP.careDecayMultiplier : 1) * (offline ? OFFLINE.careDecayMultiplier : 1);
         if (care > 0) care = Math.max(CARE.min, care - decay * dt);
         if (!g.asleep && joy > 0) joy = Math.max(JOY.min, joy - (JOY_DECAY + traitBonus("joyDecayDelta")) * dt);
         // R20/R27: a dirty awake pet loses extra Joy before growth is checked.
@@ -2583,7 +2584,7 @@
             sickWarned = true;
             sfx("sick", false, SICK_SPRITE);
           }
-          // R29: the sick clock pauses during offline catch-up when offline.pauseSickClock is true.
+          // R29: the sick clock pauses during offline catch-up only when offline.pauseSickClock is true; it is false, so the pet can become an angel offline.
           const sickClockRuns = !offline || !OFFLINE.pauseSickClock;
           if (sickClockRuns) g.zeroTime += dt;
           if (sickClockRuns && g.zeroTime >= ANGEL_AFTER) {
@@ -2808,7 +2809,8 @@
       " " + CHECKPOINTS.tip +
       " " + MEMORIES.tip +
       " If the page is closed, the pet still ages and loses Care (up to " +
-      (F.offline.maxSeconds / 3600) + " hours); it cannot become an angel while you are away.";
+      (F.offline.maxSeconds / 3600) + " hours) at " + (F.play.careDecayPerSecond * F.offline.careDecayMultiplier) +
+      " per second (" + Math.round(1 / F.offline.careDecayMultiplier) + " times slower); it can become an angel while you are away.";
   }
 
   paintRuleText();

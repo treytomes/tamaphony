@@ -1118,7 +1118,9 @@ def build_demo_options():
         " " + checkpoints["tip"] +
         " " + memories["tip"] +
         " If the page is closed, the pet still ages and loses Care (up to " +
-        str(offline["maxSeconds"] // 3600) + " hours); it cannot become an angel while you are away."
+        str(offline["maxSeconds"] // 3600) + " hours) at " +
+        f"{offline['careDecayMultiplier'] * FACTS['play']['careDecayPerSecond']:g} per second (" +
+        f"{round(1 / offline['careDecayMultiplier'])} times slower); it can become an angel while you are away."
     )
     note = (
         "Stage grade from time-weighted average care: good ≥ " + str(g["good"]) +
