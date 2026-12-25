@@ -6,7 +6,9 @@ Tamaphony is a virtual pet simulator with a 126-sprite evolution tree. Raise one
 
 Android app: download the signed APK from [the v1.0.0 GitHub release](https://github.com/treytomes/tamaphony/releases/tag/v1.0.0) or the [Android page](https://tamagotchi-lcd-demo-ajmr75.freebuff.site/android.html). Direct download only for now; Google Play comes later.
 
-The project also publishes to GitHub Pages at https://treytomes.github.io/tamaphony/ on every push to `main`, using `.github/workflows/pages.yml`.
+The project also publishes to GitHub Pages at https://treytomes.github.io/tamaphony/ on every push to `main` and on every version tag (`v*`), using `.github/workflows/pages.yml`.
+
+Version tags (`v1.0.0`, and later `v1.1.0` and so on) are the release unit. Push a tag that matches `versionName` in `rules.json` and `versionCode`/`versionName` in `files/android/app/build.gradle`. `.github/workflows/release.yml` then checks the tag against both versions and attaches two files to one GitHub release: the web release `tamaphony-web-<tag>.zip` (the full site, with `version.json`) and the Android APK `tamaphony-<version>.apk` (with `BUILD-INFO.json`), plus `SHA256SUMS.txt`. The same workflow can be run by hand with an existing tag. A tag that does not match the project version fails the release check.
 
 ## Project files
 
@@ -26,7 +28,8 @@ The project also publishes to GitHub Pages at https://treytomes.github.io/tamaph
 - `files/tamaphony/icons/` — install icons (192 and 512 px, maskable, and Apple touch).
 - `files/tamaphony/android.html` — Android download page with install steps, size, SHA-256 and privacy note.
 - `files/android/` — Android WebView shell project: `MainActivity.java`, Gradle build, signing keystore, `publish_apk.py`, `PRIVACY.md` and the build/test plan. The signed APK is in `files/android/dist/tamaphony-1.0.0.apk`; `BUILD-INFO.json` records its details.
-- `.github/workflows/android.yml` — builds and checks the Android APK on demand and on `v*` tags.
+- `.github/workflows/android.yml` — rebuilds and checks the Android APK on demand.
+- `.github/workflows/release.yml` — builds the web release and the APK for a `v*` tag, checks the tag against the project version, and publishes both to one GitHub release.
 - `site/` — static site used for the Freebuff deployment. `site/public/` holds the published copy.
 
 ## Install as an app
@@ -41,7 +44,7 @@ For offline support on a local server, use `http://localhost:8000/lcd-demo.html`
 
 Tamaphony is also an independent Android app (Issue #14): package `com.treytomes.tamaphony`, version 1.0.0, Android 7.0 (API 24) or newer. A WebView shell bundles the game files, so the app works offline, saves on the device, plays sound after the first tap and runs full screen. It asks for no permissions and has no INTERNET permission, so it never loads content from the network. The game page shows the Android download link only in browsers.
 
-Download the signed APK `tamaphony-1.0.0.apk` from the [v1.0.0 GitHub release](https://github.com/treytomes/tamaphony/releases/tag/v1.0.0) or from the Android page (`android.html` in the live site, linked from the game page). Direct APK download is the publish route for now. Google Play comes later: it needs the owner's Play Console account, a one-time fee, a store listing and review, and a private upload key (Play App Signing). Store items (app name, icon, screenshots, privacy note, signing key) are listed in `files/android/README.md`; the privacy note is in `files/android/PRIVACY.md`. The signing key is `files/android/keystore/tamaphony-release.keystore` (alias `tamaphony`).
+Download the signed APK `tamaphony-1.0.0.apk` from the [v1.0.0 GitHub release](https://github.com/treytomes/tamaphony/releases/tag/v1.0.0) or from the Android page (`android.html` in the live site, linked from the game page). The `v1.0.0` release also holds the web release `tamaphony-web-v1.0.0.zip` and `SHA256SUMS.txt`; the release comes from the `v1.0.0` tag. Direct APK download is the publish route for now. Google Play comes later: it needs the owner's Play Console account, a one-time fee, a store listing and review, and a private upload key (Play App Signing). Store items (app name, icon, screenshots, privacy note, signing key) are listed in `files/android/README.md`; the privacy note is in `files/android/PRIVACY.md`. The signing key is `files/android/keystore/tamaphony-release.keystore` (alias `tamaphony`).
 
 ## Sound
 
