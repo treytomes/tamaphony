@@ -5,6 +5,7 @@ on:
 
 permissions:
   contents: write
+  workflows: write
 
 jobs:
   sync:
@@ -73,5 +74,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A README.md deploy.json .github/workflows/android.yml site files/tamaphony files/android/dist files/android/README.md files/android/app/build.gradle files/android/app/src
+          git status --short | head -40
           git commit -m "Bump version to 1.1.0 and rebuild APK"
           git push origin HEAD:main
