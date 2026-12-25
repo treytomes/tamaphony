@@ -10,6 +10,13 @@ The project also publishes to GitHub Pages at https://treytomes.github.io/tamaph
 
 Version tags (`v1.0.0`, and later `v1.1.0` and so on) are the release unit. Push a tag that matches `versionName` in `rules.json` and `versionCode`/`versionName` in `files/android/app/build.gradle`. `.github/workflows/release.yml` then checks the tag against both versions and attaches two files to one GitHub release: the web release `tamaphony-web-<tag>.zip` (the full site, with `version.json`) and the Android APK `tamaphony-<version>.apk` (with `BUILD-INFO.json`), plus `SHA256SUMS.txt`. The same workflow can be run by hand with an existing tag. A tag that does not match the project version fails the release check.
 
+## Release checklist
+
+1. Bump the version in `files/tamaphony/rules.json` and in `files/android/app/build.gradle` (raise `versionCode` too).
+2. Run the build and the audit. Both must pass: `python3 files/tamaphony/build_sprites.py`, then `python3 files/tamaphony/audit_rules.py`.
+3. Commit the changes to `main`.
+4. Push the new version tag, for example `git tag v1.1.0 && git push origin v1.1.0`. The release workflow checks the tag and publishes the web release and the APK.
+
 ## Project files
 
 - `files/tamaphony/rules.json` — single source for the game facts and IF-THEN rules (the knowledge base). There is no inference engine; the page applies the rules directly.
