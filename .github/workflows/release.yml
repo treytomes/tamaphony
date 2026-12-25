@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: release-${{ inputs.tag || github.ref_name }}
@@ -193,7 +194,8 @@ jobs:
       - name: Write checksums and release notes
         run: |
           cd dist
-          sha256sum * > SHA256SUMS.txt
+          find . -maxdepth 1 -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
           cd ..
           cat > notes.md <<EOF
           Tamaphony ${VERSION} release. The web release and the Android app come from the same tagged commit.
@@ -215,10 +217,13 @@ jobs:
 
       - name: Create or update the GitHub release
         run: |
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release edit "$TAG" --title "Tamaphony ${TAG}" --notes-file notes.md
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "Tamaphony ${TAG}" --notes-file notes.md
           else
-            gh release create "$TAG" --title "Tamaphony ${TAG}" --notes-file notes.md --latest
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "Tamaphony ${TAG}" --notes-file notes.md --latest
           fi
-          gh release upload "$TAG" dist/* --clobber
-          gh release view "$TAG" --json tagName,isDraft,isPrerelease,assets
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" dist/* --clobber
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft,isPrerelease,assets
+
+      - name: Publish the web release to GitHub Pages
+        run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main -f tag="$TAG"
