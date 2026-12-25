@@ -1,13 +1,13 @@
 {
-  "file": "tamaphony-1.0.0.apk",
+  "file": "tamaphony-1.1.0.apk",
   "package": "com.treytomes.tamaphony",
-  "versionName": "1.0.0",
-  "versionCode": 1,
+  "versionName": "1.1.0",
+  "versionCode": 2,
   "minSdk": 24,
   "targetSdk": 35,
   "compileSdk": 35,
   "bytes": 232655,
-  "sha256": "dc3205c4d5a9ae32008a85578d4e728d6d7560825029cc727c5b6a0ecab22006",
+  "sha256": "3661eb8c2d69f21eed9a6494da2bc63c4aea702f841861679047495351c2efad",
   "signerSha256": "c8ff93666f558bdbb89fb9fe77ee26e8c0e9975a2226ff6446a482ae12ffc4e7",
   "signingScheme": "v2",
   "permissions": [],
@@ -16,8 +16,8 @@
   "icons": 5,
   "bundledAssets": {
     "lcd-demo.html": "710d88d7fd6904f311b00e1f4f27bfccfba521b66e05796680550b72f57fad92",
-    "rules.js": "2852f2d616d1ab43ffcd1e764ac775585d99fa6ab4d8c4e98d6f0e0f447295d1",
-    "rules.json": "f1c0d5c122ba0e7c7c7a7a27f8d8ba1a099750153c0ba9f510323af6dc15bce8",
+    "rules.js": "18c1847328ade61cf04f85f86c13c48c6d509c603fefb56d7580316eede42e85",
+    "rules.json": "f1212704840bb8d1db0161cafd7b6741b8d43d8af74fc4d00dbf4647a903b331",
     "sfx.js": "06145bbf673882695031590ebffdef8e267fe08d1ea5d6764e3889f0eb1ca10e",
     "manifest.webmanifest": "fab011e46e4a8bdbc01442ba300f172e0dd57005dd7cc72e5247837b7326e9e1"
   },
