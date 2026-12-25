@@ -3,6 +3,7 @@ name: Publish to GitHub Pages
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
@@ -42,6 +43,21 @@ jobs:
           cp files/tamaphony/rules.js files/tamaphony/rules.json files/tamaphony/sfx.js \
              files/tamaphony/sw.js files/tamaphony/manifest.json files/tamaphony/manifest.webmanifest \
              files/tamaphony/evolution-chart.svg files/tamaphony/preview.png _site/
+          python3 - <<'EOF'
+          import json, os, time
+          rules = json.load(open("files/tamaphony/rules.json", encoding="utf-8"))
+          version = rules["facts"]["androidApp"]["versionName"]
+          info = {
+              "name": "Tamaphony",
+              "version": version,
+              "tag": "v" + version,
+              "commit": os.environ.get("GITHUB_SHA", ""),
+              "builtAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+          }
+          with open("_site/version.json", "w", encoding="utf-8") as f:
+              json.dump(info, f, indent=2)
+              f.write("\n")
+          EOF
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
