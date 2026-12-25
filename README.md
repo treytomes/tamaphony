@@ -4,18 +4,18 @@ Tamaphony is a virtual pet simulator with a 126-sprite evolution tree. Raise one
 
 [Play Tamaphony](https://tamagotchi-lcd-demo-ajmr75.freebuff.site/)
 
-Android app: download the signed APK from [the v1.1.0 GitHub release](https://github.com/treytomes/tamaphony/releases/tag/v1.1.0) or the [Android page](https://tamagotchi-lcd-demo-ajmr75.freebuff.site/android.html). Direct download only for now; Google Play comes later.
+Android app: download the signed APK from [the v1.2.0 GitHub release](https://github.com/treytomes/tamaphony/releases/tag/v1.2.0) or the [Android page](https://tamagotchi-lcd-demo-ajmr75.freebuff.site/android.html). Direct download only for now; Google Play comes later.
 
 The project also publishes to GitHub Pages at https://treytomes.github.io/tamaphony/ on every push to `main` and on every version tag (`v*`), using `.github/workflows/pages.yml`.
 
-Version tags (`v1.1.0`, and later `v1.2.0` and so on) are the release unit. Push a tag that matches `versionName` in `rules.json` and `versionCode`/`versionName` in `files/android/app/build.gradle`. `.github/workflows/release.yml` then checks the tag against both versions and attaches two files to one GitHub release: the web release `tamaphony-web-<tag>.zip` (the full site, with `version.json`) and the Android APK `tamaphony-<version>.apk` (with `BUILD-INFO.json`), plus `SHA256SUMS.txt`. The same workflow can be run by hand with an existing tag. A tag that does not match the project version fails the release check.
+Version tags (`v1.2.0`, and later `v1.3.0` and so on) are the release unit. Push a tag that matches `versionName` in `rules.json` and `versionCode`/`versionName` in `files/android/app/build.gradle`. `.github/workflows/release.yml` then checks the tag against both versions and attaches two files to one GitHub release: the web release `tamaphony-web-<tag>.zip` (the full site, with `version.json`) and the Android APK `tamaphony-<version>.apk` (with `BUILD-INFO.json`), plus `SHA256SUMS.txt`. The same workflow can be run by hand with an existing tag. A tag that does not match the project version fails the release check.
 
 ## Release checklist
 
 1. Bump the version in `files/tamaphony/rules.json` and in `files/android/app/build.gradle` (raise `versionCode` too).
 2. Run the build and the audit. Both must pass: `python3 files/tamaphony/build_sprites.py`, then `python3 files/tamaphony/audit_rules.py`.
 3. Commit the changes to `main`.
-4. Push the new version tag, for example `git tag v1.1.0 && git push origin v1.1.0`. The release workflow checks the tag and publishes the web release and the APK.
+4. Push the new version tag, for example `git tag v1.2.0 && git push origin v1.2.0`. The release workflow checks the tag and publishes the web release and the APK.
 
 ## Project files
 
@@ -34,7 +34,7 @@ Version tags (`v1.1.0`, and later `v1.2.0` and so on) are the release unit. Push
 - `files/tamaphony/sw.js` — service worker that caches the page, knowledge base, sound engine, icons and all 126 sprites for offline play.
 - `files/tamaphony/icons/` — install icons (192 and 512 px, maskable, and Apple touch).
 - `files/tamaphony/android.html` — Android download page with install steps, size, SHA-256 and privacy note.
-- `files/android/` — Android WebView shell project: `MainActivity.java`, Gradle build, signing keystore, `publish_apk.py`, `PRIVACY.md` and the build/test plan. The signed APK is in `files/android/dist/tamaphony-1.1.0.apk`; `BUILD-INFO.json` records its details.
+- `files/android/` — Android WebView shell project: `MainActivity.java`, Gradle build, signing keystore, `publish_apk.py`, `PRIVACY.md` and the build/test plan. The signed APK is in `files/android/dist/tamaphony-1.2.0.apk`; `BUILD-INFO.json` records its details.
 - `.github/workflows/android.yml` — rebuilds and checks the Android APK on demand.
 - `.github/workflows/release.yml` — builds the web release and the APK for a `v*` tag, checks the tag against the project version, and publishes both to one GitHub release.
 - `site/` — static site used for the Freebuff deployment. `site/public/` holds the published copy.
@@ -43,15 +43,15 @@ Version tags (`v1.1.0`, and later `v1.2.0` and so on) are the release unit. Push
 
 The live site is an installable web app (PWA). Open it in a browser that offers app install and use the install button in the address bar. After the first load, the page, icons and all sprites are cached, so the game can start and grow offline. The installed app opens in full screen.
 
-Play mode fills the screen and has a **Full screen** button in the header. On a phone, the pet stays on stage while the controls scroll in the panel below it.
+Play mode fills the screen and has a **Full screen** button in the header. The pixel display has a dark rounded border and stands alone on the stage: the pink toy shell and its keys are gone (version 1.2.0), and the display is wider than before. The pet keeps its 192 px cap, so the extra grid space stays around it. On a phone, the pet stays on stage while the controls scroll in the panel below it.
 
 For offline support on a local server, use `http://localhost:8000/lcd-demo.html`.
 
 ### Android app
 
-Tamaphony is also an independent Android app (Issue #14): package `com.treytomes.tamaphony`, version 1.1.0, Android 7.0 (API 24) or newer. A WebView shell bundles the game files, so the app works offline, saves on the device, plays sound after the first tap and runs full screen. It asks for no permissions and has no INTERNET permission, so it never loads content from the network. The game page shows the Android download link only in browsers.
+Tamaphony is also an independent Android app (Issue #14): package `com.treytomes.tamaphony`, version 1.2.0, Android 7.0 (API 24) or newer. A WebView shell bundles the game files, so the app works offline, saves on the device, plays sound after the first tap and runs full screen. It asks for no permissions and has no INTERNET permission, so it never loads content from the network. The game page shows the Android download link only in browsers.
 
-Download the signed APK `tamaphony-1.1.0.apk` from the [v1.1.0 GitHub release](https://github.com/treytomes/tamaphony/releases/tag/v1.1.0) or from the Android page (`android.html` in the live site, linked from the game page). The `v1.1.0` release also holds the web release `tamaphony-web-v1.1.0.zip` and `SHA256SUMS.txt`; the release comes from the `v1.1.0` tag. Direct APK download is the publish route for now. Google Play comes later: it needs the owner's Play Console account, a one-time fee, a store listing and review, and a private upload key (Play App Signing). Store items (app name, icon, screenshots, privacy note, signing key) are listed in `files/android/README.md`; the privacy note is in `files/android/PRIVACY.md`. The signing key is `files/android/keystore/tamaphony-release.keystore` (alias `tamaphony`).
+Download the signed APK `tamaphony-1.2.0.apk` from the [v1.2.0 GitHub release](https://github.com/treytomes/tamaphony/releases/tag/v1.2.0) or from the Android page (`android.html` in the live site, linked from the game page). The `v1.2.0` release also holds the web release `tamaphony-web-v1.2.0.zip` and `SHA256SUMS.txt`; the release comes from the `v1.2.0` tag. Direct APK download is the publish route for now. Google Play comes later: it needs the owner's Play Console account, a one-time fee, a store listing and review, and a private upload key (Play App Signing). Store items (app name, icon, screenshots, privacy note, signing key) are listed in `files/android/README.md`; the privacy note is in `files/android/PRIVACY.md`. The signing key is `files/android/keystore/tamaphony-release.keystore` (alias `tamaphony`).
 
 ## Sound
 
