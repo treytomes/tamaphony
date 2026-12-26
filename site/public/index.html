@@ -316,10 +316,17 @@
   .game-lcd[data-props="2"] .prop-rattle, .game-lcd[data-props="2"] .prop-plant,
   .game-lcd[data-props="3"] .prop-rattle, .game-lcd[data-props="3"] .prop-plant,
   .game-lcd[data-props="3"] .prop-window { display: block; }
+  /* R49: pet movement (visual only). Offsets are percent of the pet's own size. */
   .game-pet {
+    --pet-range-x: 1; --pet-range-y: 1;
     position: relative; z-index: 2;
     width: min(60%, 192px); display: grid; place-items: center; mix-blend-mode: multiply;
     cursor: pointer; border-radius: 16px; -webkit-tap-highlight-color: transparent;
+    transform: translate(calc(var(--pet-x, 0) * var(--pet-range-x) * 1%), calc(var(--pet-y, 0) * var(--pet-range-y) * 1%));
+    transition: transform .22s ease;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .game-pet { transform: none; transition: none; }
   }
   .game-pet:focus-visible { outline: 2px solid #8466d6; outline-offset: 4px; }
   .game-pet img {
@@ -629,6 +636,7 @@
     .stage-body { flex: 0 0 auto; padding: 2px 0; }
     .stage-body::before { width: 88%; }
     .game-device { width: clamp(240px, min(90vw, 40vh), 400px); padding: 0; gap: 0; border: 0; box-shadow: none; }
+    .game-pet { --pet-range-x: 0.45; --pet-range-y: 0.3; }
     .game-lcd { padding: 12px 10px 32px; border: 4px solid var(--ink); border-radius: 12px; }
     .g-meter { left: 12px; right: 12px; bottom: 11px; height: 8px; }
     .gmsg { font-size: 14px; top: 10px; }
@@ -1558,6 +1566,7 @@
   const CHECKPOINTS = F.checkpoints;
   const MEMORIES = F.memories;
   const ROOM_PROPS = F.roomProps;
+  const MOVE = F.petMovement;
   const GRADES = F.grades.scale;
   const GROWING_STAGES = F.progression.gradedStages;
   const ROUTE_LENGTH = F.progression.routeLengthByStage;
@@ -1595,6 +1604,10 @@
   let dreamTimer = 0;           // R33 dream bubble hide timer
   let rhythm = null;            // R37 active rhythm round (not saved)
   let hopTimer = 0;             // R37 pet hop animation timer
+  let move = { timer: 0, spot: 0, wander: null, wanderIndex: -1, step: 0 }; // R49 pet movement (visual only, not saved)
+  const reducedMotionQuery = window.matchMedia
+    ? window.matchMedia("(prefers-reduced-motion: reduce)")
+    : { matches: false };
 
   const shortName = (id) => (NAMES[id] || id).split(" (")[0];
 
@@ -1994,6 +2007,64 @@
     petWrap.classList.add("pop");
   }
 
+  // R49: pet movement is visual only. Offsets are percent of the pet's own size.
+  function setPetSpot(index) {
+    const spot = MOVE.idleSpots[index] || MOVE.idleSpots[0];
+    move.spot = index;
+    petWrap.style.setProperty("--pet-x", String(spot.x));
+    petWrap.style.setProperty("--pet-y", String(spot.y));
+    petWrap.dataset.spot = spot.name;
+  }
+
+  function resetMovement() {
+    move.timer = 0;
+    move.wander = null;
+    move.wanderIndex = -1;
+    move.step = 0;
+    setPetSpot(0);
+  }
+
+  const movementAllowed = () =>
+    !!g && F.stages[g.stage].feedAllowed && care > 0 && !g.asleep && !rhythm && !reducedMotionQuery.matches;
+
+  function startHappyWander() {
+    if (!movementAllowed() || !MOVE.happyWander.route.length) return;
+    move.wander = MOVE.happyWander.route.slice();
+    move.wanderIndex = -1;
+    move.step = 0;
+    move.timer = 0;
+  }
+
+  function movementStep(dt) {
+    if (!g) return;
+    if (!movementAllowed()) {
+      if (move.spot !== 0 || move.wander || move.timer !== 0 || petWrap.dataset.spot !== MOVE.idleSpots[0].name) resetMovement();
+      return;
+    }
+    if (move.wander) {
+      move.step -= dt;
+      if (move.step <= 0) {
+        move.wanderIndex += 1;
+        if (move.wanderIndex >= move.wander.length) {
+          resetMovement();
+        } else {
+          const name = move.wander[move.wanderIndex];
+          const idx = Math.max(0, MOVE.idleSpots.findIndex((s) => s.name === name));
+          setPetSpot(idx);
+          move.step = MOVE.happyWander.stepSeconds;
+        }
+      }
+      return;
+    }
+    move.timer += dt;
+    if (move.timer >= MOVE.idleIntervalSeconds) {
+      move.timer = 0;
+      const n = MOVE.idleSpots.length;
+      const next = n > 1 ? (move.spot + 1 + Math.floor(Math.random() * (n - 1))) % n : 0;
+      setPetSpot(next);
+    }
+  }
+
   // R30: happy bounce when Feed is accepted at Care 90 or more.
   function happyBounce() {
     if (offline) return;
@@ -2002,6 +2073,7 @@
     void petWrap.offsetWidth;
     petWrap.classList.add("happy");
     happyTimer = setTimeout(() => petWrap.classList.remove("happy"), 800);
+    startHappyWander(); // R49: a happy pet takes a short wander.
   }
 
   // R32: show the sleepy face when Feed is refused as too full.
@@ -2131,6 +2203,7 @@
     faceEl.hidden = true;
     dreamEl.hidden = true;
     petWrap.classList.remove("happy");
+    resetMovement(); // R49: a new egg starts at the center.
     gLast = performance.now();
     lastSave = 0;
     document.querySelectorAll(".game-egg").forEach((b) =>
@@ -2766,6 +2839,8 @@
         }
         // R37: the rhythm toy runs on the Play clock after sleep and calls.
         if (!offline && rhythm) rhythmStep(dt);
+        // R49: pet movement runs on the Play clock; it pauses offline and during a rhythm round.
+        if (!offline) movementStep(dt);
         // R38: full Care at 100 is a one-time celebration; offline catch-up never fires it.
         if (!offline && F.stages[g.stage].feedAllowed && care >= CARE.max && markCheckpoint("fullCare")) {
           saveGame();
@@ -2895,6 +2970,7 @@
       " " + CHECKPOINTS.tip +
       " " + MEMORIES.tip +
       " " + ROOM_PROPS.tip +
+      " " + MOVE.tip +
       " If the page is closed, the pet stays in its stage and its growth timers pause (up to " +
       (F.offline.maxSeconds / 3600) + " hours), but it still loses Care at " + (F.play.careDecayPerSecond * F.offline.careDecayMultiplier) +
       " per second (" + Math.round(1 / F.offline.careDecayMultiplier) + " times slower) and can become an angel while you are away.";

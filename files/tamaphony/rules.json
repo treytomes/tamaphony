@@ -861,6 +861,62 @@
       "tip": "Props grow with the pet: a rattle as a baby, a potted plant as a child and a window as a teen; an adult keeps all three.",
       "note": "Issue #19. Room props are visual only. The pixel display has a props layer (#gameProps) behind the pet with three inline pixel-art SVGs: rattle, potted plant and window. Each stage unlocks one more: baby rattle; child rattle and plant; teen rattle, plant and window; adult keeps all three. An egg and an angel show no props. renderGame() sets data-props on #gameLcd from levelByStage, and CSS shows the unlocked props. Props sit at the bottom-left (rattle), bottom-right (plant) and top-right (window) of the display, clear of the pet, care meter and corner badges; they are pointer-events none and have no sound. They stay visible during sleep and the sick blink. No Care, Joy, timer, grade, save field, sound or sprite changes, and no sprite is added (the sprite count stays 126); Sprite demo is unchanged."
     },
+    "petMovement": {
+      "issue": 20,
+      "idleSpots": [
+        {
+          "name": "center",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "name": "left",
+          "x": -18,
+          "y": 0
+        },
+        {
+          "name": "right",
+          "x": 18,
+          "y": 0
+        },
+        {
+          "name": "up-left",
+          "x": -11,
+          "y": -8
+        },
+        {
+          "name": "up-right",
+          "x": 11,
+          "y": -8
+        }
+      ],
+      "idleIntervalSeconds": 6,
+      "happyWander": {
+        "route": [
+          "left",
+          "up-right",
+          "right",
+          "center"
+        ],
+        "stepSeconds": 0.4
+      },
+      "smallScreenRange": {
+        "x": 0.45,
+        "y": 0.3
+      },
+      "unit": "percent of the pet's own size",
+      "stopsWhen": [
+        "egg",
+        "angel",
+        "asleep",
+        "sick"
+      ],
+      "pausesDuringRhythm": true,
+      "respectsReducedMotion": true,
+      "visualOnly": true,
+      "tip": "When the pet is awake and healthy, it hops between a few spots near the middle and takes a short wander when happy. Movement stops during sleep and the sick blink, pauses during a rhythm round, and turns off with reduced motion.",
+      "note": "Issue #20. Pet movement is visual only. In Play, the pet wrapper (#gamePetWrap) moves with --pet-x and --pet-y in percent of its own size. Awake and healthy, it hops to a different idle spot every idleIntervalSeconds (6 s): center, left, right, up-left or up-right; happyBounce() starts a short wander (happyWander route: left, up-right, right, center, 0.4 s per spot). On a small screen (media max-width 899px) the offsets shrink by smallScreenRange (x 0.45, y 0.3), so the pet stays near the center. Egg, angel, sleep and the sick blink (Care 0) return the pet to center and stop movement; an active rhythm round also pauses movement. Movement stays clear of the care meter, the rhythm prompt, props and corner badges, and the pet wrapper moves with the pet, so taps and keys still work. prefers-reduced-motion: reduce turns movement off in CSS and JS. Movement is not saved and adds no save field; no Care, Joy, timer, grade, sound or sprite changes, and no sprite is added (the sprite count stays 126); Sprite demo is unchanged."
+    },
     "memories": {
       "storageKey": "tamaphony-angels-v1",
       "version": 1,
@@ -2147,6 +2203,22 @@
         "the props are visual only: no Care, Joy, timer, grade, save field, sound or sprite changes, and no sprite is added (the sprite count stays 126); the Play tip adds the props sentence; Sprite demo is unchanged (R18)"
       ],
       "source": "renderGame()"
+    },
+    {
+      "id": "R49-PET-MOVEMENT",
+      "scope": "play",
+      "when": [
+        "Play is online and the pet is awake, healthy and hatched (renderGame, stepGame)",
+        "or the pet is happy (happyBounce)"
+      ],
+      "then": [
+        "petMovement (Issue #20) moves the pet wrapper (#gamePetWrap) between a few idle hop spots near the middle of the pixel display: center, left, right, up-left and up-right; the offsets are --pet-x and --pet-y in percent of the pet's own size",
+        "while awake and healthy, the pet hops to a different idle spot every idleIntervalSeconds (6 s); happyBounce() starts a short happyWander route (left, up-right, right, center, 0.4 s per spot) and then returns to center",
+        "on a small screen (media max-width 899px) the offsets shrink by smallScreenRange (x 0.45, y 0.3), so the pet stays near the center; the pet stays clear of the care meter, the rhythm prompt, props and corner badges",
+        "egg, angel, sleep and the sick blink (Care 0) return the pet to center and stop movement; an active rhythm round pauses movement; prefers-reduced-motion: reduce turns movement off in CSS and JS",
+        "movement is visual only and is not saved: no Care, Joy, timer, grade, save field, sound or sprite changes, and no sprite is added (the sprite count stays 126); the Play tip adds the movement sentence; Sprite demo is unchanged (R18)"
+      ],
+      "source": "renderGame(), stepGame(), movementStep(), happyBounce(), resetMovement()"
     }
   ]
 }
