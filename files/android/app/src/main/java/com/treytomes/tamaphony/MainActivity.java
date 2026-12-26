@@ -67,7 +67,7 @@ public class MainActivity extends Activity {
         settings.setMediaPlaybackRequiresUserGesture(true); // sound starts on the first tap
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
-        settings.setUserAgentString(settings.getUserAgentString() + " TamaphonyAndroid/1.2.0");
+        settings.setUserAgentString(settings.getUserAgentString() + " TamaphonyAndroid/1.3.0");
 
         boolean debuggable = (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
         WebView.setWebContentsDebuggingEnabled(debuggable);

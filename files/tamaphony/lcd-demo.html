@@ -300,7 +300,24 @@
     box-shadow: inset 0 4px 0 rgba(43, 47, 58, .16), inset 0 0 0 3px rgba(255, 255, 255, .3);
   }
   .game-lcd.sick { animation: alarm .5s steps(2, end) infinite; }
+  /* R48: room props grow with the pet (visual only). */
+  .game-props {
+    position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    mix-blend-mode: multiply;
+  }
+  .game-props svg {
+    position: absolute; display: none; width: clamp(32px, 9%, 56px); height: auto;
+    shape-rendering: crispEdges;
+  }
+  .prop-rattle { left: 5.5%; bottom: 19%; }
+  .prop-plant { right: 5.5%; bottom: 19%; }
+  .prop-window { right: 5.5%; top: 13%; }
+  .game-lcd[data-props="1"] .prop-rattle,
+  .game-lcd[data-props="2"] .prop-rattle, .game-lcd[data-props="2"] .prop-plant,
+  .game-lcd[data-props="3"] .prop-rattle, .game-lcd[data-props="3"] .prop-plant,
+  .game-lcd[data-props="3"] .prop-window { display: block; }
   .game-pet {
+    position: relative; z-index: 2;
     width: min(60%, 192px); display: grid; place-items: center; mix-blend-mode: multiply;
     cursor: pointer; border-radius: 16px; -webkit-tap-highlight-color: transparent;
   }
@@ -687,7 +704,27 @@
       </div>
       <div class="stage-body">
         <div class="device game-device">
-          <div class="lcd game-lcd" id="gameLcd">
+          <div class="lcd game-lcd" id="gameLcd" data-props="0">
+            <div class="game-props" id="gameProps" aria-hidden="true">
+              <svg class="prop prop-rattle" viewBox="0 0 16 16" aria-hidden="true">
+                <g fill="#2b2f3a"><rect x="6" y="9" width="4" height="6"/><rect x="4" y="1" width="8" height="1"/><rect x="3" y="2" width="10" height="5"/><rect x="2" y="3" width="1" height="3"/><rect x="13" y="3" width="1" height="3"/><rect x="4" y="7" width="8" height="1"/></g>
+                <g fill="#fff3c4"><rect x="7" y="10" width="2" height="4"/><rect x="4" y="3" width="8" height="1"/><rect x="4" y="5" width="8" height="1"/></g>
+                <g fill="#ffd34d"><rect x="4" y="2" width="8" height="1"/><rect x="4" y="4" width="8" height="1"/><rect x="4" y="6" width="8" height="1"/></g>
+              </svg>
+              <svg class="prop prop-plant" viewBox="0 0 16 16" aria-hidden="true">
+                <g fill="#2b2f3a"><rect x="2" y="9" width="12" height="2"/><rect x="3" y="11" width="10" height="4"/><rect x="7" y="4" width="2" height="5"/><rect x="2" y="3" width="5" height="4"/><rect x="9" y="2" width="5" height="4"/></g>
+                <g fill="#c97b4a"><rect x="4" y="10" width="8" height="1"/><rect x="4" y="12" width="8" height="2"/></g>
+                <g fill="#4fa35c"><rect x="7" y="5" width="1" height="4"/><rect x="3" y="4" width="4" height="2"/><rect x="9" y="3" width="4" height="2"/></g>
+                <g fill="#8fd18f"><rect x="3" y="4" width="2" height="1"/><rect x="10" y="3" width="2" height="1"/></g>
+              </svg>
+              <svg class="prop prop-window" viewBox="0 0 16 16" aria-hidden="true">
+                <g fill="#2b2f3a"><rect x="2" y="1" width="12" height="12"/><rect x="1" y="13" width="14" height="2"/></g>
+                <g fill="#dbe7ff"><rect x="3" y="2" width="4" height="4"/><rect x="9" y="2" width="4" height="4"/><rect x="3" y="8" width="4" height="4"/><rect x="9" y="8" width="4" height="4"/></g>
+                <g fill="#bcd4ff"><rect x="3" y="4" width="4" height="2"/><rect x="9" y="10" width="4" height="2"/></g>
+                <g fill="#ffffff"><rect x="4" y="2" width="1" height="1"/><rect x="10" y="2" width="1" height="1"/></g>
+                <g fill="#2b2f3a"><rect x="7" y="1" width="2" height="12"/><rect x="2" y="6" width="12" height="2"/></g>
+              </svg>
+            </div>
             <div class="game-pet" id="gamePetWrap" role="button" tabindex="0" aria-label="Pet Dawn Egg: tap to hear its sound" title="Tap to hear Dawn Egg"><img id="gamePet" src="sprites/egg-dawn.svg" alt="Dawn Egg" width="16" height="16"></div>
             <div class="gmsg" id="gameMsg" aria-hidden="true"></div>
             <div class="g-call" id="gameCall" aria-hidden="true" hidden>!</div>
@@ -1520,6 +1557,7 @@
   const FAVORITES = F.favorites;
   const CHECKPOINTS = F.checkpoints;
   const MEMORIES = F.memories;
+  const ROOM_PROPS = F.roomProps;
   const GRADES = F.grades.scale;
   const GROWING_STAGES = F.progression.gradedStages;
   const ROUTE_LENGTH = F.progression.routeLengthByStage;
@@ -2176,6 +2214,8 @@
     const stuffyEl = $("gameStuffy");
     if (stuffyEl.hidden === stuffyShown) stuffyEl.hidden = !stuffyShown;
     lcd.classList.toggle("sick", sick);
+    const propLevel = ROOM_PROPS.levelByStage[st] || 0;
+    if (lcd.dataset.props !== String(propLevel)) lcd.dataset.props = String(propLevel);
     petWrap.classList.toggle("sleeping", asleep);
     petWrap.setAttribute("aria-label", asleep
       ? "Pet " + shortName(id) + " is asleep: tap to wake"
@@ -2854,6 +2894,7 @@
       ". A favorite gives +" + FAVORITES.joyBonus + " Joy and a happy bounce." +
       " " + CHECKPOINTS.tip +
       " " + MEMORIES.tip +
+      " " + ROOM_PROPS.tip +
       " If the page is closed, the pet stays in its stage and its growth timers pause (up to " +
       (F.offline.maxSeconds / 3600) + " hours), but it still loses Care at " + (F.play.careDecayPerSecond * F.offline.careDecayMultiplier) +
       " per second (" + Math.round(1 / F.offline.careDecayMultiplier) + " times slower) and can become an angel while you are away.";

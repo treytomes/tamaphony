@@ -159,10 +159,10 @@ def main():
         "R33-DREAM-WAKE", "R34-TRAIT-EFFECTS", "R35-FAVORITE-LINEAGE", "R36-STUFFY-TUMMY",
         "R37-RHYTHM-PLAY", "R38-GROWTH-CHECKPOINT", "R39-MEMORY-ANGEL", "R40-PATH-CHECK",
         "R41-PLAYTEST-PASS", "R42-PLAY-COOLDOWN", "R43-ANDROID-APP", "R44-GRADE-LINE",
-        "R45-LIVE-AVERAGE", "R46-ADULT-WARNING", "R47-OFFLINE-GROWTH",
+        "R45-LIVE-AVERAGE", "R46-ADULT-WARNING", "R47-OFFLINE-GROWTH", "R48-ROOM-PROPS",
     ]
     check(rule_ids[-len(added_rules):] == added_rules,
-          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning and offline growth rules R19-R47")
+          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth and room props rules R19-R48")
     for rule in rules["rules"]:
         if rule["id"] in added_rules:
             want_scope = "both" if rule["id"] in ("R40-PATH-CHECK", "R41-PLAYTEST-PASS", "R43-ANDROID-APP", "R44-GRADE-LINE") else "play"
@@ -172,7 +172,7 @@ def main():
     for done in ("Mess", "Attention call", "Full stomach", "Sleep", "Shorter Play timers", "Mixed grade threshold 40", "Reactions to care", "Dreams after sleep", "Trait effects", "Favorites by lineage", "Overweight / tummy ache", "Music / rhythm toy", "Growth checkpoints", "Memories after an angel", "Check every growth path", "Offline angel rule",
                 "Human playtesting", "Sick clock carries over a new stage", "Play limit", "Independent Android app", "Feed-only grade line",
                 "Show the live stage Care average", "Adult status hides hungry and bored warnings",
-                "Offline time skips growth stages"):
+                "Offline time skips growth stages", "Add props as the pet grows"):
         check(done in backlog, f"BACKLOG.md must record the done task: {done}")
     check(len(re.findall(r"- \[ \] (.+)", backlog)) == 0,
           "BACKLOG.md must not keep built ideas as open checkboxes")
@@ -1168,12 +1168,13 @@ def main():
         f"then a {call['cooldownSeconds']}-second cooldown.",
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
-        "`R01` to `R47`", "BACKLOG.md",
-        "gradeLine, liveAverage, adultStatus, offlineGrowth, grades",
+        "`R01` to `R48`", "BACKLOG.md",
+        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, grades",
         "The `gradeLine` fact block records the Feed-only grade line change (Issue #15), the re-graded playtest runs and the 230-second simulation rerun.",
         "The `liveAverage` fact block records the live stage average display (Issue #16).",
         "The `adultStatus` fact block records the adult warning status order (Issue #17).",
         "The `offlineGrowth` fact block records the paused offline growth timers (Issue #18).",
+        "The `roomProps` fact block records the room props that grow with the pet (Issue #19).",
         "The egg and stage timers pause while the page is closed: the pet does not hatch or change stage",
         "a 2-minute break from a 14-second baby save stays a baby with 0:16 left",
         "an egg left closed stays an egg and cannot become an angel offline",
@@ -1248,7 +1249,7 @@ def main():
     for token in ("R39-MEMORY-ANGEL", "tamaphony-angels-v1", "memories.headStartJoy", "memories.maxEntries",
                   "In memory of", "gameMemory", "lifespan", "traits", "Sprite demo"):
         check(token in rules_md, f"RULES.md must describe the memories details: {token}")
-    check("`R01` to `R47`" in rules_md, "RULES.md must number the rules R01 to R47")
+    check("`R01` to `R48`" in rules_md, "RULES.md must number the rules R01 to R48")
     check("growth path check" in rules_md, "RULES.md must list growth path check in the facts")
     check("### Added in this pass (growth path check)" in rules_md,
           "RULES.md must record the growth path check pass")
@@ -1314,8 +1315,8 @@ def main():
     check(android_app.get("issue") == 14, "androidApp must record Issue #14")
     check(android_app.get("name") == "Tamaphony" and android_app.get("package") == "com.treytomes.tamaphony",
           "androidApp must name Tamaphony with package com.treytomes.tamaphony")
-    check(android_app.get("versionName") == "1.2.0" and android_app.get("versionCode") == 3,
-          "androidApp version must be 1.2.0 (versionCode 3)")
+    check(android_app.get("versionName") == "1.3.0" and android_app.get("versionCode") == 4,
+          "androidApp version must be 1.3.0 (versionCode 4)")
     check(android_app.get("shell") == "WebView" and android_app.get("shellClass") == "MainActivity",
           "androidApp shell must be the WebView MainActivity")
     check(android_app.get("minSdk") == 24 and android_app.get("targetSdk") == 35 and android_app.get("compileSdk") == 35,
@@ -1341,9 +1342,9 @@ def main():
           "androidApp publish decision must be direct APK download now; Google Play later")
     check(publish.get("directApk") is True and publish.get("googlePlay") is False,
           "androidApp must publish the direct APK now and Google Play later")
-    check(publish.get("releaseTag") == "v1.2.0" and publish.get("releaseAsset") == "tamaphony-1.2.0.apk"
-          and publish.get("downloadUrl") == "https://github.com/treytomes/tamaphony/releases/download/v1.2.0/tamaphony-1.2.0.apk",
-          "androidApp must give the v1.2.0 release asset and download URL")
+    check(publish.get("releaseTag") == "v1.3.0" and publish.get("releaseAsset") == "tamaphony-1.3.0.apk"
+          and publish.get("downloadUrl") == "https://github.com/treytomes/tamaphony/releases/download/v1.3.0/tamaphony-1.3.0.apk",
+          "androidApp must give the v1.3.0 release asset and download URL")
     check(publish.get("downloadPage") == "android.html" and publish.get("gameLink") == "android.html",
           "androidApp download page and game link must be android.html")
     store = publish.get("storeNeeds", {})
@@ -1361,7 +1362,7 @@ def main():
     r43 = next((r for r in rules["rules"] if r["id"] == "R43-ANDROID-APP"), {})
     r43_text = json.dumps(r43, ensure_ascii=False)
     check(r43.get("scope") == "both", "R43-ANDROID-APP must have scope both")
-    for token in ("androidApp", "com.treytomes.tamaphony", "versionName 1.2.0", "minSdk 24", "targetSdk 35",
+    for token in ("androidApp", "com.treytomes.tamaphony", "versionName 1.3.0", "minSdk 24", "targetSdk 35",
                   "WebView", "MainActivity", "assets/www", "https://appassets.androidplatform.net",
                   "files/tamaphony", "sw.js and android.html are not bundled", "no permissions",
                   "no INTERNET permission", "offline play", "Web Audio starts after the first tap",
@@ -1372,7 +1373,7 @@ def main():
         check(token in r43_text, f"R43-ANDROID-APP must state: {token}")
 
     build_info_path = os.path.join(android_dir, "dist", "BUILD-INFO.json")
-    apk_path = os.path.join(android_dir, "dist", publish.get("releaseAsset", "tamaphony-1.2.0.apk"))
+    apk_path = os.path.join(android_dir, "dist", publish.get("releaseAsset", "tamaphony-1.3.0.apk"))
     check(os.path.isfile(build_info_path), "missing files/android/dist/BUILD-INFO.json")
     check(os.path.isfile(apk_path), f"missing Android APK: {os.path.relpath(apk_path, ROOT)}")
     if os.path.isfile(build_info_path) and os.path.isfile(apk_path):
@@ -1430,7 +1431,7 @@ def main():
               "android.html must show the APK SHA-256 from BUILD-INFO.json")
         check(f"{len(apk_bytes)} bytes" in android_html, "android.html must show the APK size in bytes")
         check(f"{len(apk_bytes) / 1048576:.2f}" in android_html, "android.html must show the APK size in MB")
-    for token in ("Tamaphony for Android", "Download Tamaphony 1.2.0 (APK)", publish.get("downloadUrl", ""),
+    for token in ("Tamaphony for Android", "Download Tamaphony 1.3.0 (APK)", publish.get("downloadUrl", ""),
                   publish.get("releaseUrl", ""), "Install steps", "Privacy note", "Google Play",
                   "Not on Google Play yet", "Play App Signing", "files/android/README.md", "Android 7.0 (API 24)",
                   "no internet permission", "no permissions"):
@@ -1459,7 +1460,7 @@ def main():
         for token in ('android:allowBackup="false"', 'android:name=".MainActivity"', 'android:exported="true"',
                       'android:usesCleartextTraffic="false"', 'android:label="@string/app_name"'):
             check(token in manifest_src, f"AndroidManifest.xml must contain: {token}")
-    for token in ('applicationId "com.treytomes.tamaphony"', "versionCode 3", 'versionName "1.2.0"',
+    for token in ('applicationId "com.treytomes.tamaphony"', "versionCode 4", 'versionName "1.3.0"',
                   "minSdk 24", "targetSdk 35", "compileSdk 35", "syncWebAssets",
                   'include "lcd-demo.html", "rules.js", "rules.json", "sfx.js", "manifest.webmanifest"',
                   'include "icons/**"', 'include "sprites/**"', 'exclude "sw.js"'):
@@ -1468,7 +1469,7 @@ def main():
     for token in ("assembleRelease", "publish_apk.py", "audit_rules.py", "upload-artifact", "v*"):
         check(token in android_workflow or token == "publish_apk.py", f"android.yml must contain: {token}")
 
-    for token in ("WebView shell", "Trusted Web Activity", "Google Play", "v1.2.0", "tamaphony-1.2.0.apk",
+    for token in ("WebView shell", "Trusted Web Activity", "Google Play", "v1.3.0", "tamaphony-1.3.0.apk",
                   "PRIVACY.md", "tamaphony-release.keystore", "Play App Signing", "assembleRelease",
                   "publish_apk.py", "com.treytomes.tamaphony", "No permissions", "offline", "full screen",
                   "API 30", "not completed", "files/tamaphony"):
@@ -1481,7 +1482,7 @@ def main():
     check("tamaphony-v26" in rules_md, "RULES.md must state the Android app cache version tamaphony-v26")
     for token in ("R43-ANDROID-APP", "androidApp", "com.treytomes.tamaphony", "MainActivity", "assets/www",
                   "https://appassets.androidplatform.net", "no permissions", "no INTERNET permission",
-                  "in-android-app", "tamaphony-1.2.0.apk", "v1.2.0", "android.html", "PRIVACY.md",
+                  "in-android-app", "tamaphony-1.3.0.apk", "v1.3.0", "android.html", "PRIVACY.md",
                   "tamaphony-release.keystore", "Google Play", "Play App Signing", "BUILD-INFO.json",
                   "136 assets", "126 sprites", "API 30", "PhoneWindow.getInsetsController()",
                   "not completed", "Issue #14"):
@@ -1490,13 +1491,13 @@ def main():
           "BACKLOG.md must record the Android app task with Issue #14")
     check("- [ ] **Independent Android app**" not in backlog,
           "BACKLOG.md must not keep the Android app in the open ideas")
-    for token in ("files/android/", "files/tamaphony/android.html", "files/android/dist/tamaphony-1.2.0.apk",
+    for token in ("files/android/", "files/tamaphony/android.html", "files/android/dist/tamaphony-1.3.0.apk",
                   "independent Android app", "WebView shell", "no INTERNET permission", "Google Play",
                   "Play App Signing", "PRIVACY.md", "tamaphony-release.keystore", "androidApp",
-                  "`R01` to `R47`", "tamaphony-1.2.0.apk", "v1.2.0"):
+                  "`R01` to `R48`", "tamaphony-1.3.0.apk", "v1.3.0"):
         check(token in readme, f"README is missing the Android app fact: {token!r}")
-    check('"./android.html"' in sw and "tamaphony-v31" in sw,
-          "sw.js must cache ./android.html under tamaphony-v31")
+    check('"./android.html"' in sw and "tamaphony-v33" in sw,
+          "sw.js must cache ./android.html under tamaphony-v33")
     for token in ('id="gameAndroidLink"', 'href="android.html"', ".in-android-app .game-android"):
         check(token in html, f"lcd-demo.html must contain: {token}")
 
@@ -1734,6 +1735,69 @@ def main():
           "BACKLOG.md must record the offline growth task with Issue #18")
     check("- [ ] **Offline time skips growth stages**" not in backlog,
           "BACKLOG.md must not keep the offline growth idea in the open ideas")
+
+    # ---- Room props (R48, Issue #19) ----------------------------------------
+    room_props = facts.get("roomProps", {})
+    for key in ("issue", "unlock", "props", "levelByStage", "positions", "visualOnly", "tip", "note"):
+        check(key in room_props, f"roomProps fact is missing {key}")
+    check(room_props.get("issue") == 19, "roomProps must record Issue #19")
+    check(room_props.get("props") == ["rattle", "plant", "window"],
+          "roomProps.props must be rattle, plant and window")
+    check(room_props.get("levelByStage") == {"egg": 0, "baby": 1, "child": 2, "teen": 3, "adult": 3, "angel": 0},
+          "roomProps.levelByStage must unlock one prop per stage and keep all three for adult (egg and angel 0)")
+    check(room_props.get("unlock") == [
+        {"stage": "baby", "prop": "rattle", "label": "Rattle"},
+        {"stage": "child", "prop": "plant", "label": "Potted plant"},
+        {"stage": "teen", "prop": "window", "label": "Window"},
+    ], "roomProps.unlock must list rattle (baby), potted plant (child) and window (teen)")
+    check(room_props.get("positions") == {"rattle": "bottom-left", "plant": "bottom-right", "window": "top-right"},
+          "roomProps.positions must sit rattle bottom-left, plant bottom-right and window top-right")
+    check(room_props.get("visualOnly") is True, "roomProps must be visual only")
+    check("Props grow with the pet: a rattle as a baby, a potted plant as a child and a window as a teen; an adult keeps all three."
+          in room_props.get("tip", ""), "roomProps.tip must state the prop unlock sentence")
+    for token in ("Issue #19", "rattle", "potted plant", "window", "adult keeps all three",
+                  "egg and an angel show no props", "inline pixel-art", "pointer-events none",
+                  "sleep", "sick blink", "no sprite is added", "126", "Sprite demo is unchanged"):
+        check(token in room_props.get("note", ""), f"roomProps.note must state: {token}")
+    r48 = next((r for r in rules["rules"] if r["id"] == "R48-ROOM-PROPS"), {})
+    r48_text = json.dumps(r48, ensure_ascii=False)
+    check(r48.get("scope") == "play", "R48-ROOM-PROPS must have scope play")
+    for token in ("roomProps", "Issue #19", "baby rattle", "potted plant", "window",
+                  "adult keeps all three", "egg and an angel show no props", "#gameProps",
+                  "rattle bottom-left", "plant bottom-right", "window top-right",
+                  "sleep", "sick blink", "visual only", "no sprite is added", "126", "Sprite demo is unchanged"):
+        check(token in r48_text, f"R48-ROOM-PROPS must state: {token}")
+    for token in ('id="gameLcd" data-props="0"', 'id="gameProps"', 'class="prop prop-rattle"',
+                  'class="prop prop-plant"', 'class="prop prop-window"',
+                  "const ROOM_PROPS = F.roomProps;", "ROOM_PROPS.levelByStage[st] || 0",
+                  "lcd.dataset.props = String(propLevel);", "ROOM_PROPS.tip",
+                  ".game-props {", ".prop-rattle { left: 5.5%; bottom: 19%; }",
+                  ".prop-plant { right: 5.5%; bottom: 19%; }", ".prop-window { right: 5.5%; top: 13%; }",
+                  '.game-lcd[data-props="1"] .prop-rattle',
+                  '.game-lcd[data-props="2"] .prop-rattle, .game-lcd[data-props="2"] .prop-plant',
+                  '.game-lcd[data-props="3"] .prop-rattle, .game-lcd[data-props="3"] .prop-plant,',
+                  '.game-lcd[data-props="3"] .prop-window { display: block; }'):
+        check(token in html, f"Play page must implement the room props wiring: {token}")
+    check("### Added in this pass (room props)" in rules_md,
+          "RULES.md must record the room props pass")
+    check("tamaphony-v32" in rules_md, "RULES.md must state the room props cache version tamaphony-v32")
+    for token in ("R48-ROOM-PROPS", "roomProps", "Issue #19", "data-props", "rattle", "potted plant",
+                  "window", "adult keeps all three", "egg and an angel show no props", "126",
+                  "Sprite demo is unchanged", "tamaphony-v32"):
+        check(token in rules_md, f"RULES.md must describe the room props details: {token}")
+    check("Add props as the pet grows" in backlog and
+          "[#19](https://github.com/treytomes/tamaphony/issues/19)" in backlog,
+          "BACKLOG.md must record the room props task with Issue #19")
+    check("- [ ] **Add props as the pet grows**" not in backlog,
+          "BACKLOG.md must not keep the room props idea in the open ideas")
+
+    # ---- Version 1.3.0 release and room props ------------------------------
+    check("### Version 1.3.0 (release tag)" in rules_md,
+          "RULES.md must record the v1.3.0 release")
+    for token in ("Version bump for release v1.3.0", "versionCode` is 4", "TamaphonyAndroid/1.3.0",
+                  "tamaphony-1.3.0.apk", "v1.3.0", "tamaphony-v33", "room props",
+                  "136 bundled assets"):
+        check(token in rules_md, f"RULES.md must describe the v1.3.0 release details: {token}")
 
     # ---- Version 1.2.0 release and Play screen look -------------------------
     check("### Version 1.2.0 (release tag)" in rules_md,

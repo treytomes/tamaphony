@@ -821,6 +821,47 @@ window.TamaphonyRules = {
       },
       "note": "Issue #18. A break no longer skips growth stages. During offline catch-up the egg timer and the baby, child and teen stage timers pause (offline.pauseGrowth is true), while Care and Joy decay, digestion, sleep, mess, calls, the stuffy timer, the Play cooldown, the gift timer, the stage Care average sampling and the sick clock still run. A 2-minute break from a 14-second baby save (Care 74, Joy 64) now comes back at baby with 0:16 left, Care 63.4 and Joy 19.9 (the live average is 'Avg 68 · good'); a 5-minute break also stays at baby (Care 46.8, Joy 0, 'Avg 60 · mixed'). Long breaks still cost Care: a 10-minute break leaves that baby at Care 19.6 with the hungry warning; a 15-minute break makes it an angel at age 818 s (804 s offline; memory lifespan 818 s); an egg left closed for 10 minutes stays an egg with timer 5 s, Care 65, Joy 65 and age 603 s. An adult at Care 100 left closed for 15 minutes stays adult (Care 18.4, age 1030 s) and becomes an angel at age 1222 s (1092 s offline, about 18 min 12 s with naps). The Care 100 and Care 78 'left awake' angel times (about 16 min 48 s and about 13 min 8 s) do not change. Growth resumes unchanged on return: online, a baby at timer 1 s grows to child and an egg at timer 1 s hatches to a baby. No save field, sound or sprite changes, and no sprite is added (the sprite count stays 126); Sprite demo is unchanged. The Play tip now says the pet stays in its stage and its growth timers pause (up to 8 hours), but it still loses Care at 0.1 per second (10 times slower) and can become an angel while you are away."
     },
+    "roomProps": {
+      "issue": 19,
+      "unlock": [
+        {
+          "stage": "baby",
+          "prop": "rattle",
+          "label": "Rattle"
+        },
+        {
+          "stage": "child",
+          "prop": "plant",
+          "label": "Potted plant"
+        },
+        {
+          "stage": "teen",
+          "prop": "window",
+          "label": "Window"
+        }
+      ],
+      "props": [
+        "rattle",
+        "plant",
+        "window"
+      ],
+      "levelByStage": {
+        "egg": 0,
+        "baby": 1,
+        "child": 2,
+        "teen": 3,
+        "adult": 3,
+        "angel": 0
+      },
+      "positions": {
+        "rattle": "bottom-left",
+        "plant": "bottom-right",
+        "window": "top-right"
+      },
+      "visualOnly": true,
+      "tip": "Props grow with the pet: a rattle as a baby, a potted plant as a child and a window as a teen; an adult keeps all three.",
+      "note": "Issue #19. Room props are visual only. The pixel display has a props layer (#gameProps) behind the pet with three inline pixel-art SVGs: rattle, potted plant and window. Each stage unlocks one more: baby rattle; child rattle and plant; teen rattle, plant and window; adult keeps all three. An egg and an angel show no props. renderGame() sets data-props on #gameLcd from levelByStage, and CSS shows the unlocked props. Props sit at the bottom-left (rattle), bottom-right (plant) and top-right (window) of the display, clear of the pet, care meter and corner badges; they are pointer-events none and have no sound. They stay visible during sleep and the sick blink. No Care, Joy, timer, grade, save field, sound or sprite changes, and no sprite is added (the sprite count stays 126); Sprite demo is unchanged."
+    },
     "memories": {
       "storageKey": "tamaphony-angels-v1",
       "version": 1,
@@ -1176,8 +1217,8 @@ window.TamaphonyRules = {
       "issue": 14,
       "name": "Tamaphony",
       "package": "com.treytomes.tamaphony",
-      "versionName": "1.2.0",
-      "versionCode": 3,
+      "versionName": "1.3.0",
+      "versionCode": 4,
       "shell": "WebView",
       "shellClass": "MainActivity",
       "sourceDir": "files/android",
@@ -1218,13 +1259,13 @@ window.TamaphonyRules = {
         "decision": "direct APK download now; Google Play later",
         "directApk": true,
         "googlePlay": false,
-        "releaseTag": "v1.2.0",
-        "releaseAsset": "tamaphony-1.2.0.apk",
-        "downloadUrl": "https://github.com/treytomes/tamaphony/releases/download/v1.2.0/tamaphony-1.2.0.apk",
-        "releaseUrl": "https://github.com/treytomes/tamaphony/releases/tag/v1.2.0",
+        "releaseTag": "v1.3.0",
+        "releaseAsset": "tamaphony-1.3.0.apk",
+        "downloadUrl": "https://github.com/treytomes/tamaphony/releases/download/v1.3.0/tamaphony-1.3.0.apk",
+        "releaseUrl": "https://github.com/treytomes/tamaphony/releases/tag/v1.3.0",
         "downloadPage": "android.html",
         "gameLink": "android.html",
-        "apkInRepo": "files/android/dist/tamaphony-1.2.0.apk",
+        "apkInRepo": "files/android/dist/tamaphony-1.3.0.apk",
         "buildInfo": "files/android/dist/BUILD-INFO.json",
         "buildCommand": "cd files/android && ./gradlew assembleRelease && python3 publish_apk.py",
         "workflow": ".github/workflows/android.yml",
@@ -2017,16 +2058,16 @@ window.TamaphonyRules = {
         "the game is packaged as an Android app, or the shell, bundled assets, signing key, publish route or download page changes"
       ],
       "then": [
-        "androidApp sets the app: name Tamaphony, package com.treytomes.tamaphony, versionName 1.2.0 (versionCode 3), compileSdk 35, targetSdk 35, minSdk 24 (Android 7.0)",
+        "androidApp sets the app: name Tamaphony, package com.treytomes.tamaphony, versionName 1.3.0 (versionCode 4), compileSdk 35, targetSdk 35, minSdk 24 (Android 7.0)",
         "the shell is a WebView (MainActivity) that bundles the published game files from files/tamaphony into assets/www at build time and serves them from the local HTTPS origin https://appassets.androidplatform.net/ (entry /lcd-demo.html); sw.js and android.html are not bundled; files/tamaphony stays the one source of truth and R01-R42 stay the same",
         "the app asks for no permissions: no INTERNET permission, no network requests, no remote content and cleartext traffic off; links to other sites open in the device browser",
         "offline play: the game starts with no network because every asset is inside the APK; sound: Web Audio starts after the first tap (mediaPlaybackRequiresUserGesture true); saving: DOM storage is on and the pet saves to localStorage; full screen: the app is always immersive (status and navigation bars hidden, edge to edge) and the page hides its Full screen button when the browser has no Fullscreen API",
         "onPause sends a pagehide event so saveGame() runs before the WebView pauses; allowBackup is false so the save stays on the device; a killed app reloads through the normal save and offline catch-up (R29)",
         "the Android download link on the game page shows only in browsers: onPageFinished adds the class in-android-app and the link hides; android.html is not bundled",
-        "the release APK is signed with the R43 key (APK Signature Scheme v2) and built by ./gradlew assembleRelease in files/android; publish_apk.py copies it to files/android/dist/tamaphony-1.2.0.apk, writes files/android/dist/BUILD-INFO.json and fills the size and SHA-256 on android.html",
-        "publish decision: direct APK download now from GitHub release v1.2.0 (asset tamaphony-1.2.0.apk), linked from android.html and the game page; Google Play later: it needs the owner's Play Console account, a one-time fee, a store listing, screenshots, a privacy note and a private upload key (Play App Signing)",
+        "the release APK is signed with the R43 key (APK Signature Scheme v2) and built by ./gradlew assembleRelease in files/android; publish_apk.py copies it to files/android/dist/tamaphony-1.3.0.apk, writes files/android/dist/BUILD-INFO.json and fills the size and SHA-256 on android.html",
+        "publish decision: direct APK download now from GitHub release v1.3.0 (asset tamaphony-1.3.0.apk), linked from android.html and the game page; Google Play later: it needs the owner's Play Console account, a one-time fee, a store listing, screenshots, a privacy note and a private upload key (Play App Signing)",
         "store items: app name Tamaphony; icon files/tamaphony/icons/icon-512.png and launcher mipmaps from the maskable icon; screenshots in files/tamaphony; privacy note in files/android/PRIVACY.md and on android.html; signing key files/android/keystore/tamaphony-release.keystore (alias tamaphony)",
-        "the release build is checked: gradle assembleRelease builds; aapt2 badging shows package com.treytomes.tamaphony, versionName 1.2.0, minSdk 24, targetSdk 35 and no permissions; apksigner verifies the v2 signature; the APK holds 126 sprites, 5 icons, lcd-demo.html, rules.js, rules.json, sfx.js and manifest.webmanifest, and the bundled bytes match files/tamaphony; audit_rules.py checks BUILD-INFO.json, the APK and android.html",
+        "the release build is checked: gradle assembleRelease builds; aapt2 badging shows package com.treytomes.tamaphony, versionName 1.3.0, minSdk 24, targetSdk 35 and no permissions; apksigner verifies the v2 signature; the APK holds 126 sprites, 5 icons, lcd-demo.html, rules.js, rules.json, sfx.js and manifest.webmanifest, and the bundled bytes match files/tamaphony; audit_rules.py checks BUILD-INFO.json, the APK and android.html",
         "the web page service worker cache is tamaphony-v26 and caches android.html; the Android shell does not use the service worker"
       ],
       "source": "MainActivity.java (serveBundledAsset, enterImmersive, onPause, onPageFinished), files/android/app/build.gradle (syncWebAssets), files/android/publish_apk.py, files/tamaphony/android.html"
@@ -2094,6 +2135,19 @@ window.TamaphonyRules = {
         "the Play tip sentence now reads: 'If the page is closed, the pet stays in its stage and its growth timers pause (up to 8 hours), but it still loses Care at 0.1 per second (10 times slower) and can become an angel while you are away.'; Sprite demo is unchanged (R18)"
       ],
       "source": "applyOffline(), stepGame()"
+    },
+    {
+      "id": "R48-ROOM-PROPS",
+      "scope": "play",
+      "when": [
+        "Play shows a stage in the pixel display (renderGame)"
+      ],
+      "then": [
+        "roomProps (Issue #19) unlocks one small prop per stage: baby rattle, child adds a potted plant, teen adds a window, and adult keeps all three props; an egg and an angel show no props",
+        "the props sit inside the pixel display (#gameProps) behind the pet as inline pixel art (rattle bottom-left, plant bottom-right, window top-right), clear of the pet, care meter and corner badges, and stay visible during sleep and the sick blink",
+        "the props are visual only: no Care, Joy, timer, grade, save field, sound or sprite changes, and no sprite is added (the sprite count stays 126); the Play tip adds the props sentence; Sprite demo is unchanged (R18)"
+      ],
+      "source": "renderGame()"
     }
   ]
 };

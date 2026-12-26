@@ -18,8 +18,8 @@ Android shell, the signing key, the build helper and the build/test plan.
   the site's domain root and a real browser install. A native rewrite was not
   used: the game rules, sounds and sprites already live in the web app and stay
   in one place (`files/tamaphony`).
-- App facts: name Tamaphony, package `com.treytomes.tamaphony`, version 1.2.0
-  (versionCode 3), minSdk 24 (Android 7.0), compileSdk/targetSdk 35, label
+- App facts: name Tamaphony, package `com.treytomes.tamaphony`, version 1.3.0
+  (versionCode 4), minSdk 24 (Android 7.0), compileSdk/targetSdk 35, label
   Tamaphony, launcher activity `MainActivity`.
 - No permissions. The app has no INTERNET permission, no network requests, no
   ads, no analytics and no accounts. `allowBackup` is false, so the save stays
@@ -41,8 +41,8 @@ Android shell, the signing key, the build helper and the build/test plan.
 
 **Direct APK download now; Google Play later.**
 
-- The signed release APK is attached to GitHub release `v1.2.0` as
-  `tamaphony-1.2.0.apk` and is also kept in `files/android/dist/` with
+- The signed release APK is attached to GitHub release `v1.3.0` as
+  `tamaphony-1.3.0.apk` and is also kept in `files/android/dist/` with
   `BUILD-INFO.json` (size, SHA-256, signer, bundled assets).
 - `files/tamaphony/android.html` is the download page: install steps, file
   size, SHA-256, privacy note and Play status. The game page links to it.
@@ -78,7 +78,7 @@ export ANDROID_HOME=/path/to/android-sdk
 python3 publish_apk.py
 ```
 
-`publish_apk.py` copies the APK to `dist/tamaphony-1.2.0.apk`, writes
+`publish_apk.py` copies the APK to `dist/tamaphony-1.3.0.apk`, writes
 `dist/BUILD-INFO.json` and fills the size and SHA-256 on
 `files/tamaphony/android.html`.
 
@@ -91,8 +91,8 @@ to the GitHub release.
 What was checked (see `RULES.md` for the full record):
 
 - `./gradlew assembleRelease` builds the signed release APK.
-- `aapt2 dump badging`: package `com.treytomes.tamaphony`, versionName 1.2.0,
-  versionCode 3, minSdk 24, targetSdk 35, label Tamaphony, launcher activity
+- `aapt2 dump badging`: package `com.treytomes.tamaphony`, versionName 1.3.0,
+  versionCode 4, minSdk 24, targetSdk 35, label Tamaphony, launcher activity
   `MainActivity`, no permissions.
 - `apksigner verify`: verifies with APK Signature Scheme v2; signer SHA-256
   `c8ff93666f558bdbb89fb9fe77ee26e8c0e9975a2226ff6446a482ae12ffc4e7`.
