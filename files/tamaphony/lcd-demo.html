@@ -387,21 +387,25 @@
   }
   .g-call[hidden] { display: none !important; }
   @keyframes g-call-bob { 50% { transform: translateY(-14%) rotate(-8deg); } }
+  /* R50: the mess sits on the floor of the room as a pixel pile (visual only, tap to clean). */
   .g-mess {
-    position: absolute; left: clamp(8px, 1.2vw, 14px); bottom: clamp(26px, 3.4vw, 40px); z-index: 4;
-    width: clamp(30px, 3.6vw, 42px); height: clamp(30px, 3.6vw, 42px);
-    padding: 3px; display: grid; place-items: center; cursor: pointer;
-    background: rgba(255, 248, 236, .85); border: 2px solid var(--ink); border-radius: 10px;
-    box-shadow: 0 2px 0 rgba(43, 47, 58, .25); -webkit-tap-highlight-color: transparent;
+    position: absolute; left: 19%; bottom: 10%; z-index: 1;
+    width: clamp(26px, 6.2%, 48px); aspect-ratio: 1;
+    padding: 0; display: block; cursor: pointer;
+    background: none; border: 0; border-radius: 8px;
+    -webkit-tap-highlight-color: transparent; mix-blend-mode: multiply;
   }
   .g-mess[hidden] { display: none !important; }
-  .g-mess:hover { background: #fff; }
+  /* Transparent hit area keeps a full button-sized tap target around the small pile. */
+  .g-mess::before { content: ""; position: absolute; inset: -6px; }
   .g-mess:focus-visible { outline: 2px solid #8466d6; outline-offset: 2px; }
   .g-mess svg {
     width: 100%; height: 100%; display: block; shape-rendering: crispEdges;
     transform-origin: 50% 100%; animation: g-mess-wiggle 1.4s ease-in-out infinite;
   }
+  .g-mess:hover svg { animation-play-state: paused; }
   @keyframes g-mess-wiggle { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+  @media (prefers-reduced-motion: reduce) { .g-mess svg { animation: none; } }
   .g-zzz {
     position: absolute; top: clamp(8px, 1.2vw, 14px); left: clamp(10px, 1.5vw, 18px); z-index: 4;
     padding: 3px 7px; border-radius: 999px;
@@ -637,6 +641,8 @@
     .stage-body::before { width: 88%; }
     .game-device { width: clamp(240px, min(90vw, 40vh), 400px); padding: 0; gap: 0; border: 0; box-shadow: none; }
     .game-pet { --pet-range-x: 0.45; --pet-range-y: 0.3; }
+    .g-mess { width: 28px; }
+    .g-mess::before { inset: -8px; }
     .game-lcd { padding: 12px 10px 32px; border: 4px solid var(--ink); border-radius: 12px; }
     .g-meter { left: 12px; right: 12px; bottom: 11px; height: 8px; }
     .gmsg { font-size: 14px; top: 10px; }
@@ -733,17 +739,7 @@
                 <g fill="#2b2f3a"><rect x="7" y="1" width="2" height="12"/><rect x="2" y="6" width="12" height="2"/></g>
               </svg>
             </div>
-            <div class="game-pet" id="gamePetWrap" role="button" tabindex="0" aria-label="Pet Dawn Egg: tap to hear its sound" title="Tap to hear Dawn Egg"><img id="gamePet" src="sprites/egg-dawn.svg" alt="Dawn Egg" width="16" height="16"></div>
-            <div class="gmsg" id="gameMsg" aria-hidden="true"></div>
-            <div class="g-call" id="gameCall" aria-hidden="true" hidden>!</div>
-            <div class="g-zzz" id="gameZzz" aria-hidden="true" hidden>Zzz</div>
-            <div class="g-face" id="gameFace" aria-hidden="true" hidden>
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                <circle cx="8" cy="8" r="7" fill="#ffe3a3" stroke="#2b2f3a" stroke-width="1.4"/>
-                <path d="M4 7h2.6M9.4 7H12" fill="none" stroke="#2b2f3a" stroke-width="1.3" stroke-linecap="round"/>
-                <path d="M6 10.6c1.3.9 2.7.9 4 0" fill="none" stroke="#2b2f3a" stroke-width="1.3" stroke-linecap="round"/>
-              </svg>
-            </div>
+            <!-- R50: mess pile on the floor of the display (shown while the pet is dirty); tap to clean. -->
             <button type="button" class="g-mess" id="gameMess" aria-label="Clean the mess" title="Clean the mess" hidden>
               <svg viewBox="0 0 16 16" aria-hidden="true">
                 <g fill="#2b2f3a">
@@ -761,6 +757,17 @@
                 </g>
               </svg>
             </button>
+            <div class="game-pet" id="gamePetWrap" role="button" tabindex="0" aria-label="Pet Dawn Egg: tap to hear its sound" title="Tap to hear Dawn Egg"><img id="gamePet" src="sprites/egg-dawn.svg" alt="Dawn Egg" width="16" height="16"></div>
+            <div class="gmsg" id="gameMsg" aria-hidden="true"></div>
+            <div class="g-call" id="gameCall" aria-hidden="true" hidden>!</div>
+            <div class="g-zzz" id="gameZzz" aria-hidden="true" hidden>Zzz</div>
+            <div class="g-face" id="gameFace" aria-hidden="true" hidden>
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="8" cy="8" r="7" fill="#ffe3a3" stroke="#2b2f3a" stroke-width="1.4"/>
+                <path d="M4 7h2.6M9.4 7H12" fill="none" stroke="#2b2f3a" stroke-width="1.3" stroke-linecap="round"/>
+                <path d="M6 10.6c1.3.9 2.7.9 4 0" fill="none" stroke="#2b2f3a" stroke-width="1.3" stroke-linecap="round"/>
+              </svg>
+            </div>
             <div class="g-dream" id="gameDream" aria-hidden="true" hidden></div>
             <div class="g-rhythm" id="gameRhythm" aria-hidden="true" hidden>
               <span id="gameRhythmPrompt">Tap when the pet hops!</span>
@@ -1567,6 +1574,7 @@
   const MEMORIES = F.memories;
   const ROOM_PROPS = F.roomProps;
   const MOVE = F.petMovement;
+  const MESS_ROOM = F.messRoom;
   const GRADES = F.grades.scale;
   const GROWING_STAGES = F.progression.gradedStages;
   const ROUTE_LENGTH = F.progression.routeLengthByStage;
@@ -2294,6 +2302,7 @@
       ? "Pet " + shortName(id) + " is asleep: tap to wake"
       : "Pet " + shortName(id) + ": tap to hear its sound");
     petWrap.title = asleep ? "Tap to wake " + shortName(id) : "Tap to hear " + shortName(id);
+    // R50: the mess pile on the floor shows while the pet is dirty (same rule as before).
     const showMess = g.dirty && st !== "egg" && st !== "angel";
     const calling = !!g.callReason;
     const messEl = $("gameMess");
@@ -2971,6 +2980,7 @@
       " " + MEMORIES.tip +
       " " + ROOM_PROPS.tip +
       " " + MOVE.tip +
+      " " + MESS_ROOM.tip +
       " If the page is closed, the pet stays in its stage and its growth timers pause (up to " +
       (F.offline.maxSeconds / 3600) + " hours), but it still loses Care at " + (F.play.careDecayPerSecond * F.offline.careDecayMultiplier) +
       " per second (" + Math.round(1 / F.offline.careDecayMultiplier) + " times slower) and can become an angel while you are away.";

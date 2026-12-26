@@ -160,10 +160,10 @@ def main():
         "R37-RHYTHM-PLAY", "R38-GROWTH-CHECKPOINT", "R39-MEMORY-ANGEL", "R40-PATH-CHECK",
         "R41-PLAYTEST-PASS", "R42-PLAY-COOLDOWN", "R43-ANDROID-APP", "R44-GRADE-LINE",
         "R45-LIVE-AVERAGE", "R46-ADULT-WARNING", "R47-OFFLINE-GROWTH", "R48-ROOM-PROPS",
-        "R49-PET-MOVEMENT",
+        "R49-PET-MOVEMENT", "R50-MESS-ROOM",
     ]
     check(rule_ids[-len(added_rules):] == added_rules,
-          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props and pet movement rules R19-R49")
+          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement and mess room rules R19-R50")
     for rule in rules["rules"]:
         if rule["id"] in added_rules:
             want_scope = "both" if rule["id"] in ("R40-PATH-CHECK", "R41-PLAYTEST-PASS", "R43-ANDROID-APP", "R44-GRADE-LINE") else "play"
@@ -173,7 +173,8 @@ def main():
     for done in ("Mess", "Attention call", "Full stomach", "Sleep", "Shorter Play timers", "Mixed grade threshold 40", "Reactions to care", "Dreams after sleep", "Trait effects", "Favorites by lineage", "Overweight / tummy ache", "Music / rhythm toy", "Growth checkpoints", "Memories after an angel", "Check every growth path", "Offline angel rule",
                 "Human playtesting", "Sick clock carries over a new stage", "Play limit", "Independent Android app", "Feed-only grade line",
                 "Show the live stage Care average", "Adult status hides hungry and bored warnings",
-                "Offline time skips growth stages", "Add props as the pet grows", "Let the pet move around the screen"):
+                "Offline time skips growth stages", "Add props as the pet grows", "Let the pet move around the screen",
+                "Show the mess in the room"):
         check(done in backlog, f"BACKLOG.md must record the done task: {done}")
     check(len(re.findall(r"- \[ \] (.+)", backlog)) == 0,
           "BACKLOG.md must not keep built ideas as open checkboxes")
@@ -1169,14 +1170,15 @@ def main():
         f"then a {call['cooldownSeconds']}-second cooldown.",
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
-        "`R01` to `R49`", "BACKLOG.md",
-        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, petMovement, grades",
+        "`R01` to `R50`", "BACKLOG.md",
+        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, petMovement, messRoom, grades",
         "The `gradeLine` fact block records the Feed-only grade line change (Issue #15), the re-graded playtest runs and the 230-second simulation rerun.",
         "The `liveAverage` fact block records the live stage average display (Issue #16).",
         "The `adultStatus` fact block records the adult warning status order (Issue #17).",
         "The `offlineGrowth` fact block records the paused offline growth timers (Issue #18).",
         "The `roomProps` fact block records the room props that grow with the pet (Issue #19).",
         "The `petMovement` fact block records the pet movement (Issue #20).",
+        "The `messRoom` fact block records the mess pile on the floor of the display (Issue #21).",
         "The egg and stage timers pause while the page is closed: the pet does not hatch or change stage",
         "a 2-minute break from a 14-second baby save stays a baby with 0:16 left",
         "an egg left closed stays an egg and cannot become an angel offline",
@@ -1251,7 +1253,7 @@ def main():
     for token in ("R39-MEMORY-ANGEL", "tamaphony-angels-v1", "memories.headStartJoy", "memories.maxEntries",
                   "In memory of", "gameMemory", "lifespan", "traits", "Sprite demo"):
         check(token in rules_md, f"RULES.md must describe the memories details: {token}")
-    check("`R01` to `R49`" in rules_md, "RULES.md must number the rules R01 to R49")
+    check("`R01` to `R50`" in rules_md, "RULES.md must number the rules R01 to R50")
     check("growth path check" in rules_md, "RULES.md must list growth path check in the facts")
     check("### Added in this pass (growth path check)" in rules_md,
           "RULES.md must record the growth path check pass")
@@ -1496,10 +1498,10 @@ def main():
     for token in ("files/android/", "files/tamaphony/android.html", "files/android/dist/tamaphony-1.3.0.apk",
                   "independent Android app", "WebView shell", "no INTERNET permission", "Google Play",
                   "Play App Signing", "PRIVACY.md", "tamaphony-release.keystore", "androidApp",
-                  "`R01` to `R49`", "tamaphony-1.3.0.apk", "v1.3.0"):
+                  "`R01` to `R50`", "tamaphony-1.3.0.apk", "v1.3.0"):
         check(token in readme, f"README is missing the Android app fact: {token!r}")
-    check('"./android.html"' in sw and "tamaphony-v34" in sw,
-          "sw.js must cache ./android.html under tamaphony-v34")
+    check('"./android.html"' in sw and "tamaphony-v35" in sw,
+          "sw.js must cache ./android.html under tamaphony-v35")
     for token in ('id="gameAndroidLink"', 'href="android.html"', ".in-android-app .game-android"):
         check(token in html, f"lcd-demo.html must contain: {token}")
 
@@ -1849,6 +1851,76 @@ def main():
     check("Let the pet move around the screen" in backlog and
           "[#20](https://github.com/treytomes/tamaphony/issues/20)" in backlog,
           "BACKLOG.md must record the pet movement task with Issue #20")
+
+    # ---- Mess in the room (R50, Issue #21) ----------------------------------
+    mess_room = facts.get("messRoom", {})
+    for key in ("issue", "position", "placement", "size", "hitArea", "art", "visibleWhen",
+                "sameMessRules", "respectsReducedMotion", "visualOnly", "tip", "note"):
+        check(key in mess_room, f"messRoom fact is missing {key}")
+    check(mess_room.get("issue") == 21, "messRoom must record Issue #21")
+    check(mess_room.get("position") == "floor bottom-left",
+          "messRoom.position must put the mess on the floor at bottom-left")
+    check(mess_room.get("placement") == {"left": "19%", "bottom": "10%"},
+          "messRoom.placement must sit the pile at left 19% and bottom 10%")
+    check(mess_room.get("size") == {"minPx": 26, "scale": "6.2%", "maxPx": 48},
+          "messRoom.size must be clamp(26px, 6.2%, 48px)")
+    check(mess_room.get("hitArea") == {"smallScreenMinPx": 44},
+          "messRoom.hitArea must keep a 44 px button hit area on small screens")
+    check(mess_room.get("visibleWhen") == "dirty and stage is baby, child, teen or adult",
+          "messRoom.visibleWhen must match the existing mess show rule")
+    check(mess_room.get("sameMessRules") == {
+        "feedsPerMess": 3, "messDrain": True, "calls": "R22-R24 unchanged", "clean": "R21 unchanged"
+    }, "messRoom.sameMessRules must record that the mess rules do not change")
+    check(mess.get("cleanGesture") == "tap the mess pile on the floor of the display",
+          "mess.cleanGesture must say tap the mess pile on the floor of the display")
+    check(mess_room.get("respectsReducedMotion") is True and mess_room.get("visualOnly") is True,
+          "messRoom must respect reduced motion and be visual only")
+    check("tap the pile to clean it" in mess_room.get("tip", ""),
+          "messRoom.tip must state the tap-the-pile sentence")
+    for token in ("Issue #21", "pixel pile on the floor", "#gameLcd", "left 19%, bottom 10%",
+                  "clamp(26px, 6.2%, 48px)", "corner badge card (cream background, ink border, shadow) is gone",
+                  "every LCD color", "sick blink", "#gameMess button", "44 px", "full button-sized tap target",
+                  "behind the pet", "prefers-reduced-motion: reduce", "every 3 Feeds", "R19", "R20", "R21",
+                  "R22-R24", "no Care, Joy, timer, grade, save field, sound or sprite change", "no sprite is added",
+                  "126", "Sprite demo is unchanged"):
+        check(token in mess_room.get("note", ""), f"messRoom.note must state: {token}")
+    r50 = next((r for r in rules["rules"] if r["id"] == "R50-MESS-ROOM"), {})
+    r50_text = json.dumps(r50, ensure_ascii=False)
+    check(r50.get("scope") == "play", "R50-MESS-ROOM must have scope play")
+    for token in ("messRoom", "Issue #21", "pixel pile on the floor", "#gameMess", "#gameLcd",
+                  "ink outline and multiply blend", "every LCD color and during the sick blink",
+                  "corner badge card is gone", "behind the pet", "full button-sized tap target",
+                  "tap-to-clean (R21)", "R19, R20, R22-R24", "3 Feeds while clean",
+                  "prefers-reduced-motion: reduce", "visual only", "no sprite is added", "126",
+                  "Sprite demo is unchanged"):
+        check(token in r50_text, f"R50-MESS-ROOM must state: {token}")
+    for token in ('<!-- R50: mess pile on the floor of the display (shown while the pet is dirty); tap to clean. -->',
+                  'left: 19%; bottom: 10%;', 'width: clamp(26px, 6.2%, 48px); aspect-ratio: 1;',
+                  'background: none; border: 0; border-radius: 8px;',
+                  '.g-mess::before { content: ""; position: absolute; inset: -6px; }',
+                  '.g-mess { width: 28px; }', '.g-mess::before { inset: -8px; }',
+                  '@media (prefers-reduced-motion: reduce) { .g-mess svg { animation: none; } }',
+                  'class="g-mess" id="gameMess" aria-label="Clean the mess"',
+                  'const MESS_ROOM = F.messRoom;',
+                  '// R50: the mess pile on the floor shows while the pet is dirty (same rule as before).',
+                  '" " + MESS_ROOM.tip +'):
+        check(token in html, f"Play page must implement the mess room wiring: {token}")
+    check(html.count('class="g-mess" id="gameMess"') == 1, "the mess button must appear once in the page")
+    check('class="g-mess" id="gameMess"' in html and 'id="gamePetWrap"' in html and
+          html.find('class="g-mess" id="gameMess"') < html.find('id="gamePetWrap"'),
+          "the mess pile must sit in the room scene before the pet in the display")
+    for old_mess in ('.g-mess:hover { background: #fff; }', 'background: rgba(255, 248, 236, .85)'):
+        check(old_mess not in html, f"the old mess badge card style must be gone: {old_mess}")
+    check("### Added in this pass (mess in the room)" in rules_md,
+          "RULES.md must record the mess in the room pass")
+    check("tamaphony-v35" in rules_md, "RULES.md must state the mess in the room cache version tamaphony-v35")
+    for token in ("R50-MESS-ROOM", "messRoom", "Issue #21", "left 19%, bottom 10%", "44 px",
+                  "tap the pile", "sick blink", "R19", "R20", "R21", "R22-R24", "126",
+                  "Sprite demo is unchanged", "tamaphony-v35"):
+        check(token in rules_md, f"RULES.md must describe the mess in the room details: {token}")
+    check("Show the mess in the room" in backlog and
+          "[#21](https://github.com/treytomes/tamaphony/issues/21)" in backlog,
+          "BACKLOG.md must record the mess room task with Issue #21")
 
     # ---- Version 1.3.0 release and room props ------------------------------
     check("### Version 1.3.0 (release tag)" in rules_md,

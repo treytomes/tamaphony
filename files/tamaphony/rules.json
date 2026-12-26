@@ -206,7 +206,7 @@
     "mess": {
       "feedsPerMess": 3,
       "joyDecayExtraPerSecond": 1,
-      "cleanGesture": "tap the mess icon"
+      "cleanGesture": "tap the mess pile on the floor of the display"
     },
     "attentionCall": {
       "answerJoyGain": 6,
@@ -916,6 +916,34 @@
       "visualOnly": true,
       "tip": "When the pet is awake and healthy, it hops between a few spots near the middle and takes a short wander when happy. Movement stops during sleep and the sick blink, pauses during a rhythm round, and turns off with reduced motion.",
       "note": "Issue #20. Pet movement is visual only. In Play, the pet wrapper (#gamePetWrap) moves with --pet-x and --pet-y in percent of its own size. Awake and healthy, it hops to a different idle spot every idleIntervalSeconds (6 s): center, left, right, up-left or up-right; happyBounce() starts a short wander (happyWander route: left, up-right, right, center, 0.4 s per spot). On a small screen (media max-width 899px) the offsets shrink by smallScreenRange (x 0.45, y 0.3), so the pet stays near the center. Egg, angel, sleep and the sick blink (Care 0) return the pet to center and stop movement; an active rhythm round also pauses movement. Movement stays clear of the care meter, the rhythm prompt, props and corner badges, and the pet wrapper moves with the pet, so taps and keys still work. prefers-reduced-motion: reduce turns movement off in CSS and JS. Movement is not saved and adds no save field; no Care, Joy, timer, grade, sound or sprite changes, and no sprite is added (the sprite count stays 126); Sprite demo is unchanged."
+    },
+    "messRoom": {
+      "issue": 21,
+      "position": "floor bottom-left",
+      "placement": {
+        "left": "19%",
+        "bottom": "10%"
+      },
+      "size": {
+        "minPx": 26,
+        "scale": "6.2%",
+        "maxPx": 48
+      },
+      "hitArea": {
+        "smallScreenMinPx": 44
+      },
+      "art": "inline 16x16 pixel-art SVG pile, ink outline and multiply blend",
+      "visibleWhen": "dirty and stage is baby, child, teen or adult",
+      "sameMessRules": {
+        "feedsPerMess": 3,
+        "messDrain": true,
+        "calls": "R22-R24 unchanged",
+        "clean": "R21 unchanged"
+      },
+      "respectsReducedMotion": true,
+      "visualOnly": true,
+      "tip": "The mess now sits on the floor of the room: tap the pile to clean it.",
+      "note": "Issue #21. The mess is drawn as a pixel pile on the floor of the pixel display inside #gameLcd (#gameMess) at the bottom-left (left 19%, bottom 10%; pile size clamp(26px, 6.2%, 48px)). The corner badge card (cream background, ink border, shadow) is gone; the pile is inline pixel art with an ink outline and multiply blend, so it stays visible on every LCD color and during the sick blink. The pile is the #gameMess button itself: it keeps the same aria-label and tap-to-clean handler, and a transparent expanded hit area (::before, at least 44 px on small screens) keeps a full button-sized tap target around the pile. The mess shows while the pet is dirty in baby, child, teen or adult, the same as before, and the pile sits behind the pet so the pet stays easy to see. The pile wiggle turns off with prefers-reduced-motion: reduce. Tap-to-clean and the mess rules do not change: every 3 Feeds while clean adds the mess (R19), an awake dirty pet loses 1 extra Joy per second (R20), the player taps the pile to clean it (R21), and the attention call rules stay on R22-R24. There is no Care, Joy, timer, grade, save field, sound or sprite change, and no sprite is added (the sprite count stays 126); Sprite demo is unchanged. The Play tip adds: 'The mess now sits on the floor of the room: tap the pile to clean it.'"
     },
     "memories": {
       "storageKey": "tamaphony-angels-v1",
@@ -2219,6 +2247,20 @@
         "movement is visual only and is not saved: no Care, Joy, timer, grade, save field, sound or sprite changes, and no sprite is added (the sprite count stays 126); the Play tip adds the movement sentence; Sprite demo is unchanged (R18)"
       ],
       "source": "renderGame(), stepGame(), movementStep(), happyBounce(), resetMovement()"
+    },
+    {
+      "id": "R50-MESS-ROOM",
+      "scope": "play",
+      "when": [
+        "Play shows a dirty pet in baby, child, teen or adult (renderGame)"
+      ],
+      "then": [
+        "messRoom (Issue #21) draws the mess as a pixel pile on the floor of the pixel display (#gameMess) at the bottom-left inside #gameLcd, with an ink outline and multiply blend, visible on every LCD color and during the sick blink",
+        "the corner badge card is gone: the pile is part of the room scene behind the pet, and a transparent expanded hit area keeps a full button-sized tap target around the pile on small screens",
+        "tap-to-clean (R21) and the mess rules (R19, R20, R22-R24) do not change: 3 Feeds while clean add the mess, an awake dirty pet loses 1 extra Joy per second, and the call rules stay the same",
+        "the pile wiggle turns off with prefers-reduced-motion: reduce; the mess is visual only: no Care, Joy, timer, grade, save field, sound or sprite change, and no sprite is added (the sprite count stays 126); the Play tip adds the mess room sentence; Sprite demo is unchanged (R18)"
+      ],
+      "source": "renderGame(), cleanMess()"
     }
   ]
 }
