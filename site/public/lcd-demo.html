@@ -23,21 +23,14 @@
     --pet-size: 96px;    /* sprite size        */
     --dur: 1s;           /* animation length   */
     --flip: 1;           /* 1 = normal, -1 = mirrored */
-    --topbar-h: 64px;    /* app header height  */
+    --topbar-h: 56px;    /* app header height  */
+    --bottombar-h: 64px; /* app bottom tabs    */
   }
   * { box-sizing: border-box; }
   body {
-    margin: 0; min-height: 100vh; min-height: 100dvh;
+    margin: 0; height: 100vh; height: 100dvh; overflow: hidden;
     background: var(--paper); color: var(--ink);
-    font: 14px/1.45 ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace;
-  }
-  body.playing {
-    overflow: hidden;
-    background:
-      radial-gradient(circle at 12% 6%, #ffe6b8 0, rgba(255, 230, 184, 0) 36%),
-      radial-gradient(circle at 90% 12%, #d9e6ff 0, rgba(217, 230, 255, 0) 34%),
-      radial-gradient(circle at 50% 104%, #ffd6df 0, rgba(255, 214, 223, 0) 48%),
-      var(--paper);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   }
   .wrap {
     display: flex; flex-wrap: wrap; gap: 32px;
@@ -186,79 +179,116 @@
   }
   .status.sick { background: #fde8e8; color: #a52a2a; font-weight: 700; }
 
-  /* ---------- site shell: two modes ---------- */
+  /* ---------- app shell (R55) ---------- */
   .topbar {
-    width: 100%; max-width: 1120px; height: var(--topbar-h); margin: 0 auto;
-    padding: 0 20px;
-    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    width: 100%; height: var(--topbar-h); margin: 0 auto;
+    padding: 0 6px 0 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--card); border-bottom: 1px solid var(--line);
+    position: relative; z-index: 20;
   }
-  body.playing .topbar {
-    max-width: none; padding: 0 24px;
-    background: rgba(255, 251, 241, .68);
-    border-bottom: 1px solid rgba(43, 47, 58, .08);
-    backdrop-filter: blur(16px);
-    position: relative; z-index: 10;
+  .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .brand img { width: 28px; height: 28px; image-rendering: pixelated; display: block; }
+  .brand b { display: block; font-size: 15px; letter-spacing: 1px; }
+  .brand small { display: none; }
+  .topbar-tools { display: flex; align-items: center; gap: 2px; min-width: 0; }
+  .sound-btn, .menu-btn {
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    width: 48px; height: 48px; padding: 0; flex: none;
+    font: inherit; color: var(--ink); background: transparent; border: 0; border-radius: 12px;
   }
-  .brand { display: flex; align-items: center; gap: 10px; }
-  .brand img { width: 34px; height: 34px; image-rendering: pixelated; display: block; }
-  .brand b { display: block; font-size: 15px; letter-spacing: 1.5px; }
-  .brand small { display: block; color: #6b7280; font-size: 10.5px; }
-  .topbar-tools { display: flex; align-items: center; gap: 8px; min-width: 0; }
-  .full-btn, .sound-btn {
-    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
-    padding: 8px 12px; font: inherit; font-size: 12.5px; font-weight: 700; color: var(--ink);
-    background: rgba(255, 252, 244, .8); border: 2px solid var(--line); border-radius: 999px;
-  }
-  .full-btn:hover, .sound-btn:hover { background: #fff; }
-  .full-btn:focus-visible, .sound-btn:focus-visible { outline: 2px solid #8466d6; outline-offset: 2px; }
-  .full-btn svg { width: 16px; height: 16px; display: block; }
-  .sound-btn { width: 38px; height: 38px; padding: 0; justify-content: center; flex: none; }
-  .sound-btn svg { width: 18px; height: 18px; display: block; }
+  .sound-btn:hover, .menu-btn:hover, .full-btn:hover { background: #efe9d9; }
+  .sound-btn:focus-visible, .menu-btn:focus-visible, .full-btn:focus-visible,
+  .tab-btn:focus-visible, .action:focus-visible, .btn:focus-visible { outline: 2px solid #8466d6; outline-offset: -2px; }
+  .sound-btn svg, .menu-btn svg { width: 22px; height: 22px; display: block; }
   .sound-btn .icon-muted { display: none; }
   .sound-btn.is-off .icon-sound { display: none; }
   .sound-btn.is-off .icon-muted { display: block; }
-  .sound-btn.is-off { color: #8a8168; background: rgba(255, 252, 244, .55); }
+  .sound-btn.is-off { color: #8a8168; }
+  .full-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
+    min-width: 48px; height: 48px; padding: 0 10px; flex: none;
+    font: inherit; font-size: 12.5px; font-weight: 700; color: var(--ink);
+    background: transparent; border: 0; border-radius: 12px;
+  }
+  .full-btn svg { width: 18px; height: 18px; display: block; }
   .full-btn .icon-exit, .full-btn.is-on .icon-enter { display: none; }
   .full-btn.is-on .icon-exit { display: block; }
   .full-btn[hidden] { display: none !important; }
-  body:not(.playing) .full-btn { display: none; }
-  .switch {
-    display: inline-flex; gap: 4px; padding: 4px;
-    background: #e9e2d0; border: 2px solid var(--line); border-radius: 999px;
+  .menu-wrap { position: relative; }
+  .menu {
+    position: absolute; top: 50px; right: 0; z-index: 30; min-width: 210px;
+    padding: 6px; display: grid; gap: 2px;
+    background: var(--card); border: 2px solid var(--line); border-radius: 14px;
+    box-shadow: 0 12px 28px rgba(43, 47, 58, .18);
   }
-  .switch-btn {
-    cursor: pointer; border: 0; border-radius: 999px; padding: 7px 14px;
-    font: inherit; font-size: 12.5px; font-weight: 700; color: #4b5563; background: transparent;
+  .menu[hidden] { display: none !important; }
+  .menu-item {
+    display: flex; align-items: center; min-height: 48px; padding: 0 12px;
+    font: inherit; font-size: 14px; font-weight: 600; color: var(--ink); text-align: left;
+    background: transparent; border: 0; border-radius: 10px; text-decoration: none; cursor: pointer;
   }
-  .switch-btn:hover { color: var(--ink); }
-  .switch-btn.active { background: var(--ink); color: #fff8ec; }
-  .switch-btn:focus-visible { outline: 2px solid #8466d6; outline-offset: 2px; }
+  .menu-item:hover { background: #efe9d9; }
+  .in-android-app .game-android { display: none !important; }
+  .bottombar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+    height: var(--bottombar-h); display: flex; justify-content: center;
+    background: var(--card); border-top: 1px solid var(--line);
+  }
+  body.in-demo .bottombar { display: none; }
+  .tab-btn {
+    flex: 1 1 0; max-width: 200px; min-height: 48px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    font: inherit; font-size: 11.5px; font-weight: 700; color: #7f765f;
+    background: transparent; border: 0; padding: 6px 4px;
+  }
+  .tab-btn svg { width: 22px; height: 22px; display: block; }
+  .tab-btn.active { color: var(--ink); }
+  .tab-btn.active svg { color: #8466d6; }
   .view[hidden] { display: none !important; }
-  #demoView .wrap { min-height: calc(100vh - var(--topbar-h)); min-height: calc(100dvh - var(--topbar-h)); }
-
-  /* ---------- play mode: full screen app ---------- */
-  #playView {
-    width: 100%;
-    height: calc(100dvh - var(--topbar-h));
+  main { width: 100%; }
+  .screen {
+    width: 100%; max-width: 560px; margin: 0 auto;
+    height: calc(100dvh - var(--topbar-h) - var(--bottombar-h));
     overflow: hidden;
   }
+  #petView, #guideView {
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: 12px 12px 28px; display: grid; grid-auto-rows: max-content; gap: 12px; align-content: start;
+  }
+  #demoView {
+    max-width: none; height: calc(100dvh - var(--topbar-h));
+    overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 0 32px;
+  }
+  #demoView .wrap { min-height: 0; padding: 8px 16px 24px; }
+  .demo-bar {
+    position: sticky; top: 0; z-index: 6; height: 52px;
+    display: flex; align-items: center; gap: 6px; padding: 0 8px;
+    background: var(--paper); border-bottom: 1px solid var(--line);
+  }
+  .demo-bar b { font-size: 15px; letter-spacing: .3px; }
+  .back-btn {
+    display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 10px 0 4px;
+    font: inherit; font-size: 14px; font-weight: 700; color: var(--ink);
+    background: transparent; border: 0; border-radius: 12px; cursor: pointer;
+  }
+  .back-btn:hover { background: #efe9d9; }
+  .back-btn svg { width: 22px; height: 22px; display: block; }
+
+  /* ---------- Play screen layout (R55) ---------- */
+  #playView { overflow: hidden; }
   .play-layout {
-    width: 100%; max-width: 1360px; height: 100%;
-    margin: 0 auto; padding: 16px 24px 22px;
-    display: grid; grid-template-columns: minmax(0, 1fr) minmax(336px, 384px);
-    gap: 20px; align-items: stretch;
+    width: 100%; height: 100%; max-width: 560px; margin: 0 auto;
+    padding: 6px 12px 8px;
+    display: flex; flex-direction: column; gap: 8px;
   }
-  .stage {
-    min-width: 0; min-height: 0;
-    display: flex; flex-direction: column; gap: 12px;
-    padding: 8px 6px 2px;
-  }
-  .stage-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 0 8px; }
-  .game-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 1.6px; color: #7f765f; }
-  .stage-head h1 { margin: 4px 0 0; font-size: clamp(30px, 3.2vw, 44px); line-height: 1; letter-spacing: -.5px; font-weight: 800; }
+  .stage { min-width: 0; min-height: 0; flex: 1 1 auto; display: flex; flex-direction: column; gap: 4px; }
+  .stage-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 0 4px; }
+  .game-eyebrow { font-size: 10px; font-weight: 700; letter-spacing: 1.2px; color: #7f765f; }
+  .stage-head h1 { margin: 2px 0 0; font-size: 22px; line-height: 1.05; letter-spacing: -.3px; font-weight: 800; }
   .game-live {
-    flex: none; margin-top: 4px; padding: 6px 12px; border-radius: 999px;
-    background: #eef3e6; color: #365636; font-size: 11px; font-weight: 800; letter-spacing: .5px;
+    flex: none; padding: 5px 10px; border-radius: 999px;
+    background: #eef3e6; color: #365636; font-size: 10.5px; font-weight: 800; letter-spacing: .5px;
     border: 1px solid rgba(54, 86, 54, .12);
   }
   .game-live.warn { background: #fff5dd; color: #8a5a12; border-color: rgba(138, 90, 18, .14); }
@@ -267,29 +297,14 @@
   .game-live.adult { background: #f3ead2; color: #7c5a16; border-color: rgba(124, 90, 22, .14); }
   .game-live.sleep { background: #e6eefc; color: #2f4b7a; border-color: rgba(47, 75, 122, .14); }
   .stage-body {
-    position: relative; flex: 1 1 auto; min-height: 0;
-    display: grid; place-items: center; padding: 4px 0;
-  }
-  .stage-body::before {
-    content: ""; position: absolute; width: 78%; aspect-ratio: 1; border-radius: 50%;
-    background: radial-gradient(circle, rgba(255, 255, 255, .94) 0, rgba(255, 255, 255, .42) 42%, rgba(255, 255, 255, 0) 72%);
-    pointer-events: none;
-  }
-  .stage-body::after {
-    content: ""; position: absolute; inset: 0; pointer-events: none;
-    background:
-      radial-gradient(circle, rgba(255, 255, 255, .95) 0 2px, transparent 2.5px) 12% 24%/ 100% 100% no-repeat,
-      radial-gradient(circle, rgba(255, 255, 255, .85) 0 2px, transparent 2.5px) 86% 18%/ 100% 100% no-repeat,
-      radial-gradient(circle, rgba(255, 255, 255, .78) 0 3px, transparent 3.5px) 82% 72%/ 100% 100% no-repeat,
-      radial-gradient(circle, rgba(255, 255, 255, .72) 0 2px, transparent 2.5px) 18% 78%/ 100% 100% no-repeat,
-      radial-gradient(circle, rgba(43, 47, 58, .10) 0 1px, transparent 1.5px) 35% 12%/ 100% 100% no-repeat,
-      radial-gradient(circle, rgba(43, 47, 58, .08) 0 1px, transparent 1.5px) 72% 86%/ 100% 100% no-repeat;
+    position: relative; flex: 1 1 0; min-height: 0;
+    display: flex; align-items: center; justify-content: center; padding: 2px 0;
   }
   /* Play screen: the pink toy shell is gone; the bordered pixel display stands alone. */
   .game-device {
     position: relative; z-index: 1;
-    width: clamp(300px, min(50vw, 62vh), 620px);
-    padding: 0; gap: 0;
+    width: var(--device-w, 100%); max-width: 100%;
+    display: block; padding: 0; gap: 0;
     background: none; border: 0; border-radius: 0; box-shadow: none;
   }
   .game-device .keys { display: none; }
@@ -300,18 +315,72 @@
     box-shadow: inset 0 4px 0 rgba(43, 47, 58, .16), inset 0 0 0 3px rgba(255, 255, 255, .3);
   }
   .game-lcd.sick { animation: alarm .5s steps(2, end) infinite; }
+  /* R53: the Play screen grid is one pet pixel per cell, lined up with the pet's resting pixels (visual only). */
+  .game-lcd::after {
+    background-image:
+      linear-gradient(180deg, rgba(43, 47, 58, .07) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(43, 47, 58, .07) 1px, transparent 1px);
+    background-size: var(--px, 12px) var(--px, 12px);
+    background-position: var(--grid-x, 0px) var(--grid-y, 0px);
+  }
+  /* R54: the screen dims during sleep (visual only). The night veil sits above the pet and below the Zzz mark and care meter. */
+  .game-lcd::before {
+    content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+    background: radial-gradient(circle at 50% 46%, rgba(22, 32, 66, .08) 0, rgba(22, 32, 66, .22) 100%);
+    mix-blend-mode: multiply; opacity: 0; transition: opacity .7s ease;
+  }
+  .game-lcd::after, .game-home, .game-floor, .game-props { transition: opacity .7s ease; }
+  .game-lcd[data-asleep="1"]::before { opacity: 1; }
+  .game-lcd[data-asleep="1"]::after { opacity: .5; }
+  .game-lcd[data-asleep="1"] .game-home,
+  .game-lcd[data-asleep="1"] .game-floor,
+  .game-lcd[data-asleep="1"] .game-props { opacity: .55; }
+  /* R51: each pet line has its own simple room background (static, visual only). */
+  .game-home {
+    position: absolute; inset: 0; z-index: 0; pointer-events: none;
+    mix-blend-mode: multiply;
+  }
+  .game-home svg {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: none;
+    shape-rendering: crispEdges;
+  }
+  .game-lcd[data-lineage="dawn"] .home-dawn,
+  .game-lcd[data-lineage="moss"] .home-moss,
+  .game-lcd[data-lineage="star"] .home-star { display: block; }
+  /* R52: pixel floor strip along the bottom of the room, with a bowl (Feed), pillow (nap) and ball (Play) (visual only). */
+  .game-floor {
+    position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    mix-blend-mode: multiply;
+  }
+  .game-floor svg { shape-rendering: crispEdges; }
+  /* R53: the floor and its items use whole pet-pixel cells on the screen grid. */
+  .game-floor::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0;
+    height: var(--floor-bottom, 0px); background: #e6cc94;
+  }
+  .floor-strip { position: absolute; left: 50%; bottom: var(--floor-bottom, 0px); width: calc(var(--px, 12px) * 44); height: calc(var(--px, 12px) * 5); transform: translateX(-50%); display: block; }
+  .floor-item { position: absolute; display: none; height: auto; }
+  .floor-bowl { right: calc(50% - var(--px, 12px) * 12); bottom: calc(var(--floor-bottom, 0px) + var(--px, 12px) * 3); width: calc(var(--px, 12px) * 4); }
+  .floor-pillow { left: calc(50% - var(--px, 12px) * 3); bottom: calc(var(--floor-bottom, 0px) + var(--px, 12px) * 3); width: calc(var(--px, 12px) * 5); }
+  .floor-ball { left: calc(50% - var(--px, 12px) * 7); bottom: calc(var(--floor-bottom, 0px) + var(--px, 12px) * 3); width: calc(var(--px, 12px) * 3); }
+  .game-lcd[data-bowl="1"] .floor-bowl { display: block; }
+  .game-lcd[data-pillow="1"] .floor-pillow { display: block; }
+  .game-lcd[data-ball="1"] .floor-ball { display: block; transform-origin: 50% 100%; animation: g-ball-hop .6s ease-in-out infinite; }
+  @keyframes g-ball-hop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-22%); } }
+  @media (prefers-reduced-motion: reduce) { .game-lcd[data-ball="1"] .floor-ball { animation: none; } }
   /* R48: room props grow with the pet (visual only). */
   .game-props {
     position: absolute; inset: 0; z-index: 1; pointer-events: none;
     mix-blend-mode: multiply;
   }
   .game-props svg {
-    position: absolute; display: none; width: clamp(32px, 9%, 56px); height: auto;
+    position: absolute; display: none; width: calc(var(--px, 12px) * 4); height: auto;
     shape-rendering: crispEdges;
   }
-  .prop-rattle { left: 5.5%; bottom: 19%; }
-  .prop-plant { right: 5.5%; bottom: 19%; }
-  .prop-window { right: 5.5%; top: 13%; }
+  /* R53: the props sit on whole pet-pixel cells and stand on the floor. */
+  .prop-rattle { left: calc(50% - var(--px, 12px) * 22); bottom: calc(var(--floor-bottom, 0px) + var(--px, 12px) * 2); }
+  .prop-plant { right: calc(50% - var(--px, 12px) * 22); bottom: calc(var(--floor-bottom, 0px) + var(--px, 12px) * 2); }
+  .prop-window { right: calc(50% - var(--px, 12px) * 22); top: calc(var(--grid-y, 0px) - var(--px, 12px) * 5); }
   .game-lcd[data-props="1"] .prop-rattle,
   .game-lcd[data-props="2"] .prop-rattle, .game-lcd[data-props="2"] .prop-plant,
   .game-lcd[data-props="3"] .prop-rattle, .game-lcd[data-props="3"] .prop-plant,
@@ -387,21 +456,25 @@
   }
   .g-call[hidden] { display: none !important; }
   @keyframes g-call-bob { 50% { transform: translateY(-14%) rotate(-8deg); } }
+  /* R50: the mess sits on the floor of the room as a pixel pile (visual only, tap to clean). */
   .g-mess {
-    position: absolute; left: clamp(8px, 1.2vw, 14px); bottom: clamp(26px, 3.4vw, 40px); z-index: 4;
-    width: clamp(30px, 3.6vw, 42px); height: clamp(30px, 3.6vw, 42px);
-    padding: 3px; display: grid; place-items: center; cursor: pointer;
-    background: rgba(255, 248, 236, .85); border: 2px solid var(--ink); border-radius: 10px;
-    box-shadow: 0 2px 0 rgba(43, 47, 58, .25); -webkit-tap-highlight-color: transparent;
+    position: absolute; left: 19%; bottom: 10%; z-index: 1;
+    width: clamp(26px, 6.2%, 48px); aspect-ratio: 1;
+    padding: 0; display: block; cursor: pointer;
+    background: none; border: 0; border-radius: 8px;
+    -webkit-tap-highlight-color: transparent; mix-blend-mode: multiply;
   }
   .g-mess[hidden] { display: none !important; }
-  .g-mess:hover { background: #fff; }
+  /* Transparent hit area keeps a full button-sized tap target around the small pile. */
+  .g-mess::before { content: ""; position: absolute; inset: -6px; }
   .g-mess:focus-visible { outline: 2px solid #8466d6; outline-offset: 2px; }
   .g-mess svg {
     width: 100%; height: 100%; display: block; shape-rendering: crispEdges;
     transform-origin: 50% 100%; animation: g-mess-wiggle 1.4s ease-in-out infinite;
   }
+  .g-mess:hover svg { animation-play-state: paused; }
   @keyframes g-mess-wiggle { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+  @media (prefers-reduced-motion: reduce) { .g-mess svg { animation: none; } }
   .g-zzz {
     position: absolute; top: clamp(8px, 1.2vw, 14px); left: clamp(10px, 1.5vw, 18px); z-index: 4;
     padding: 3px 7px; border-radius: 999px;
@@ -472,23 +545,29 @@
   @keyframes g-beat-dot { to { transform: scale(1.35); } }
   .game-pet.sleeping img { animation: g-sleep-breathe 3.6s ease-in-out infinite; }
   @keyframes g-sleep-breathe { 50% { transform: translateY(2%) scale(1.015, .97); } }
+  /* R54: reduced motion turns the dim transition, the Zzz float and the sleep breathe off. */
+  @media (prefers-reduced-motion: reduce) {
+    .game-lcd::before, .game-lcd::after, .game-home, .game-floor, .game-props { transition: none; }
+    .g-zzz { animation: none; }
+    .game-pet.sleeping img { animation: none; }
+  }
   .g-meter {
     position: absolute; left: 14px; right: 14px; bottom: 12px; height: 10px;
     border: 2px solid var(--ink); border-radius: 7px;
-    background: rgba(255, 248, 236, .55); overflow: hidden; z-index: 2;
+    background: rgba(255, 248, 236, .55); overflow: hidden; z-index: 4;
   }
   .g-meter span { display: block; height: 100%; width: 78%; background: #4fa35c; transition: background .15s; }
   .game-device .keys { gap: clamp(22px, 3vw, 34px); }
   .game-device .keys i { width: clamp(22px, 2.6vw, 30px); height: clamp(22px, 2.6vw, 30px); }
-  .stage-foot { width: 100%; max-width: 540px; margin: 0 auto; display: grid; gap: 8px; }
   .game-status {
-    margin: 0; padding: 10px 14px; border-radius: 14px; text-align: center;
-    background: rgba(255, 255, 255, .82); border: 2px solid rgba(43, 47, 58, .08);
-    color: #365636; font-size: 13px; backdrop-filter: blur(8px);
+    margin: 0; padding: 4px 8px; border-radius: 10px; text-align: center;
+    background: #f1ecdd; border: 0; color: #365636; font-size: 12px; line-height: 1.3;
+    height: 40px; max-height: 40px; display: -webkit-box; -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical; overflow: hidden;
   }
-  .game-status.warn { background: #fff5dd; color: #8a5a12; border-color: #ead7a3; }
-  .game-status.bad { background: #fde8e8; color: #a52a2a; border-color: #efc4c4; font-weight: 700; }
-  .game-status.good { background: #f3ead2; color: #7c5a16; border-color: #e5d5a8; font-weight: 700; }
+  .game-status.warn { background: #fff5dd; color: #8a5a12; }
+  .game-status.bad { background: #fde8e8; color: #a52a2a; font-weight: 700; }
+  .game-status.good { background: #f3ead2; color: #7c5a16; font-weight: 700; }
   .game-memory {
     margin: 0; padding: 8px 12px; border-radius: 14px; text-align: center;
     background: #f3ead2; border: 2px solid #e5d5a8; color: #7c5a16;
@@ -517,167 +596,185 @@
   .lesson p { margin: 0; font-size: 11.5px; color: #55606f; }
 
   .game-card {
-    width: auto; max-width: none; min-width: 0; min-height: 0;
-    padding: 18px 18px 16px;
-    display: flex; flex-direction: column; gap: 12px;
-    background: rgba(255, 252, 244, .84);
-    border: 2px solid rgba(43, 47, 58, .1);
-    border-radius: 26px;
-    box-shadow: 0 18px 40px rgba(43, 47, 58, .12);
-    backdrop-filter: blur(14px);
-    overflow-y: auto; scrollbar-width: thin;
+    flex: none; width: 100%; max-width: none; min-width: 0; min-height: 0;
+    padding: 8px; display: flex; flex-direction: column; gap: 6px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    box-shadow: none; overflow: hidden;
   }
-  .game-card::-webkit-scrollbar { width: 6px; }
-  .game-card::-webkit-scrollbar-thumb { background: rgba(43, 47, 58, .16); border-radius: 99px; }
-  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .game-card [hidden] { display: none !important; }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .action {
-    display: flex; align-items: center; gap: 10px; min-height: 68px; padding: 10px 12px; cursor: pointer;
-    font: inherit; text-align: left; color: var(--ink);
-    border: 2px solid var(--line); border-radius: 18px; background: #fff;
-    box-shadow: 0 4px 0 var(--line);
-    transition: transform .08s ease, box-shadow .08s ease, filter .15s ease;
+    display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 10px; cursor: pointer;
+    font: inherit; color: var(--ink); border: 1px solid var(--line); border-radius: 12px; background: #fff;
+    transition: filter .15s ease, transform .08s ease;
   }
-  .action:hover { filter: brightness(.985); transform: translateY(-1px); }
-  .action:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--line); }
-  .action:focus-visible { outline: 2px solid #8466d6; outline-offset: 2px; }
-  .action.feed { background: linear-gradient(180deg, #fff1bf, #ffe9a8); border-color: #e0c46a; box-shadow: 0 4px 0 #e0c46a; }
-  .action.play { background: linear-gradient(180deg, #f1eaff, #e7ddfb); border-color: #b9a6ee; box-shadow: 0 4px 0 #b9a6ee; }
-  .action:disabled { opacity: .48; cursor: not-allowed; transform: none; box-shadow: 0 2px 0 var(--line); filter: none; }
-  .action svg { flex: none; width: 32px; height: 32px; padding: 4px; display: block; background: rgba(255, 255, 255, .55); border-radius: 11px; }
-  .action b { display: block; font-size: 15px; line-height: 1.1; }
-  .action small { display: block; margin-top: 3px; font-size: 10px; line-height: 1.3; color: #5b5140; }
+  .action:hover { filter: brightness(.985); }
+  .action:active { transform: translateY(1px); }
+  .action:focus-visible { outline: 2px solid #8466d6; outline-offset: -2px; }
+  .action.feed { background: #ffe9a8; border-color: #e0c46a; }
+  .action.play { background: #e7ddfb; border-color: #b9a6ee; }
+  .action.hatch { grid-column: 1 / -1; background: #ffe9a8; border-color: #e0c46a; }
+  .action:disabled { opacity: .48; cursor: not-allowed; transform: none; filter: none; }
+  .action svg { flex: none; width: 24px; height: 24px; display: block; }
+  .action b { font-size: 14px; line-height: 1.1; }
   .game-progress {
-    display: grid; gap: 7px; padding: 10px 12px;
-    background: rgba(255, 255, 255, .72); border: 2px solid rgba(43, 47, 58, .07); border-radius: 16px;
+    display: grid; gap: 5px; padding: 6px 10px;
+    background: #fff; border: 1px solid var(--line); border-radius: 12px;
   }
-  .gp-head { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: #6b7280; }
-  .gp-head b { color: var(--ink); font-size: 13px; }
-  .jbar { height: 10px; background: #f1ecdd; }
-  .jbar span { background: linear-gradient(90deg, #8466d6, #b79cf7); border-radius: 99px; }
-  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .gp-head { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: #6b7280; }
+  .gp-head b { color: var(--ink); font-size: 12.5px; }
+  .jbar { height: 8px; background: #f1ecdd; border: 0; border-radius: 6px; }
+  .jbar span { background: #8466d6; border-radius: 99px; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .stat {
-    display: flex; align-items: center; gap: 10px; padding: 10px 12px;
-    background: rgba(255, 255, 255, .78); border: 2px solid rgba(43, 47, 58, .07); border-radius: 18px;
+    display: grid; gap: 4px; padding: 7px 10px; min-width: 0;
+    background: #fff; border: 1px solid var(--line); border-radius: 12px;
   }
+  .stat-meta { min-width: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+  .stat-meta span { font-size: 12px; font-weight: 700; color: #4b5563; }
+  .stat-num { font-size: 13px; font-weight: 800; color: var(--ink); }
   .stat-gauge {
     --value: 70; --gauge-color: #4fa35c;
-    position: relative; flex: none; width: 58px; height: 58px; border-radius: 50%;
-    display: grid; place-items: center;
-    background: conic-gradient(var(--gauge-color) calc(var(--value) * 1%), #eee6d5 0);
+    position: relative; height: 9px; border-radius: 6px; overflow: hidden; background: #eee6d5;
   }
-  .stat-gauge::before {
-    content: ""; position: absolute; inset: 7px; border-radius: 50%;
-    background: #fffdf8; box-shadow: inset 0 0 0 2px rgba(43, 47, 58, .06);
+  .stat-gauge i { display: block; height: 100%; width: calc(var(--value) * 1%); background: var(--gauge-color); border-radius: inherit; transition: width .2s; }
+  .stat small { color: #8a8168; font-size: 10px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stat-meta .stage-avg, .stat .stage-avg { font-weight: 400; }
+  .stat-meta .stage-avg.good, .stat .stage-avg.good { font-weight: 700; color: #2f6a3c; }
+  .stat-meta .stage-avg.mixed, .stat .stage-avg.mixed { font-weight: 700; color: #8a5a12; }
+  .stat-meta .stage-avg.poor, .stat .stage-avg.poor { font-weight: 700; color: #9b2f2f; }
+  .game-tip { margin: 0; color: #4b5563; font-size: 13px; line-height: 1.55; }
+  .screen-head { display: grid; gap: 2px; padding: 2px 4px 0; }
+  .screen-head h1 { margin: 0; font-size: 24px; line-height: 1.1; }
+  .screen-head p { margin: 0; color: #7f765f; font-size: 12.5px; }
+  .pet-grid { display: grid; gap: 12px; }
+  .pet-card {
+    display: grid; gap: 8px; padding: 14px; align-content: start;
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
   }
-  .stat-gauge span { position: relative; font-size: 18px; font-weight: 800; letter-spacing: -.5px; color: var(--ink); }
-  .stat-meta { min-width: 0; display: grid; gap: 2px; }
-  .stat-meta span { font-size: 12px; font-weight: 700; color: #4b5563; }
-  .stat-meta small { color: #8a8168; font-size: 10px; line-height: 1.35; }
-  .stat-meta .stage-avg.good { font-weight: 700; color: #2f6a3c; }
-  .stat-meta .stage-avg.mixed { font-weight: 700; color: #8a5a12; }
-  .stat-meta .stage-avg.poor { font-weight: 700; color: #9b2f2f; }
-  .traits { display: grid; gap: 7px; }
-  .traits-head { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 700; color: #4b5563; }
+  .pet-card h2 { margin: 0; font-size: 14px; letter-spacing: .2px; }
+  .pet-card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .pet-line { margin: 0; color: #4b5563; font-size: 13px; }
+  .pet-line b { color: var(--ink); }
+  .pet-hint { margin: 0; color: #8a8168; font-size: 11.5px; line-height: 1.4; }
+  .traits-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; font-size: 12px; font-weight: 700; color: #4b5563; }
   .traits-head span:last-child { color: #8a8168; font-weight: 400; }
-  .trait-chips { display: grid; gap: 6px; }
-  .chip {
-    display: flex; align-items: center; gap: 8px;
-    padding: 7px 10px; border-radius: 12px; font-size: 11.5px; font-weight: 700;
-    border: 2px dashed var(--line); color: #9a917b; background: rgba(255, 255, 255, .35);
+  .trait-list { display: grid; gap: 8px; }
+  .trait-row {
+    display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px;
+    border: 1px solid var(--line); background: #fff;
   }
-  .chip::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .55; }
-  .chip.good { border: 2px solid #9fc8a6; background: #e9f4e6; color: #2f6a3c; }
-  .chip.mixed { border: 2px solid #e5c98e; background: #fff3d9; color: #8a5a12; }
-  .chip.poor { border: 2px solid #e8b0b0; background: #fbe7e7; color: #9b2f2f; }
-  .newpet { display: grid; gap: 7px; }
-  .newpet-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12px; font-weight: 700; color: #4b5563; }
-  .newpet-head small { color: #8a8168; font-size: 10px; font-weight: 400; }
-  .game-eggs { display: flex; gap: 7px; }
+  .trait-row .trait-stage { font-size: 10.5px; font-weight: 700; letter-spacing: .5px; color: #8a8168; text-transform: uppercase; }
+  .trait-row .trait-name { font-size: 14px; color: var(--ink); }
+  .trait-row .trait-text { margin: 0; font-size: 12px; line-height: 1.4; color: #55606f; }
+  .trait-row.good { border-color: #9fc8a6; background: #f1f8ee; }
+  .trait-row.good .trait-stage { color: #2f6a3c; }
+  .trait-row.mixed { border-color: #e5c98e; background: #fff8e8; }
+  .trait-row.mixed .trait-stage { color: #8a5a12; }
+  .trait-row.poor { border-color: #e8b0b0; background: #fdf0f0; }
+  .trait-row.poor .trait-stage { color: #9b2f2f; }
+  .pet-card .game-memory { text-align: left; padding: 10px 12px; border-radius: 12px; }
+  .memory-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+  .memory-list li { display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; background: #fff; border: 1px solid var(--line); }
+  .memory-list b { font-size: 13.5px; }
+  .memory-list span { font-size: 11.5px; color: #6b7280; }
+  .memory-list small { font-size: 11.5px; color: #8a8168; }
+  .memory-empty { margin: 0; color: #8a8168; font-size: 12px; line-height: 1.4; }
+  .memory-empty[hidden] { display: none !important; }
+  .newpet-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .newpet-head small { color: #8a8168; font-size: 11px; }
+  .game-eggs { display: flex; gap: 8px; }
   .game-egg {
-    flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 5px;
-    padding: 7px 4px; font-size: 12px; box-shadow: 0 3px 0 var(--line); border-radius: 12px;
+    flex: 1; min-width: 0; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 5px;
+    padding: 8px 4px; font-size: 13px; box-shadow: none; border-radius: 12px;
   }
   .game-egg img { width: 18px; height: 18px; image-rendering: pixelated; display: block; }
-  .game-egg.active { background: #ffe9a8; border-color: #e0c46a; box-shadow: 0 3px 0 #e0c46a; }
-  .game-tip { margin: auto 0 0; color: #8a8168; font-size: 10.5px; line-height: 1.5; }
-  .game-android { margin: 0; font-size: 10.5px; text-align: center; }
-  .game-android a { color: #6b7280; }
-  .in-android-app .game-android { display: none !important; }
-  .fresh-row { display: flex; align-items: center; gap: 10px; margin-top: 1px; }
-  .fresh-row small { color: #8a8168; font-size: 10.5px; line-height: 1.4; }
-  .btn.fresh { flex: none; padding: 7px 12px; font-size: 12px; background: #fff; border-radius: 12px; }
+  .game-egg.active { background: #ffe9a8; border-color: #e0c46a; }
+  .btn { box-shadow: none; min-height: 44px; }
+  .btn.fresh { flex: none; padding: 8px 14px; font-size: 13px; background: #fff; border-radius: 12px; }
   .btn.fresh:hover { background: #f4f0e4; }
-
+  .confirm { display: grid; gap: 10px; padding: 12px; border-radius: 12px; background: #fff5dd; border: 1px solid #ead7a3; }
+  .confirm[hidden] { display: none !important; }
+  .confirm p { margin: 0; font-size: 13px; color: #6b4a12; font-weight: 600; }
+  .confirm-buttons { display: flex; gap: 8px; }
+  .guide-card { padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  .guide-card summary {
+    cursor: pointer; padding: 14px; font-size: 14px; font-weight: 700; color: var(--ink);
+    list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .guide-card summary::-webkit-details-marker { display: none; }
+  .guide-card summary::after { content: "+"; font-size: 18px; font-weight: 700; color: #8a8168; }
+  .guide-card[open] summary::after { content: "−"; }
+  .guide-card[open] summary { border-bottom: 1px solid var(--line); }
+  .guide-body { padding: 12px 14px 14px; display: grid; gap: 8px; }
+  .guide-body p { margin: 0; }
+  .guide-sub { font-size: 13px; font-weight: 700; color: var(--ink); }
+  .guide-text { font-size: 13px; line-height: 1.5; color: #4b5563; }
   @media (max-width: 899px) {
-    :root { --topbar-h: 56px; }
-    .topbar { padding: 0 12px; gap: 8px; }
-    body.playing .topbar { padding: 0 12px; }
-    .brand { gap: 8px; }
-    .brand img { width: 28px; height: 28px; }
-    .brand b { font-size: 13px; letter-spacing: 1px; }
-    .brand small { display: none; }
-    .topbar-tools { gap: 6px; }
-    .full-btn { padding: 7px; }
+    .brand b { font-size: 14px; }
+    .full-btn { width: 48px; padding: 0; }
     .full-btn span { display: none; }
-    .sound-btn { width: 34px; height: 34px; }
-    .sound-btn svg { width: 17px; height: 17px; }
-    .switch { padding: 3px; gap: 2px; }
-    .switch-btn { padding: 6px 10px; font-size: 12px; }
-    #playView { height: calc(100dvh - var(--topbar-h)); }
-    .play-layout {
-      max-width: 620px; height: 100%; padding: 6px 12px 12px;
-      display: flex; flex-direction: column; gap: 10px; overflow: hidden;
-    }
-    .stage { flex: 0 0 auto; gap: 6px; padding: 4px 2px 0; }
-    .stage-head { padding: 0 4px; }
-    .stage-head h1 { font-size: 28px; }
-    .game-eyebrow { font-size: 10px; letter-spacing: 1.3px; }
-    .game-live { padding: 5px 10px; font-size: 10px; margin-top: 2px; }
-    .stage-body { flex: 0 0 auto; padding: 2px 0; }
-    .stage-body::before { width: 88%; }
-    .game-device { width: clamp(240px, min(90vw, 40vh), 400px); padding: 0; gap: 0; border: 0; box-shadow: none; }
+    .stage-head h1 { font-size: 21px; }
     .game-pet { --pet-range-x: 0.45; --pet-range-y: 0.3; }
+    .g-mess { width: 28px; }
+    .g-mess::before { inset: -8px; }
     .game-lcd { padding: 12px 10px 32px; border: 4px solid var(--ink); border-radius: 12px; }
+    .floor-bowl { right: calc(50% - var(--px, 12px) * 10); width: calc(var(--px, 12px) * 3); }
+    .floor-pillow { left: calc(50% - var(--px, 12px) * 2); width: calc(var(--px, 12px) * 3); }
+    .floor-ball { left: calc(50% - var(--px, 12px) * 5); width: calc(var(--px, 12px) * 2); }
+    .game-props svg { width: calc(var(--px, 12px) * 3); }
+    .prop-rattle { left: calc(50% - var(--px, 12px) * 14); }
+    .prop-plant, .prop-window { right: calc(50% - var(--px, 12px) * 13); }
+    .prop-window { top: var(--grid-y, 0px); }
     .g-meter { left: 12px; right: 12px; bottom: 11px; height: 8px; }
     .gmsg { font-size: 14px; top: 10px; }
-    .stage-foot { gap: 6px; }
-    .game-status { padding: 7px 10px; font-size: 11px; line-height: 1.4; border-radius: 12px; }
-    .game-memory { padding: 6px 10px; font-size: 10.5px; line-height: 1.4; border-radius: 12px; }
-    .lesson { padding: 6px 10px; border-radius: 12px; }
-    .lesson-kicker { font-size: 9px; }
-    .lesson b { font-size: 13px; }
-    .lesson p { font-size: 10.5px; }
-    .game-card {
-      flex: 1 1 auto; width: 100%; min-height: 0;
-      padding: 12px 14px 14px; gap: 10px; border-radius: 24px;
-      scrollbar-width: none;
-    }
-    .game-card::-webkit-scrollbar { display: none; }
-    .actions { gap: 8px; }
-    .action { min-height: 60px; padding: 9px 10px; gap: 8px; border-radius: 16px; }
-    .action svg { width: 28px; height: 28px; }
-    .action b { font-size: 14px; }
-    .action small { font-size: 9.5px; }
-    .game-progress { padding: 9px 10px; border-radius: 14px; }
-    .stats { gap: 8px; }
-    .stat { padding: 8px 10px; gap: 8px; border-radius: 16px; }
-    .stat-gauge { width: 52px; height: 52px; }
-    .stat-gauge::before { inset: 6px; }
-    .stat-gauge span { font-size: 16px; }
-    .stat-meta span { font-size: 11.5px; }
-    .stat-meta small { font-size: 9.5px; }
-    .chip { padding: 6px 9px; font-size: 11px; }
-    .fresh-row small { font-size: 10px; }
   }
-  @media (max-height: 640px) and (max-width: 899px) {
-    body.playing { overflow-y: auto; }
-    #playView { height: auto; min-height: calc(100dvh - var(--topbar-h)); overflow: visible; }
-    .play-layout { height: auto; overflow: visible; }
-    .game-card { overflow: visible; }
+  @media (min-width: 900px) {
+    .screen { max-width: 960px; }
+    #petView, #guideView { max-width: 720px; padding: 16px 16px 32px; }
+    #playView .play-layout {
+      max-width: 960px; padding: 14px 24px 16px;
+      display: grid; grid-template-columns: minmax(0, 1fr) 340px;
+      gap: 24px; align-items: center;
+    }
+    .stage { height: 100%; }
+    .stage-head h1 { font-size: 28px; }
+    .game-eyebrow { font-size: 11px; }
+    .game-card { padding: 12px; gap: 10px; }
+    .game-status { height: 44px; max-height: 44px; padding: 6px 10px; font-size: 13px; }
+    .game-progress { padding: 8px 12px; gap: 6px; }
+    .stat { padding: 9px 12px; gap: 5px; }
+    .action { min-height: 52px; }
+    .action b { font-size: 15px; }
+    .action svg { width: 26px; height: 26px; }
+  }
+  @media (max-height: 480px) and (orientation: landscape) {
+    .play-layout {
+      max-width: 960px; padding: 6px 10px;
+      display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 46%);
+      gap: 12px; align-items: stretch;
+    }
+    .stage { height: 100%; gap: 2px; }
+    .stage-head h1 { font-size: 17px; margin-top: 0; }
+    .game-eyebrow { font-size: 9px; }
+    .game-live { padding: 3px 8px; font-size: 9px; }
+    .game-card { padding: 6px; gap: 5px; height: 100%; }
+    .game-status { height: 30px; max-height: 30px; padding: 3px 6px; font-size: 10.5px; }
+    .game-progress { padding: 4px 8px; gap: 3px; }
+    .gp-head { font-size: 10.5px; }
+    .gp-head b { font-size: 11.5px; }
+    .stats { gap: 6px; }
+    .stat { padding: 5px 8px; gap: 3px; }
+    .stat-gauge { height: 7px; }
+    .stat small { font-size: 9.5px; }
+    .action { min-height: 48px; padding: 4px 8px; }
+    .action b { font-size: 13px; }
+    .action svg { width: 20px; height: 20px; }
+    #petView, #guideView { max-width: 720px; }
   }
 </style>
 </head>
-<body class="playing">
+<body>
 <header class="topbar">
   <div class="brand">
     <img src="sprites/egg-dawn.svg" alt="">
@@ -693,14 +790,19 @@
       <svg class="icon-exit" viewBox="0 0 16 16" aria-hidden="true"><path d="M15 9h-6v6M9 9l6 6M1 7h6V1M7 7 1 1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span>Full screen</span>
     </button>
-    <div class="switch" role="tablist" aria-label="Site mode">
-      <button type="button" class="switch-btn active" id="tabPlay" role="tab" aria-selected="true" aria-controls="playView" data-view="play">Play</button>
-      <button type="button" class="switch-btn" id="tabDemo" role="tab" aria-selected="false" aria-controls="demoView" data-view="demo" tabindex="-1">Sprite demo</button>
+    <div class="menu-wrap">
+      <button type="button" class="menu-btn" id="menuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="appMenu" aria-label="More options" title="More options">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="19" r="2" fill="currentColor"/></svg>
+      </button>
+      <div class="menu" id="appMenu" role="menu" hidden>
+        <button type="button" class="menu-item" id="menuDemo" role="menuitem">Sprite demo</button>
+        <a class="menu-item game-android" id="gameAndroidLink" href="android.html" role="menuitem">Download for Android</a>
+      </div>
     </div>
   </div>
 </header>
 <main>
-<section id="playView" class="view" role="tabpanel" aria-labelledby="tabPlay">
+<section id="playView" class="view screen" role="tabpanel" aria-labelledby="tabPlay">
   <div class="play-layout">
     <section class="stage" aria-label="Pet stage">
       <div class="stage-head">
@@ -710,9 +812,127 @@
         </div>
         <span class="game-live egg" id="gameLive">HATCHING</span>
       </div>
-      <div class="stage-body">
+      <div class="stage-body" id="stageBody">
         <div class="device game-device">
-          <div class="lcd game-lcd" id="gameLcd" data-props="0">
+          <div class="lcd game-lcd" id="gameLcd" data-props="0" data-lineage="dawn" data-bowl="0" data-pillow="0" data-ball="0" data-asleep="0">
+            <!-- R51: each pet line has its own simple pixel room behind the props, mess and pet. -->
+            <div class="game-home" id="gameHome" aria-hidden="true">
+              <svg class="home home-dawn" viewBox="0 0 44 40" preserveAspectRatio="none" aria-hidden="true">
+                <g fill="#ffdc8a">
+                  <rect x="5" y="4" width="3" height="1"/>
+                  <rect x="4" y="5" width="5" height="1"/>
+                  <rect x="3" y="6" width="7" height="2"/>
+                  <rect x="4" y="8" width="5" height="1"/>
+                  <rect x="5" y="9" width="3" height="1"/>
+                </g>
+                <g fill="#efcf9a">
+                  <rect x="0" y="35" width="44" height="5"/>
+                </g>
+                <g fill="#f6dfb0">
+                  <rect x="0" y="33" width="22" height="2"/>
+                  <rect x="24" y="34" width="14" height="1"/>
+                </g>
+                <g fill="#e0c088">
+                  <rect x="0" y="38" width="44" height="2"/>
+                </g>
+              </svg>
+              <svg class="home home-moss" viewBox="0 0 44 40" preserveAspectRatio="none" aria-hidden="true">
+                <g fill="#b9d9a0">
+                  <rect x="0" y="35" width="44" height="5"/>
+                  <rect x="2" y="34" width="1" height="1"/>
+                  <rect x="14" y="34" width="1" height="1"/>
+                  <rect x="26" y="34" width="1" height="1"/>
+                  <rect x="40" y="33" width="1" height="2"/>
+                  <rect x="42" y="34" width="1" height="1"/>
+                </g>
+                <g fill="#a0cb8a">
+                  <rect x="0" y="38" width="44" height="2"/>
+                  <rect x="1" y="34" width="1" height="1"/>
+                  <rect x="13" y="34" width="1" height="1"/>
+                  <rect x="27" y="34" width="1" height="1"/>
+                  <rect x="39" y="34" width="1" height="1"/>
+                  <rect x="41" y="33" width="1" height="1"/>
+                </g>
+                <g fill="#5c9c52">
+                  <rect x="3" y="27" width="1" height="8"/>
+                </g>
+                <g fill="#8fc884">
+                  <rect x="4" y="29" width="2" height="1"/>
+                  <rect x="1" y="31" width="2" height="1"/>
+                </g>
+                <g fill="#e88fa8">
+                  <rect x="1" y="22" width="5" height="1"/>
+                  <rect x="1" y="23" width="1" height="3"/>
+                  <rect x="5" y="23" width="1" height="3"/>
+                  <rect x="1" y="26" width="5" height="1"/>
+                </g>
+                <g fill="#ffd34d">
+                  <rect x="2" y="23" width="3" height="3"/>
+                </g>
+              </svg>
+              <svg class="home home-star" viewBox="0 0 44 40" preserveAspectRatio="none" aria-hidden="true">
+                <g fill="#ffdf70">
+                  <rect x="5" y="4" width="2" height="1"/>
+                  <rect x="4" y="5" width="2" height="1"/>
+                  <rect x="3" y="6" width="3" height="2"/>
+                  <rect x="4" y="8" width="2" height="1"/>
+                  <rect x="5" y="9" width="2" height="1"/>
+                  <rect x="13" y="5" width="3" height="1"/>
+                  <rect x="14" y="4" width="1" height="3"/>
+                  <rect x="30" y="4" width="3" height="1"/>
+                  <rect x="31" y="3" width="1" height="3"/>
+                  <rect x="11" y="2" width="1" height="1"/>
+                  <rect x="20" y="3" width="1" height="1"/>
+                  <rect x="25" y="7" width="1" height="1"/>
+                  <rect x="36" y="3" width="1" height="1"/>
+                  <rect x="41" y="7" width="1" height="1"/>
+                  <rect x="2" y="13" width="1" height="1"/>
+                  <rect x="4" y="18" width="1" height="1"/>
+                  <rect x="41" y="14" width="1" height="1"/>
+                  <rect x="39" y="21" width="1" height="1"/>
+                  <rect x="2" y="27" width="1" height="1"/>
+                  <rect x="41" y="29" width="1" height="1"/>
+                </g>
+                <g fill="#a9bbea">
+                  <rect x="0" y="35" width="44" height="5"/>
+                  <rect x="0" y="34" width="14" height="1"/>
+                  <rect x="30" y="34" width="12" height="1"/>
+                  <rect x="0" y="33" width="6" height="1"/>
+                  <rect x="38" y="33" width="4" height="1"/>
+                </g>
+                <g fill="#98aae0">
+                  <rect x="0" y="38" width="44" height="2"/>
+                </g>
+              </svg>
+            </div>
+            <!-- R52: pixel floor strip along the bottom of the room, with a bowl (Feed), pillow (nap) and ball (Play) (visual only). -->
+            <div class="game-floor" id="gameFloor" aria-hidden="true">
+              <svg class="floor-strip" viewBox="0 0 44 5" preserveAspectRatio="none" aria-hidden="true">
+                <g fill="#f3e1b4"><rect x="0" y="1" width="44" height="4"/></g>
+                <g fill="#e6cc94"><rect x="0" y="0" width="44" height="1"/><rect x="0" y="4" width="44" height="1"/></g>
+                <g fill="#d9bd85"><rect x="6" y="2" width="1" height="1"/><rect x="14" y="3" width="1" height="1"/><rect x="23" y="2" width="1" height="1"/><rect x="31" y="3" width="1" height="1"/><rect x="39" y="2" width="1" height="1"/></g>
+                <g fill="#fbf0d0"><rect x="10" y="2" width="1" height="1"/><rect x="27" y="2" width="1" height="1"/><rect x="35" y="3" width="1" height="1"/></g>
+              </svg>
+              <svg class="floor-item floor-bowl" viewBox="0 0 16 16" aria-hidden="true">
+                <g fill="#2b2f3a"><rect x="1" y="6" width="14" height="2"/><rect x="2" y="8" width="12" height="3"/><rect x="3" y="11" width="10" height="2"/><rect x="5" y="13" width="6" height="1"/></g>
+                <g fill="#ffd34d"><rect x="5" y="3" width="6" height="1"/><rect x="4" y="4" width="8" height="2"/></g>
+                <g fill="#c97b4a"><rect x="6" y="4" width="1" height="1"/><rect x="9" y="5" width="1" height="1"/><rect x="11" y="4" width="1" height="1"/></g>
+                <g fill="#ef6b6b"><rect x="3" y="8" width="10" height="1"/><rect x="4" y="9" width="8" height="1"/><rect x="4" y="11" width="8" height="1"/></g>
+                <g fill="#ffc2c8"><rect x="4" y="8" width="2" height="1"/></g>
+              </svg>
+              <svg class="floor-item floor-pillow" viewBox="0 0 16 16" aria-hidden="true">
+                <g fill="#2b2f3a"><rect x="2" y="4" width="12" height="1"/><rect x="1" y="5" width="14" height="1"/><rect x="0" y="6" width="1" height="4"/><rect x="15" y="6" width="1" height="4"/><rect x="1" y="10" width="14" height="1"/><rect x="2" y="11" width="12" height="1"/></g>
+                <g fill="#dbe7ff"><rect x="2" y="5" width="12" height="1"/><rect x="1" y="6" width="14" height="4"/><rect x="2" y="10" width="12" height="1"/></g>
+                <g fill="#b9cdf2"><rect x="3" y="9" width="10" height="1"/><rect x="7" y="7" width="2" height="1"/></g>
+                <g fill="#ffffff"><rect x="3" y="6" width="2" height="1"/></g>
+              </svg>
+              <svg class="floor-item floor-ball" viewBox="0 0 16 16" aria-hidden="true">
+                <g fill="#2b2f3a"><rect x="5" y="2" width="6" height="1"/><rect x="3" y="3" width="10" height="1"/><rect x="2" y="4" width="12" height="2"/><rect x="1" y="6" width="14" height="4"/><rect x="2" y="10" width="12" height="2"/><rect x="3" y="12" width="10" height="1"/><rect x="5" y="13" width="6" height="1"/></g>
+                <g fill="#8466d6"><rect x="5" y="3" width="6" height="1"/><rect x="3" y="4" width="10" height="2"/><rect x="2" y="6" width="12" height="4"/><rect x="3" y="10" width="10" height="2"/><rect x="5" y="12" width="6" height="1"/></g>
+                <g fill="#a487ea"><rect x="3" y="7" width="10" height="2"/></g>
+                <g fill="#d9ccff"><rect x="4" y="5" width="2" height="1"/><rect x="5" y="7" width="2" height="1"/></g>
+              </svg>
+            </div>
             <div class="game-props" id="gameProps" aria-hidden="true">
               <svg class="prop prop-rattle" viewBox="0 0 16 16" aria-hidden="true">
                 <g fill="#2b2f3a"><rect x="6" y="9" width="4" height="6"/><rect x="4" y="1" width="8" height="1"/><rect x="3" y="2" width="10" height="5"/><rect x="2" y="3" width="1" height="3"/><rect x="13" y="3" width="1" height="3"/><rect x="4" y="7" width="8" height="1"/></g>
@@ -733,17 +953,7 @@
                 <g fill="#2b2f3a"><rect x="7" y="1" width="2" height="12"/><rect x="2" y="6" width="12" height="2"/></g>
               </svg>
             </div>
-            <div class="game-pet" id="gamePetWrap" role="button" tabindex="0" aria-label="Pet Dawn Egg: tap to hear its sound" title="Tap to hear Dawn Egg"><img id="gamePet" src="sprites/egg-dawn.svg" alt="Dawn Egg" width="16" height="16"></div>
-            <div class="gmsg" id="gameMsg" aria-hidden="true"></div>
-            <div class="g-call" id="gameCall" aria-hidden="true" hidden>!</div>
-            <div class="g-zzz" id="gameZzz" aria-hidden="true" hidden>Zzz</div>
-            <div class="g-face" id="gameFace" aria-hidden="true" hidden>
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                <circle cx="8" cy="8" r="7" fill="#ffe3a3" stroke="#2b2f3a" stroke-width="1.4"/>
-                <path d="M4 7h2.6M9.4 7H12" fill="none" stroke="#2b2f3a" stroke-width="1.3" stroke-linecap="round"/>
-                <path d="M6 10.6c1.3.9 2.7.9 4 0" fill="none" stroke="#2b2f3a" stroke-width="1.3" stroke-linecap="round"/>
-              </svg>
-            </div>
+            <!-- R50: mess pile on the floor of the display (shown while the pet is dirty); tap to clean. -->
             <button type="button" class="g-mess" id="gameMess" aria-label="Clean the mess" title="Clean the mess" hidden>
               <svg viewBox="0 0 16 16" aria-hidden="true">
                 <g fill="#2b2f3a">
@@ -761,6 +971,17 @@
                 </g>
               </svg>
             </button>
+            <div class="game-pet" id="gamePetWrap" role="button" tabindex="0" aria-label="Pet Dawn Egg: tap to hear its sound" title="Tap to hear Dawn Egg"><img id="gamePet" src="sprites/egg-dawn.svg" alt="Dawn Egg" width="16" height="16"></div>
+            <div class="gmsg" id="gameMsg" aria-hidden="true"></div>
+            <div class="g-call" id="gameCall" aria-hidden="true" hidden>!</div>
+            <div class="g-zzz" id="gameZzz" aria-hidden="true" hidden>Zzz</div>
+            <div class="g-face" id="gameFace" aria-hidden="true" hidden>
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="8" cy="8" r="7" fill="#ffe3a3" stroke="#2b2f3a" stroke-width="1.4"/>
+                <path d="M4 7h2.6M9.4 7H12" fill="none" stroke="#2b2f3a" stroke-width="1.3" stroke-linecap="round"/>
+                <path d="M6 10.6c1.3.9 2.7.9 4 0" fill="none" stroke="#2b2f3a" stroke-width="1.3" stroke-linecap="round"/>
+              </svg>
+            </div>
             <div class="g-dream" id="gameDream" aria-hidden="true" hidden></div>
             <div class="g-rhythm" id="gameRhythm" aria-hidden="true" hidden>
               <span id="gameRhythmPrompt">Tap when the pet hops!</span>
@@ -780,69 +1001,152 @@
           <div class="keys" aria-hidden="true"><i></i><i></i><i></i></div>
         </div>
       </div>
-      <div class="stage-foot">
-        <p class="game-status" id="gameStatus" role="status">Dawn Egg is warm. Hatch in 0:20.</p>
-        <p class="game-memory" id="gameMemory" role="note" hidden></p>
-        <div class="lesson" id="gameLesson" hidden>
-          <span class="lesson-kicker" id="gameLessonKicker">Trait learned</span>
-          <b id="gameLessonName">Sunny Start</b>
-          <p id="gameLessonText">Learned to trust and try new things.</p>
-        </div>
-      </div>
     </section>
-
     <aside class="game-card" aria-label="Pet controls">
-      <div class="actions">
-        <button type="button" class="action feed" id="gameFeed">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="6" y="1" width="4" height="2" fill="#3f8f4f"/><rect x="4" y="3" width="8" height="2" fill="#2b2f3a"/><rect x="2" y="5" width="2" height="6" fill="#2b2f3a"/><rect x="12" y="5" width="2" height="6" fill="#2b2f3a"/><rect x="4" y="5" width="8" height="8" fill="#ef6b6b"/><rect x="4" y="13" width="8" height="2" fill="#2b2f3a"/><rect x="6" y="5" width="2" height="2" fill="#ffc2c8"/></svg>
-          <span><b>Feed</b><small>+ care over time, + a little joy</small></span>
-        </button>
-        <button type="button" class="action play" id="gamePlay">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="2" width="8" height="2" fill="#2b2f3a"/><rect x="2" y="4" width="2" height="8" fill="#2b2f3a"/><rect x="12" y="4" width="2" height="8" fill="#2b2f3a"/><rect x="4" y="12" width="8" height="2" fill="#2b2f3a"/><rect x="4" y="4" width="8" height="8" fill="#8466d6"/><rect x="5" y="5" width="2" height="2" fill="#b79cf7"/><rect x="8" y="7" width="3" height="3" fill="#fff8ec"/></svg>
-          <span><b>Play</b><small>+ joy, costs a little care</small></span>
-        </button>
-      </div>
+      <p class="game-status" id="gameStatus" role="status">Dawn Egg is warm. Hatch in 0:20.</p>
       <div class="game-progress">
         <div class="gp-head"><span id="gameNextLabel">Hatch in</span><b id="gameNextTime">0:20</b></div>
         <div class="jbar" aria-hidden="true"><span id="gameStageBar"></span></div>
       </div>
       <div class="stats">
         <div class="stat">
-          <div class="stat-gauge" id="gameCareGauge" role="img" aria-label="Care 78 out of 100"><span id="gameCareOut" aria-hidden="true">78</span></div>
-          <div class="stat-meta"><span>Care</span><small class="stage-avg" id="gameStageAvg">Shapes growth</small></div>
+          <div class="stat-meta"><span>Care</span><b class="stat-num" id="gameCareOut">78</b></div>
+          <div class="stat-gauge" id="gameCareGauge" role="img" aria-label="Care 78 out of 100"><i></i></div>
+          <small class="stage-avg" id="gameStageAvg">Shapes growth</small>
         </div>
         <div class="stat joy">
-          <div class="stat-gauge" id="gameJoyGauge" role="img" aria-label="Joy 70 out of 100"><span id="gameJoyOut" aria-hidden="true">70</span></div>
-          <div class="stat-meta"><span>Joy</span><small>Play keeps it high</small></div>
+          <div class="stat-meta"><span>Joy</span><b class="stat-num" id="gameJoyOut">70</b></div>
+          <div class="stat-gauge" id="gameJoyGauge" role="img" aria-label="Joy 70 out of 100"><i></i></div>
+          <small>Play keeps it high</small>
         </div>
       </div>
-      <div class="traits">
-        <div class="traits-head"><span>Traits learned</span><span id="gamePathCount">0 of 3 traits</span></div>
-        <div class="trait-chips" id="gameTraits">
-          <span class="chip" id="gameTraitBaby">Baby trait</span>
-          <span class="chip" id="gameTraitChild">Child trait</span>
-          <span class="chip" id="gameTraitTeen">Teen trait</span>
-        </div>
+      <div class="actions" id="gameActions">
+        <button type="button" class="action feed" id="gameFeed">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="6" y="1" width="4" height="2" fill="#3f8f4f"/><rect x="4" y="3" width="8" height="2" fill="#2b2f3a"/><rect x="2" y="5" width="2" height="6" fill="#2b2f3a"/><rect x="12" y="5" width="2" height="6" fill="#2b2f3a"/><rect x="4" y="5" width="8" height="8" fill="#ef6b6b"/><rect x="4" y="13" width="8" height="2" fill="#2b2f3a"/><rect x="6" y="5" width="2" height="2" fill="#ffc2c8"/></svg>
+          <b>Feed</b>
+        </button>
+        <button type="button" class="action play" id="gamePlay">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="2" width="8" height="2" fill="#2b2f3a"/><rect x="2" y="4" width="2" height="8" fill="#2b2f3a"/><rect x="12" y="4" width="2" height="8" fill="#2b2f3a"/><rect x="4" y="12" width="8" height="2" fill="#2b2f3a"/><rect x="4" y="4" width="8" height="8" fill="#8466d6"/><rect x="5" y="5" width="2" height="2" fill="#b79cf7"/><rect x="8" y="7" width="3" height="3" fill="#fff8ec"/></svg>
+          <b>Play</b>
+        </button>
       </div>
-      <div class="newpet">
-        <div class="newpet-head"><span>Hatch a new egg</span><small>Starts a fresh egg</small></div>
-        <div class="game-eggs">
-          <button type="button" class="btn game-egg active" data-game-egg="egg-dawn"><img src="sprites/egg-dawn.svg" alt="">Dawn</button>
-          <button type="button" class="btn game-egg" data-game-egg="egg-moss"><img src="sprites/egg-moss.svg" alt="">Moss</button>
-          <button type="button" class="btn game-egg" data-game-egg="egg-star"><img src="sprites/egg-star.svg" alt="">Star</button>
-        </div>
-        <div class="fresh-row">
-          <button type="button" class="btn fresh" id="gameFresh" title="Clears the saved pet and starts a fresh egg from the same egg line.">Start fresh</button>
-          <small>Clears the saved pet. The game saves by itself.</small>
-        </div>
-      </div>
-      <p class="game-android"><a href="android.html" id="gameAndroidLink">Tamaphony for Android · download the APK</a></p>
-      <p class="game-tip" id="gameTip">New pets start as an egg. Egg: 10 s · Baby: 30 s · Child: 1 min · Teen: 1 min 30 s. A full egg-to-adult run takes 3 min 10 s. Play starts a 3-hop rhythm toy: tap the pet or Play when it hops. A good hit gives +10 Joy; a miss gives +4 Joy. Play has an 8 s cooldown from the start of each round: Play is refused with "Catch your breath!" until it ends. Feed fills the stomach; digestion adds Care over time. Three quick Feeds make a 12 s tummy ache: Feed gives +1 Joy instead of +3 until it passes. Feed 3 times → mess; tap the mess to clean it. Care or Joy under 30 → the pet calls; tap the pet to answer. After 100 s awake, a 20 s nap: Care drains slower, Joy refills; tap to wake. Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ 65, mixed ≥ 45, poor &lt; 45. All three good → secret Monarch. Each trait also changes one small number. While a stage grows, the Care card shows its live stage average and grade: good ≥ 65, mixed ≥ 45, poor < 45. Each lineage has a favorite: Dawn loves the sunrise snack (Feed), Moss loves leaf chase (Play), Star loves star tag (Play). A favorite gives +4 Joy and a happy bounce. First Feed, first Play, first clean and first full Care each flash a one-time celebration. Each pet that becomes an angel goes into a short memory list, and the next new egg starts with +5 Joy and an "In memory of..." flash. If the page is closed, the pet stays in its stage and its growth timers pause (up to 8 hours), but it still loses Care at 0.1 per second (10 times slower) and can become an angel while you are away.</p>
+      <button type="button" class="action hatch" id="gameHatch" hidden>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2c3 0 5 2 5 4.5S11 13 8 13 3 9 3 6.5 5 2 8 2z" fill="#ffd34d" stroke="#2b2f3a" stroke-width="1.4"/></svg>
+        <b>Hatch a new egg</b>
+      </button>
     </aside>
   </div>
 </section>
 
-<section id="demoView" class="view" role="tabpanel" aria-labelledby="tabDemo" hidden>
+<section id="petView" class="view screen" role="tabpanel" aria-labelledby="tabPet" hidden>
+  <header class="screen-head">
+    <h1>Pet</h1>
+    <p id="petSummary">Dawn Egg · Egg · Dawn line</p>
+  </header>
+  <div class="pet-grid">
+    <section class="pet-card" aria-label="Pet summary">
+      <div class="pet-card-head"><h2>Now</h2><span class="game-live egg" id="petLive">HATCHING</span></div>
+      <p class="pet-line" id="petMeta">Dawn Egg · Egg · Dawn line</p>
+      <p class="pet-line" id="petAge">Age 0 s</p>
+      <div class="lesson" id="gameLesson" hidden>
+        <span class="lesson-kicker" id="gameLessonKicker">Trait learned</span>
+        <b id="gameLessonName">Sunny Start</b>
+        <p id="gameLessonText">Learned to trust and try new things.</p>
+      </div>
+    </section>
+    <section class="pet-card" aria-label="Traits and growth">
+      <div class="traits-head"><h2>Traits learned</h2><span id="gamePathCount">0 of 3 traits</span></div>
+      <div class="trait-list" id="gameTraits">
+        <div class="trait-row" id="gameTraitBaby">
+          <span class="trait-stage">Baby · not yet</span>
+          <b class="trait-name">Not learned yet</b>
+          <p class="trait-text">This trait comes when the baby stage ends.</p>
+        </div>
+        <div class="trait-row" id="gameTraitChild">
+          <span class="trait-stage">Child · not yet</span>
+          <b class="trait-name">Not learned yet</b>
+          <p class="trait-text">This trait comes when the child stage ends.</p>
+        </div>
+        <div class="trait-row" id="gameTraitTeen">
+          <span class="trait-stage">Teen · not yet</span>
+          <b class="trait-name">Not learned yet</b>
+          <p class="trait-text">This trait comes when the teen stage ends.</p>
+        </div>
+      </div>
+    </section>
+    <section class="pet-card" aria-label="Memories">
+      <h2>Memories</h2>
+      <p class="game-memory" id="gameMemory" role="note" hidden></p>
+      <ul class="memory-list" id="petMemories"></ul>
+      <p class="memory-empty" id="petMemoriesEmpty">No memories yet. A pet that becomes an angel is remembered here.</p>
+    </section>
+    <section class="pet-card" id="newpetSection" aria-label="New egg">
+      <div class="newpet-head"><h2>Hatch a new egg</h2><small>Starts a fresh egg</small></div>
+      <div class="game-eggs">
+        <button type="button" class="btn game-egg active" data-game-egg="egg-dawn"><img src="sprites/egg-dawn.svg" alt="">Dawn</button>
+        <button type="button" class="btn game-egg" data-game-egg="egg-moss"><img src="sprites/egg-moss.svg" alt="">Moss</button>
+        <button type="button" class="btn game-egg" data-game-egg="egg-star"><img src="sprites/egg-star.svg" alt="">Star</button>
+      </div>
+      <button type="button" class="btn fresh" id="gameFresh" title="Clears the saved pet and starts a fresh egg from the same egg line.">Start fresh</button>
+      <p class="pet-hint">Clears the saved pet. The game saves by itself.</p>
+      <div class="confirm" id="newEggConfirm" role="alertdialog" aria-labelledby="newEggConfirmText" hidden>
+        <p id="newEggConfirmText">Start a new egg?</p>
+        <div class="confirm-buttons">
+          <button type="button" class="btn" id="newEggCancel">Cancel</button>
+          <button type="button" class="btn feed" id="newEggOk">Start new egg</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</section>
+
+<section id="guideView" class="view screen" role="tabpanel" aria-labelledby="tabGuide" hidden>
+  <header class="screen-head">
+    <h1>Guide</h1>
+    <p>How the pet grows and how to care for it.</p>
+  </header>
+  <details class="guide-card" open>
+    <summary>How to play</summary>
+    <div class="guide-body">
+      <p class="game-tip" id="gameTip">New pets start as an egg. Egg: 10 s · Baby: 30 s · Child: 1 min · Teen: 1 min 30 s. A full egg-to-adult run takes 3 min 10 s. Play starts a 3-hop rhythm toy: tap the pet or Play when it hops. A good hit gives +10 Joy; a miss gives +4 Joy. Play has an 8 s cooldown from the start of each round: Play is refused with "Catch your breath!" until it ends. Feed fills the stomach; digestion adds Care over time. Three quick Feeds make a 12 s tummy ache: Feed gives +1 Joy instead of +3 until it passes. Feed 3 times → mess; tap the mess to clean it. Care or Joy under 30 → the pet calls; tap the pet to answer. After 100 s awake, a 20 s nap: Care drains slower, Joy refills; tap to wake. Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ 65, mixed ≥ 45, poor &lt; 45. All three good → secret Monarch. Each trait also changes one small number. While a stage grows, the Care card shows its live stage average and grade: good ≥ 65, mixed ≥ 45, poor < 45. Each lineage has a favorite: Dawn loves the sunrise snack (Feed), Moss loves leaf chase (Play), Star loves star tag (Play). A favorite gives +4 Joy and a happy bounce. First Feed, first Play, first clean and first full Care each flash a one-time celebration. Each pet that becomes an angel goes into a short memory list, and the next new egg starts with +5 Joy and an "In memory of..." flash. Use the Play, Pet and Guide tabs at the bottom; Sprite demo and the Android download are in the top menu. If the page is closed, the pet stays in its stage and its growth timers pause (up to 8 hours), but it still loses Care at 0.1 per second (10 times slower) and can become an angel while you are away.</p>
+    </div>
+  </details>
+  <details class="guide-card">
+    <summary>Feed</summary>
+    <div class="guide-body">
+      <p class="guide-sub">+ care over time, + a little joy</p>
+      <p class="guide-text">Feed fills the stomach. Digestion turns it into Care over time. Too many quick Feeds give a tummy ache, and every few Feeds make a mess. Tap the mess on the floor to clean it.</p>
+    </div>
+  </details>
+  <details class="guide-card">
+    <summary>Play</summary>
+    <div class="guide-body">
+      <p class="guide-sub">+ joy, costs a little care</p>
+      <p class="guide-text">Play starts a short rhythm round. Tap the pet or Play when the pet hops. A good hit gives more Joy than a miss. Play costs a little Care and needs some Care to work.</p>
+    </div>
+  </details>
+  <details class="guide-card">
+    <summary>Traits and memories</summary>
+    <div class="guide-body">
+      <p class="guide-text">Each growing stage teaches one trait from its Care grade. A pet that becomes an angel goes into the memory list.</p>
+    </div>
+  </details>
+  <details class="guide-card">
+    <summary>Sleep, calls and offline time</summary>
+    <div class="guide-body">
+      <p class="guide-text">A tired pet sleeps and wakes with more Joy. A pet that needs care calls; tap it to answer. When the page is closed, growth timers pause but Care still drains.</p>
+    </div>
+  </details>
+</section>
+
+<section id="demoView" class="view screen" role="region" aria-label="Sprite demo" hidden>
+<div class="demo-bar">
+  <button type="button" class="back-btn" id="demoBack" aria-label="Back" title="Back">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 2 4 8l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>Back</span>
+  </button>
+  <b>Sprite demo</b>
+</div>
 <div class="wrap">
   <!-- LCD device -->
   <div class="device">
@@ -1114,6 +1418,20 @@
 </div>
 </section>
 </main>
+<nav class="bottombar" id="bottomBar" role="tablist" aria-label="App sections">
+  <button type="button" class="tab-btn active" id="tabPlay" role="tab" aria-selected="true" aria-controls="playView" data-view="play">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 8.5l6 3.5-6 3.5z" fill="currentColor"/></svg>
+    <span>Play</span>
+  </button>
+  <button type="button" class="tab-btn" id="tabPet" role="tab" aria-selected="false" aria-controls="petView" data-view="pet" tabindex="-1">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3.5 0 6.5 4 6.5 8.5S15.5 21 12 21s-6.5-5-6.5-9.5S8.5 3 12 3z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9.6" cy="12" r="1.2" fill="currentColor"/><circle cx="14.4" cy="12" r="1.2" fill="currentColor"/></svg>
+    <span>Pet</span>
+  </button>
+  <button type="button" class="tab-btn" id="tabGuide" role="tab" aria-selected="false" aria-controls="guideView" data-view="guide" tabindex="-1">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 6v13.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+    <span>Guide</span>
+  </button>
+</nav>
 
 <script src="rules.js"></script>
 <script src="sfx.js"></script>
@@ -1567,6 +1885,12 @@
   const MEMORIES = F.memories;
   const ROOM_PROPS = F.roomProps;
   const MOVE = F.petMovement;
+  const MESS_ROOM = F.messRoom;
+  const HOME = F.lineHome;
+  const FLOOR = F.floor;
+  const GRID = F.grid;
+  const SLEEP_DIM = F.sleepDim;
+  const APP_SHELL = F.appShell;
   const GRADES = F.grades.scale;
   const GROWING_STAGES = F.progression.gradedStages;
   const ROUTE_LENGTH = F.progression.routeLengthByStage;
@@ -1604,6 +1928,7 @@
   let dreamTimer = 0;           // R33 dream bubble hide timer
   let rhythm = null;            // R37 active rhythm round (not saved)
   let hopTimer = 0;             // R37 pet hop animation timer
+  let bowlTimer = 0;            // R52 feed bowl show timer (visual only, not saved)
   let move = { timer: 0, spot: 0, wander: null, wanderIndex: -1, step: 0 }; // R49 pet movement (visual only, not saved)
   const reducedMotionQuery = window.matchMedia
     ? window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -2203,6 +2528,7 @@
     faceEl.hidden = true;
     dreamEl.hidden = true;
     petWrap.classList.remove("happy");
+    bowlTimer = 0; // R52: a new egg starts with no floor item.
     resetMovement(); // R49: a new egg starts at the center.
     gLast = performance.now();
     lastSave = 0;
@@ -2272,6 +2598,67 @@
     sfx("evolve", false, g.sprite);
   }
 
+  // R55: fit the pixel display to the space left on Play (no scroll at any tested size).
+  function fitStage() {
+    const body = $("stageBody");
+    if (!body) return;
+    const w = body.clientWidth, h = body.clientHeight;
+    if (!(w > 0) || !(h > 0)) return;
+    const width = Math.max(140, Math.min(w, h * 1.1, 560));
+    body.style.setProperty("--device-w", Math.floor(width) + "px");
+  }
+
+  // R53: the Play screen grid is one pet pixel per cell, lined up with the pet's resting pixels, the floor and the props.
+  function layoutGrid() {
+    fitStage();
+    if (!lcd || !g) return;
+    const cs = getComputedStyle(lcd);
+    const rect = lcd.getBoundingClientRect();
+    const padL = parseFloat(cs.paddingLeft), padR = parseFloat(cs.paddingRight);
+    const padT = parseFloat(cs.paddingTop), padB = parseFloat(cs.paddingBottom);
+    const padW = rect.width - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth);
+    const padH = rect.height - parseFloat(cs.borderTopWidth) - parseFloat(cs.borderBottomWidth);
+    const contentW = padW - padL - padR;
+    const contentH = padH - padT - padB;
+    const petW = Math.min(contentW * 0.6, GRID.petCapPx);
+    const px = petW / GRID.petCells;
+    if (!(px > 0) || !(contentH > 0)) return;
+    const gridX = padL + (contentW - petW) / 2;
+    const gridY = padT + (contentH - petW) / 2;
+    const floorCells = GRID.floor.cellsHigh;
+    const rows = Math.max(0, Math.floor((padH - gridY) / px) - floorCells);
+    const floorBottom = Math.max(0, padH - gridY - (rows + floorCells) * px);
+    lcd.style.setProperty("--px", px.toFixed(3) + "px");
+    lcd.style.setProperty("--grid-x", gridX.toFixed(3) + "px");
+    lcd.style.setProperty("--grid-y", gridY.toFixed(3) + "px");
+    lcd.style.setProperty("--floor-bottom", floorBottom.toFixed(3) + "px");
+  }
+
+  // R55: the memory list on the Pet screen shows the newest 5 memories first.
+  let memoryShown = "";
+  function renderMemories() {
+    const mem = loadMemories();
+    const sig = JSON.stringify(mem.list);
+    if (sig === memoryShown) return;
+    memoryShown = sig;
+    const ul = $("petMemories");
+    if (!ul) return;
+    const newest = mem.list.slice().reverse();
+    ul.replaceChildren(...newest.map((m) => {
+      const li = document.createElement("li");
+      const who = document.createElement("b");
+      who.textContent = m.name;
+      const meta = document.createElement("span");
+      meta.textContent = LIN_LABEL[m.lineage] + " line · lived " + formatLifespan(m.lifespanSeconds) + (m.given ? " · head start given" : "");
+      const traits = document.createElement("small");
+      traits.textContent = m.traits.length ? "Traits: " + m.traits.join(", ") : "Traits: none";
+      li.append(who, meta, traits);
+      return li;
+    }));
+    const empty = $("petMemoriesEmpty");
+    if (empty) empty.hidden = newest.length > 0;
+  }
+
   function renderGame() {
     if (!g) return;
     const st = g.stage;
@@ -2287,13 +2674,27 @@
     const stuffyEl = $("gameStuffy");
     if (stuffyEl.hidden === stuffyShown) stuffyEl.hidden = !stuffyShown;
     lcd.classList.toggle("sick", sick);
+    // R54: the display dims while the pet sleeps (visual only; a sick, egg or angel pet is never dimmed).
+    const asleepNow = asleep ? "1" : "0";
+    if (lcd.dataset.asleep !== asleepNow) lcd.dataset.asleep = asleepNow;
     const propLevel = ROOM_PROPS.levelByStage[st] || 0;
     if (lcd.dataset.props !== String(propLevel)) lcd.dataset.props = String(propLevel);
+    // R51: the room background follows the pet's line (Dawn, Moss or Star).
+    const homeLine = HOME.byLineage[g.lineage] ? g.lineage : "dawn";
+    if (lcd.dataset.lineage !== homeLine) lcd.dataset.lineage = homeLine;
+    // R52: floor items are visual only: a food bowl after Feed, a pillow while asleep and a ball during a rhythm round.
+    const showBowl = bowlTimer > 0 && st !== "egg" && st !== "angel";
+    const showPillow = asleep;
+    const showBall = !!rhythm && st !== "egg" && st !== "angel";
+    if (lcd.dataset.bowl !== (showBowl ? "1" : "0")) lcd.dataset.bowl = showBowl ? "1" : "0";
+    if (lcd.dataset.pillow !== (showPillow ? "1" : "0")) lcd.dataset.pillow = showPillow ? "1" : "0";
+    if (lcd.dataset.ball !== (showBall ? "1" : "0")) lcd.dataset.ball = showBall ? "1" : "0";
     petWrap.classList.toggle("sleeping", asleep);
     petWrap.setAttribute("aria-label", asleep
       ? "Pet " + shortName(id) + " is asleep: tap to wake"
       : "Pet " + shortName(id) + ": tap to hear its sound");
     petWrap.title = asleep ? "Tap to wake " + shortName(id) : "Tap to hear " + shortName(id);
+    // R50: the mess pile on the floor shows while the pet is dirty (same rule as before).
     const showMess = g.dirty && st !== "egg" && st !== "angel";
     const calling = !!g.callReason;
     const messEl = $("gameMess");
@@ -2352,14 +2753,18 @@
       $("gameStageBar").style.width = Math.max(0, Math.min(1, g.timer / total)) * 100 + "%";
     }
 
-    // trait chips + latest lesson banner
+    // trait rows + latest lesson banner (Pet screen, R55)
     for (const key of ["baby", "child", "teen"]) {
       const grade = g.grades[key];
       const info = grade ? TRAITS[key][grade] : null;
-      const chip = $(TRAIT_CHIP[key]);
-      chip.className = "chip" + (grade ? " " + grade : "");
-      chip.textContent = info ? TRAIT_STAGE[key] + " · " + info.name : TRAIT_STAGE[key] + " trait";
-      chip.title = info
+      const row = $(TRAIT_CHIP[key]);
+      row.className = "trait-row" + (grade ? " " + grade : "");
+      row.querySelector(".trait-stage").textContent = TRAIT_STAGE[key] + (grade ? " · " + grade + " care" : " · not yet");
+      row.querySelector(".trait-name").textContent = info ? info.name : "Not learned yet";
+      row.querySelector(".trait-text").textContent = info
+        ? info.lesson + " " + info.effect.text
+        : "This trait comes when the " + TRAIT_STAGE[key].toLowerCase() + " stage ends.";
+      row.title = info
         ? TRAIT_STAGE[key] + " care: " + grade + " · " + info.lesson + " " + info.effect.text
         : TRAIT_STAGE[key] + " trait not learned yet";
     }
@@ -2386,7 +2791,7 @@
       status = name + " is warm. Hatch in " + formatWait(g.timer) + ".";
     } else if (st === "angel") {
       live = "GAME OVER"; liveCls += " sick";
-      status = name + " is gone. Pick a new egg to raise again.";
+      status = name + " is gone. Tap Hatch a new egg to raise a new pet.";
       statusCls += " bad";
     } else if (sick) {
       live = "SICK"; liveCls += " sick";
@@ -2421,9 +2826,31 @@
     if (statusEl.textContent !== status) statusEl.textContent = status;
     if (statusEl.className !== statusCls) statusEl.className = statusCls;
 
+    // R55: the Pet screen shows the same live pill, summary and age.
+    const petLiveEl = $("petLive");
+    if (petLiveEl) {
+      if (petLiveEl.textContent !== live) petLiveEl.textContent = live;
+      if (petLiveEl.className !== liveCls) petLiveEl.className = liveCls;
+    }
+    const metaText = name + " · " + STAGE_WORD[st] + " · " + LIN_LABEL[g.lineage] + " line" + (g.perfect ? " · Monarch" : "");
+    const summaryEl = $("petSummary");
+    if (summaryEl && summaryEl.textContent !== metaText) summaryEl.textContent = metaText;
+    const petMetaEl = $("petMeta");
+    if (petMetaEl && petMetaEl.textContent !== metaText) petMetaEl.textContent = metaText;
+    const ageText = "Age " + formatLifespan(g.age);
+    const petAgeEl = $("petAge");
+    if (petAgeEl && petAgeEl.textContent !== ageText) petAgeEl.textContent = ageText;
+    renderMemories();
+
     $("gameFeed").disabled = !F.stages[st].feedAllowed || g.asleep;
     // R31: Play stays enabled while awake so the refusal message can show.
     $("gamePlay").disabled = !F.stages[st].playAllowed || g.asleep;
+    // R55: in angel state Feed and Play give way to Hatch a new egg.
+    const angelNow = st === "angel";
+    const actionsEl = $("gameActions");
+    if (actionsEl.hidden !== angelNow) actionsEl.hidden = angelNow;
+    const hatchEl = $("gameHatch");
+    if (hatchEl.hidden !== !angelNow) hatchEl.hidden = !angelNow;
   }
 
   function clearCallIfSatisfied() {
@@ -2476,6 +2903,7 @@
       }
     }
     clearCallIfSatisfied();
+    bowlTimer = FLOOR.bowlSeconds; // R52: the food bowl shows for a moment after an accepted Feed.
     saveGame();
     flashGame(firstFeed ? CHECKPOINTS.messages.feed : madeMess ? "Yum! Uh oh..." : happy ? REACTIONS.happyBounce.message : favorite ? favoriteFor().message : "Yum!", firstFeed);
     if (happy || favorite) happyBounce(); else popPet();
@@ -2841,6 +3269,8 @@
         if (!offline && rhythm) rhythmStep(dt);
         // R49: pet movement runs on the Play clock; it pauses offline and during a rhythm round.
         if (!offline) movementStep(dt);
+        // R52: the food bowl timer runs online only and is not saved.
+        if (!offline && bowlTimer > 0) bowlTimer = Math.max(0, bowlTimer - dt);
         // R38: full Care at 100 is a one-time celebration; offline catch-up never fires it.
         if (!offline && F.stages[g.stage].feedAllowed && care >= CARE.max && markCheckpoint("fullCare")) {
           saveGame();
@@ -2852,7 +3282,7 @@
   function gameTick(now) {
     const dt = Math.min(0.1, (now - gLast) / 1000);
     gLast = now;
-    if (playView.hidden || !g) { requestAnimationFrame(gameTick); return; } // pause while demo is open
+    if (!demoView.hidden || !g) { requestAnimationFrame(gameTick); return; } // pause only while Sprite demo is open (R55)
     if (g.stage !== "angel") stepGame(dt);
     if (g.stage !== "angel" && now - lastSave >= AUTOSAVE_MS) saveGame();
     renderGame();
@@ -2877,12 +3307,24 @@
     document.addEventListener("fullscreenchange", renderFullButton);
   }
 
-  // ---- mode switch + controls ----
-  const tabs = [...document.querySelectorAll(".switch-btn")];
-  const views = { play: $("playView"), demo: $("demoView") };
+  // ---- app shell: tabs, menu and views (R55) ----
+  const tabs = [...document.querySelectorAll(".tab-btn")];
+  const views = { play: $("playView"), pet: $("petView"), guide: $("guideView"), demo: $("demoView") };
+  let currentView = "play";
+  let demoReturn = "play";
+  const menuBtn = $("menuBtn");
+  const appMenu = $("appMenu");
+  function closeMenu() {
+    if (!appMenu || appMenu.hidden) return;
+    appMenu.hidden = true;
+    menuBtn.setAttribute("aria-expanded", "false");
+  }
   function showView(name) {
     if (!views[name]) return;
-    document.body.classList.toggle("playing", name === "play");
+    const prev = currentView;
+    currentView = name;
+    if (name === "demo" && prev !== "demo" && views[prev]) demoReturn = prev;
+    document.body.classList.toggle("in-demo", name === "demo");
     if (name !== "play" && document.fullscreenElement) {
       const exit = document.exitFullscreen();
       if (exit && exit.catch) exit.catch(() => {});
@@ -2894,12 +3336,14 @@
       tab.setAttribute("aria-selected", on ? "true" : "false");
       tab.tabIndex = on ? 0 : -1;
     });
-    if (name === "demo") {
-      saveGame();
-      cancelRhythm(); // R37: switching to Sprite demo ends an active round.
-    }
+    // R37: leaving Play ends an active rhythm round.
+    if (prev === "play" && name !== "play") cancelRhythm();
+    if (name === "demo") saveGame();
     if (name === "play") {
       gLast = performance.now();
+      layoutGrid(); // R53: the screen grid follows the display size.
+      renderGame();
+    } else if (name !== "demo") {
       renderGame();
     }
   }
@@ -2912,6 +3356,30 @@
       next.focus();
       showView(next.dataset.view);
     });
+  });
+  if (menuBtn && appMenu) {
+    menuBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const open = appMenu.hidden;
+      appMenu.hidden = !open;
+      menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    document.addEventListener("click", (e) => {
+      if (!appMenu.hidden && !appMenu.contains(e.target) && e.target !== menuBtn) closeMenu();
+    });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
+    $("menuDemo").addEventListener("click", () => { closeMenu(); showView("demo"); });
+  }
+  const demoBack = $("demoBack");
+  if (demoBack) demoBack.addEventListener("click", () => showView(demoReturn));
+  const gameHatch = $("gameHatch");
+  if (gameHatch) gameHatch.addEventListener("click", () => {
+    // R55: angel state opens the Pet tab at the New egg card.
+    showView("pet");
+    const card = $("newpetSection");
+    if (card) card.scrollIntoView({ block: "center" });
+    const firstEgg = document.querySelector(".game-egg");
+    if (firstEgg) firstEgg.focus({ preventScroll: true });
   });
 
   $("gameFeed").addEventListener("click", feed);
@@ -2926,16 +3394,43 @@
     e.preventDefault();
     petTap();
   });
-  $("gameFresh").addEventListener("click", () => {
+  // R55: clearing a living pet asks first; after a new egg starts, the Play tab opens.
+  let pendingNewEgg = null;
+  function doNewEgg(kind, egg) {
     clearSavedPet();
-    startGame(g ? g.egg : "egg-dawn", { action: "fresh" });
-  });
+    if (kind === "fresh") startGame(g ? g.egg : "egg-dawn", { action: "fresh" });
+    else startGame(egg, { action: "hatch" });
+    showView("play");
+  }
+  function askNewEgg(kind, egg) {
+    if (g && g.stage !== "angel") {
+      pendingNewEgg = { kind: kind, egg: egg };
+      $("newEggConfirmText").textContent = "Start a new egg? " + shortName(g.sprite) + " will be replaced.";
+      $("newEggConfirm").hidden = false;
+      const box = $("newEggConfirm");
+      if (box.scrollIntoView) box.scrollIntoView({ block: "nearest" });
+      $("newEggCancel").focus();
+      return;
+    }
+    doNewEgg(kind, egg);
+  }
+  $("gameFresh").addEventListener("click", () => askNewEgg("fresh", null));
   document.querySelectorAll(".game-egg").forEach((b) =>
-    b.addEventListener("click", () => {
-      clearSavedPet();
-      startGame(b.dataset.gameEgg, { action: "hatch" });
-    })
+    b.addEventListener("click", () => askNewEgg("egg", b.dataset.gameEgg))
   );
+  $("newEggCancel").addEventListener("click", () => {
+    pendingNewEgg = null;
+    $("newEggConfirm").hidden = true;
+  });
+  $("newEggOk").addEventListener("click", () => {
+    const pick = pendingNewEgg;
+    pendingNewEgg = null;
+    $("newEggConfirm").hidden = true;
+    if (pick) doNewEgg(pick.kind, pick.egg);
+  });
+  $("newEggConfirm").addEventListener("keydown", (e) => {
+    if (e.key === "Escape") $("newEggCancel").click();
+  });
 
   // Keep the latest pet when the page closes, reloads or goes to the background.
   window.addEventListener("pagehide", saveGame);
@@ -2969,8 +3464,14 @@
       ". A favorite gives +" + FAVORITES.joyBonus + " Joy and a happy bounce." +
       " " + CHECKPOINTS.tip +
       " " + MEMORIES.tip +
+      " " + APP_SHELL.tip +
       " " + ROOM_PROPS.tip +
       " " + MOVE.tip +
+      " " + MESS_ROOM.tip +
+      " " + HOME.tip +
+      " " + FLOOR.tip +
+      " " + GRID.tip +
+      " " + SLEEP_DIM.tip +
       " If the page is closed, the pet stays in its stage and its growth timers pause (up to " +
       (F.offline.maxSeconds / 3600) + " hours), but it still loses Care at " + (F.play.careDecayPerSecond * F.offline.careDecayMultiplier) +
       " per second (" + Math.round(1 / F.offline.careDecayMultiplier) + " times slower) and can become an angel while you are away.";
@@ -2979,6 +3480,9 @@
   paintRuleText();
   if (!loadGame()) startGame("egg-dawn");
   showView("play");
+  layoutGrid(); // R53: size the screen grid to the pet's pixels.
+  window.addEventListener("resize", layoutGrid);
+  if (window.ResizeObserver) new ResizeObserver(layoutGrid).observe(lcd);
   requestAnimationFrame(gameTick);
 })();
 </script>

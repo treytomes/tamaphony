@@ -1430,6 +1430,31 @@ def main():
     check(not old_apks, "old APKs must not remain in files/android/dist: " + ", ".join(old_apks))
     check(not os.path.exists(os.path.join(dist_dir, "tamaphony-1.4.0.apk")),
           "the retired tamaphony-1.4.0.apk must not be in files/android/dist")
+    stray_apks = []
+    apk_rel = os.path.relpath(apk_path, ROOT)
+    for base, dirs, files in os.walk(ROOT):
+        dirs[:] = [d for d in dirs if d not in (".git", "node_modules", "build", ".gradle")]
+        for fname in files:
+            if fname.endswith(".apk"):
+                rel = os.path.relpath(os.path.join(base, fname), ROOT)
+                if rel != apk_rel:
+                    stray_apks.append(rel)
+    check(not stray_apks, "old or stray APKs must not be in the repository: " + ", ".join(sorted(stray_apks)))
+    site_public = os.path.join(ROOT, "site", "public")
+    check(not os.path.exists(os.path.join(site_public, "BUILD-INFO.json")),
+          "site/public must not keep an old release BUILD-INFO.json")
+    site_android_path = os.path.join(site_public, "android.html")
+    if os.path.isfile(site_android_path):
+        site_android = read(site_android_path)
+        for old_token in ("tamaphony-1.4.0.apk", "tamaphony-1.3.0.apk", old_signer):
+            check(old_token not in site_android, f"site/public/android.html must not show the old download: {old_token}")
+    site_sw_path = os.path.join(site_public, "sw.js")
+    if os.path.isfile(site_sw_path):
+        check("tamaphony-v41" in read(site_sw_path), "site/public/sw.js must use tamaphony-v41")
+    site_version_path = os.path.join(site_public, "version.json")
+    if os.path.isfile(site_version_path):
+        check(json.loads(read(site_version_path)).get("version") == "2.0.0",
+              "site/public/version.json must show version 2.0.0")
     if expected_signer:
         check(expected_signer != old_signer, "the retired signer cannot be the expected release signer")
     if has_build_info or has_apk:

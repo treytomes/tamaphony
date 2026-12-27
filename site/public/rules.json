@@ -1,6 +1,6 @@
 {
   "schema": "tamaphony-rules/1",
-  "updated": "2026-12-24",
+  "updated": "2026-12-27",
   "description": "Declarative facts and IF-THEN rules for Tamaphony. This is a knowledge base, not an inference engine: the page reads facts from the generated rules.js and applies the rules directly.",
   "facts": {
     "stages": {
@@ -206,7 +206,7 @@
     "mess": {
       "feedsPerMess": 3,
       "joyDecayExtraPerSecond": 1,
-      "cleanGesture": "tap the mess icon"
+      "cleanGesture": "tap the mess pile on the floor of the display"
     },
     "attentionCall": {
       "answerJoyGain": 6,
@@ -917,6 +917,250 @@
       "tip": "When the pet is awake and healthy, it hops between a few spots near the middle and takes a short wander when happy. Movement stops during sleep and the sick blink, pauses during a rhythm round, and turns off with reduced motion.",
       "note": "Issue #20. Pet movement is visual only. In Play, the pet wrapper (#gamePetWrap) moves with --pet-x and --pet-y in percent of its own size. Awake and healthy, it hops to a different idle spot every idleIntervalSeconds (6 s): center, left, right, up-left or up-right; happyBounce() starts a short wander (happyWander route: left, up-right, right, center, 0.4 s per spot). On a small screen (media max-width 899px) the offsets shrink by smallScreenRange (x 0.45, y 0.3), so the pet stays near the center. Egg, angel, sleep and the sick blink (Care 0) return the pet to center and stop movement; an active rhythm round also pauses movement. Movement stays clear of the care meter, the rhythm prompt, props and corner badges, and the pet wrapper moves with the pet, so taps and keys still work. prefers-reduced-motion: reduce turns movement off in CSS and JS. Movement is not saved and adds no save field; no Care, Joy, timer, grade, sound or sprite changes, and no sprite is added (the sprite count stays 126); Sprite demo is unchanged."
     },
+    "messRoom": {
+      "issue": 21,
+      "position": "floor bottom-left",
+      "placement": {
+        "left": "19%",
+        "bottom": "10%"
+      },
+      "size": {
+        "minPx": 26,
+        "scale": "6.2%",
+        "maxPx": 48
+      },
+      "hitArea": {
+        "smallScreenMinPx": 44
+      },
+      "art": "inline 16x16 pixel-art SVG pile, ink outline and multiply blend",
+      "visibleWhen": "dirty and stage is baby, child, teen or adult",
+      "sameMessRules": {
+        "feedsPerMess": 3,
+        "messDrain": true,
+        "calls": "R22-R24 unchanged",
+        "clean": "R21 unchanged"
+      },
+      "respectsReducedMotion": true,
+      "visualOnly": true,
+      "tip": "The mess now sits on the floor of the room: tap the pile to clean it.",
+      "note": "Issue #21. The mess is drawn as a pixel pile on the floor of the pixel display inside #gameLcd (#gameMess) at the bottom-left (left 19%, bottom 10%; pile size clamp(26px, 6.2%, 48px)). The corner badge card (cream background, ink border, shadow) is gone; the pile is inline pixel art with an ink outline and multiply blend, so it stays visible on every LCD color and during the sick blink. The pile is the #gameMess button itself: it keeps the same aria-label and tap-to-clean handler, and a transparent expanded hit area (::before, at least 44 px on small screens) keeps a full button-sized tap target around the pile. The mess shows while the pet is dirty in baby, child, teen or adult, the same as before, and the pile sits behind the pet so the pet stays easy to see. The pile wiggle turns off with prefers-reduced-motion: reduce. Tap-to-clean and the mess rules do not change: every 3 Feeds while clean adds the mess (R19), an awake dirty pet loses 1 extra Joy per second (R20), the player taps the pile to clean it (R21), and the attention call rules stay on R22-R24. There is no Care, Joy, timer, grade, save field, sound or sprite change, and no sprite is added (the sprite count stays 126); Sprite demo is unchanged. The Play tip adds: 'The mess now sits on the floor of the room: tap the pile to clean it.'"
+    },
+    "lineHome": {
+      "issue": 22,
+      "element": "gameHome",
+      "attribute": "data-lineage",
+      "byLineage": {
+        "dawn": {
+          "label": "Sunrise hill",
+          "art": "a pale sun over a low hill on the floor"
+        },
+        "moss": {
+          "label": "Meadow with a plant",
+          "art": "green grass and a small flower"
+        },
+        "star": {
+          "label": "Night sky with a moon and stars",
+          "art": "a crescent moon, stars and a low night hill"
+        }
+      },
+      "viewBox": "0 0 44 40",
+      "placement": "edges and floor of the display; center left clear for the pet",
+      "blend": "multiply",
+      "layerOrder": [
+        "home",
+        "props",
+        "mess",
+        "pet"
+      ],
+      "stageRange": "every stage from egg to adult on the pet's line; an angel keeps its line room",
+      "static": true,
+      "visualOnly": true,
+      "tip": "Each pet line has its own room: Dawn a sunrise hill, Moss a meadow with a plant, and Star a night sky with a moon and stars.",
+      "note": "Issue #22. Each pet line has its own simple pixel-art room in the pixel display, inside #gameHome behind the props, mess and pet. renderGame() sets data-lineage on #gameLcd from g.lineage, and CSS shows the matching inline SVG: Dawn a sunrise hill (a pale sun over a low hill along the floor), Moss a meadow with a plant (green grass and a small flower), Star a night sky with a moon and stars (a crescent moon, stars and a low night hill). The art is a 44x40 pixel grid that fills the display, drawn at the edges and floor with multiply blend, so the center stays clear and the pet stays in front and easy to see on every LCD color and during the sick blink. The room shows for every stage from egg to adult on each line; an angel keeps its line room. The art is static and visual only: no Care, Joy, timer, grade, growth rule, save field, sound or sprite change, and no sprite is added (the sprite count stays 126); the Play tip adds the room sentence; Sprite demo is unchanged (R18)."
+    },
+    "floor": {
+      "issue": 23,
+      "element": "gameFloor",
+      "position": "strip along the bottom of the pixel display",
+      "strip": {
+        "viewBox": "0 0 44 5",
+        "cellsWide": 44,
+        "cellsHigh": 5,
+        "rows": "bottom 5 rows of the 44x40 room grid (rows 35 to 39)",
+        "colors": {
+          "sand": "#f3e1b4",
+          "rim": "#e6cc94",
+          "pebble": "#d9bd85",
+          "glint": "#fbf0d0"
+        },
+        "base": "#e6cc94"
+      },
+      "items": [
+        {
+          "key": "bowl",
+          "label": "Food bowl",
+          "showsDuring": "Feed",
+          "when": "accepted Feed for bowlSeconds, then hides",
+          "position": "floor bottom-right",
+          "placement": {
+            "rightCellsFromCenter": 12,
+            "bottomCells": 3,
+            "sizeCells": 4,
+            "phone": {
+              "rightCellsFromCenter": 10,
+              "sizeCells": 3
+            }
+          }
+        },
+        {
+          "key": "pillow",
+          "label": "Pillow",
+          "showsDuring": "nap time",
+          "when": "asleep (not egg, angel or sick)",
+          "position": "floor bottom-center",
+          "placement": {
+            "leftCellsFromCenter": 3,
+            "bottomCells": 3,
+            "sizeCells": 5,
+            "phone": {
+              "leftCellsFromCenter": 2,
+              "sizeCells": 3
+            }
+          }
+        },
+        {
+          "key": "ball",
+          "label": "Ball",
+          "showsDuring": "Play",
+          "when": "an active rhythm round",
+          "position": "floor bottom-left-center",
+          "placement": {
+            "leftCellsFromCenter": 7,
+            "bottomCells": 3,
+            "sizeCells": 3,
+            "phone": {
+              "leftCellsFromCenter": 5,
+              "sizeCells": 2
+            }
+          }
+        }
+      ],
+      "bowlSeconds": 2.5,
+      "attributes": {
+        "bowl": "data-bowl",
+        "pillow": "data-pillow",
+        "ball": "data-ball"
+      },
+      "art": "inline 16x16 pixel-art SVGs with ink outlines and multiply blend, crisp edges on phones",
+      "blend": "multiply",
+      "layerOrder": [
+        "home",
+        "floor",
+        "props",
+        "mess",
+        "pet"
+      ],
+      "respectsReducedMotion": true,
+      "visualOnly": true,
+      "tip": "The room has a floor along the bottom: a food bowl shows during Feed, a pillow at nap time and a ball during Play.",
+      "note": "Issue #23. The extra room now has a pixel floor: a pale sand strip along the bottom of the pixel display inside #gameFloor, on the bottom 5 rows of the 44x40 room grid (viewBox 0 0 44 5, height 12.5%), behind the props, mess and pet and above the line room. It is inline pixel art with crisp edges and multiply blend, so it stays crisp on phones. Three small inline 16x16 pixel-art items sit on the floor inside #gameFloor: a food bowl (bottom-right) shows for bowlSeconds (2.5 s) after an accepted Feed, a pillow (bottom-center) shows while the pet is asleep at nap time, and a ball (bottom-left-center) shows during a Play rhythm round. renderGame() sets data-bowl, data-pillow and data-ball on #gameLcd; feed() sets bowlTimer to FLOOR.bowlSeconds and stepGame() counts it down online only (not saved). The floor strip, bowl and ball stay visible on every LCD color and during the sick blink; the pillow hides during the sick blink; the ball hop turns off with prefers-reduced-motion: reduce. The floor and items are visual only: no Care, Joy, timer, grade, growth rule, save field, sound or sprite change, and no sprite is added (the sprite count stays 126); the Play tip adds the floor sentence; Sprite demo is unchanged (R18). The floor strip and items are sized in pet-pixel cells on the screen grid (R53)."
+    },
+    "grid": {
+      "issue": 24,
+      "element": "gameLcd",
+      "unit": "pet pixel",
+      "formula": "pet width / 16",
+      "petCells": 16,
+      "petCapPx": 192,
+      "desktopPx": 12,
+      "phonePx": 11.61,
+      "line": "1 px rgba(43, 47, 58, .07)",
+      "alignedTo": "the pet's resting top-left pixel edge",
+      "vars": [
+        "--px",
+        "--grid-x",
+        "--grid-y",
+        "--floor-bottom"
+      ],
+      "layoutFunction": "layoutGrid()",
+      "floor": {
+        "cellsWide": 44,
+        "cellsHigh": 5,
+        "base": "#e6cc94"
+      },
+      "floorItems": {
+        "bottomCells": 3,
+        "desktopCells": {
+          "bowl": 4,
+          "pillow": 5,
+          "ball": 3
+        },
+        "phoneCells": {
+          "bowl": 3,
+          "pillow": 3,
+          "ball": 2
+        }
+      },
+      "props": {
+        "desktopCells": 4,
+        "phoneCells": 3,
+        "rattleLeftCellsFromCenter": {
+          "desktop": 22,
+          "phone": 14
+        },
+        "plantRightCellsFromCenter": {
+          "desktop": 22,
+          "phone": 13
+        },
+        "windowRightCellsFromCenter": {
+          "desktop": 22,
+          "phone": 13
+        },
+        "bottomCells": 2,
+        "windowTopCellsAbovePetTop": {
+          "desktop": 5,
+          "phone": 0
+        }
+      },
+      "ui": {
+        "gridLines": "even at every display size and at the pet's 192 px cap",
+        "rhythmDots": "sit cleanly on the grid",
+        "careMeter": "sits cleanly on the grid",
+        "cornerButtons": "sit cleanly on the grid"
+      },
+      "visualOnly": true,
+      "tip": "The screen grid now matches the pet's pixels: each grid cell is one pet pixel, and the floor and props sit on the same grid.",
+      "note": "Issue #24. The Play screen grid is sized to the pet's pixels: one grid cell is pet width / 16 (12 px at the 192 px pet cap on desktop, 11.61 px on a 390 x 844 phone), with faint 1 px lines (rgba(43, 47, 58, .07)) aligned to the pet's resting top-left pixel edge, so the pet, floor and props sit on one pixel lattice. layoutGrid() sets --px, --grid-x, --grid-y and --floor-bottom on #gameLcd on load, on resize, when the Play view opens and when the display changes size; #gameLcd::after draws the grid. The floor strip (44 x 5 cells, with a rim base to the bottom edge), the floor items (bowl 4, pillow 5 and ball 3 cells; 3, 3 and 2 on phones) and the props (4 cells; 3 on phones) are sized in whole pet-pixel cells and placed on grid lines, and the props stand on the floor. The grid stays faint, the pet stays crisp on desktop and phone sizes, and the rhythm dots, care meter and corner badges sit cleanly on the grid. visual only: no Care, Joy, timer, grade, growth, save field, sound or sprite change, and no sprite is added (the sprite count stays 126); the Play tip adds the grid sentence; Sprite demo is unchanged (R18)."
+    },
+    "sleepDim": {
+      "issue": 25,
+      "element": "gameLcd",
+      "attribute": "data-asleep",
+      "showsWhen": "the pet is asleep in baby, child, teen or adult and not sick (the same asleep check as the pillow and the Zzz mark)",
+      "veil": ".game-lcd::before",
+      "veilZIndex": 3,
+      "veilBackground": "radial-gradient(circle at 50% 46%, rgba(22, 32, 66, .08) 0, rgba(22, 32, 66, .22) 100%)",
+      "veilBlend": "multiply",
+      "layers": {
+        "grid": 0.5,
+        "room": 0.55,
+        "floor": 0.55,
+        "props": 0.55
+      },
+      "meterZIndex": 4,
+      "zzzZIndex": 4,
+      "transition": "opacity .7s ease",
+      "respectsReducedMotion": true,
+      "ui": {
+        "zzz": "stays visible above the night veil",
+        "sickBlink": "stays clear: a sick pet is not asleep, so the dim hides and the red border blink is unchanged",
+        "lcdColors": "soft on every LCD color",
+        "reducedMotion": "instant dim with no transition; the Zzz float and sleep breathe turn off"
+      },
+      "visualOnly": true,
+      "tip": "When the pet sleeps, the screen dims like a night light: the grid and room go soft, the Zzz mark stays visible, and the screen comes back when the pet wakes.",
+      "note": "Issue #25. While the pet sleeps, #gameLcd carries data-asleep=\"1\" from renderGame() (visual only, not saved). A night veil on .game-lcd::before (z-index 3, multiply blend, radial gradient rgba(22, 32, 66, .08) to rgba(22, 32, 66, .22)) fades in over the pet and room, the grid (#gameLcd::after) drops to opacity .5 and the line room, floor strip and props drop to .55. The Zzz mark and care meter stay above the veil (z-index 4), so the Zzz mark stays visible. The screen comes back to normal when the pet wakes. An egg and an angel are not asleep and do not dim. A sick pet is not asleep, so the dim hides during the sick blink and the red border blink stays clear. The look is soft on every LCD color (sage, cloud, amber, peach). The .7 s opacity transition turns off with prefers-reduced-motion: reduce, and the Zzz float and sleep breathe turn off there too. Visual only: no sleep timer, Care, Joy, grade, growth, save field, sound or sprite change, and no sprite is added (the sprite count stays 126); the Play tip adds the sleep dim sentence; Sprite demo is unchanged (R18)."
+    },
     "memories": {
       "storageKey": "tamaphony-angels-v1",
       "version": 1,
@@ -1272,8 +1516,8 @@
       "issue": 14,
       "name": "Tamaphony",
       "package": "com.treytomes.tamaphony",
-      "versionName": "1.3.0",
-      "versionCode": 4,
+      "versionName": "2.0.0",
+      "versionCode": 6,
       "shell": "WebView",
       "shellClass": "MainActivity",
       "sourceDir": "files/android",
@@ -1300,30 +1544,42 @@
       "backgroundSave": "onPause sends a pagehide event so saveGame() runs before the WebView pauses; a killed app reloads through the normal save and offline catch-up (R29)",
       "fullscreenApi": "the page Full screen button hides itself when the browser has no Fullscreen API; the app is already full screen",
       "signing": {
-        "keystore": "files/android/keystore/tamaphony-release.keystore",
-        "properties": "files/android/keystore.properties",
-        "alias": "tamaphony",
+        "status": "pending owner key creation",
+        "storage": "private, outside the repository; owner-held key and protected GitHub release environment",
+        "keystore": "tamaphony-release-v2.keystore (not committed)",
+        "alias": "tamaphony-release-v2",
         "storeType": "PKCS12",
         "keyAlgorithm": "RSA 4096",
         "validityDays": 10000,
         "scheme": "APK Signature Scheme v2",
-        "signerSha256": "c8ff93666f558bdbb89fb9fe77ee26e8c0e9975a2226ff6446a482ae12ffc4e7",
-        "note": "The direct-download key lives in the repository so builds stay reproducible and updates keep the same signature. For Google Play use Play App Signing or make a new private upload key and keep it out of the repository."
+        "signerSha256": "",
+        "environment": "release",
+        "secrets": [
+          "ANDROID_KEYSTORE_BASE64",
+          "ANDROID_KEYSTORE_PASSWORD",
+          "ANDROID_KEY_PASSWORD"
+        ],
+        "signerVariable": "ANDROID_RELEASE_SIGNER_SHA256",
+        "oldKeyStatus": "compromised: the old key was in the public repository and must not be used",
+        "note": "The new key is created and stored by the owner outside the repository. Normal builds do not use it. The release workflow reads it only from the protected release environment and records the signer fingerprint after it is created. No key or password is stored in the repository; the old in-repository key is removed and retired."
       },
       "publish": {
         "decision": "direct APK download now; Google Play later",
         "directApk": true,
         "googlePlay": false,
-        "releaseTag": "v1.3.0",
-        "releaseAsset": "tamaphony-1.3.0.apk",
-        "downloadUrl": "https://github.com/treytomes/tamaphony/releases/download/v1.3.0/tamaphony-1.3.0.apk",
-        "releaseUrl": "https://github.com/treytomes/tamaphony/releases/tag/v1.3.0",
+        "releaseTag": "v2.0.0",
+        "releaseAsset": "tamaphony-2.0.0.apk",
+        "downloadUrl": "https://github.com/treytomes/tamaphony/releases/download/v2.0.0/tamaphony-2.0.0.apk",
+        "releaseUrl": "https://github.com/treytomes/tamaphony/releases/tag/v2.0.0",
         "downloadPage": "android.html",
         "gameLink": "android.html",
-        "apkInRepo": "files/android/dist/tamaphony-1.3.0.apk",
+        "status": "awaiting new signing key",
+        "apkInRepo": "files/android/dist/tamaphony-2.0.0.apk",
         "buildInfo": "files/android/dist/BUILD-INFO.json",
         "buildCommand": "cd files/android && ./gradlew assembleRelease && python3 publish_apk.py",
         "workflow": ".github/workflows/android.yml",
+        "releaseWorkflow": ".github/workflows/release.yml",
+        "oldApksRemoved": true,
         "storeNeeds": {
           "appName": "Tamaphony",
           "icon": "files/tamaphony/icons/icon-512.png; launcher mipmaps from icon-maskable-512.png",
@@ -1334,15 +1590,79 @@
             "files/tamaphony/pwa-offline-child.png"
           ],
           "privacyNote": "files/android/PRIVACY.md and the Privacy note section on android.html",
-          "signingKey": "files/android/keystore/tamaphony-release.keystore (alias tamaphony)",
+          "signingKey": "private new release key held by the owner outside the repository (alias tamaphony-release-v2); never committed",
           "blockers": [
+            "the owner's new private release key and signer fingerprint",
             "the owner's Google Play Console account and one-time fee",
             "store listing and review",
-            "a private upload key (Play App Signing) kept out of the repository"
+            "Play App Signing upload key kept out of the repository"
           ]
         }
       },
-      "note": "Android app for Issue #14. A WebView shell wraps the published game: the build copies the files from files/tamaphony into assets/www, so the app works offline and asks for no permissions. Direct APK download comes first; Google Play comes later when the owner has a Play Console account, a private upload key and a store listing."
+      "note": "Android app for Issue #14. A WebView shell wraps the published game: the build copies the files from files/tamaphony into assets/www, so the app works offline and asks for no permissions. The v2.0.0 clean-key release is a fresh install with a new private key and no migration from old releases. Direct APK download comes first; Google Play comes later when the owner has a Play Console account, Play App Signing and a store listing."
+    },
+    "appShell": {
+      "issue": 26,
+      "topBarPx": 56,
+      "bottomBarPx": 64,
+      "tapTargetPx": 48,
+      "tabs": [
+        "Play",
+        "Pet",
+        "Guide"
+      ],
+      "menu": [
+        "Sprite demo",
+        "Download for Android"
+      ],
+      "portraitMaxPx": 560,
+      "wideMaxPx": 960,
+      "play": {
+        "noScrollAt": [
+          "360 x 640",
+          "390 x 844",
+          "412 x 915",
+          "640 x 360 landscape"
+        ],
+        "shows": [
+          "stage header",
+          "pixel display",
+          "short status strip",
+          "stage progress",
+          "Care and Joy bars",
+          "Feed and Play buttons"
+        ],
+        "hides": [
+          "tip",
+          "lesson card",
+          "trait chips",
+          "memory card",
+          "new egg picker",
+          "Start fresh",
+          "Android link",
+          "Feed and Play subtitles"
+        ]
+      },
+      "pet": [
+        "summary",
+        "growth grades",
+        "3 trait rows with the full lesson and effect",
+        "memory list (newest 5)",
+        "New egg",
+        "Start fresh"
+      ],
+      "guide": [
+        "full gameTip copy in expandable sections",
+        "Feed subtitle",
+        "Play subtitle"
+      ],
+      "angelAction": "Hatch a new egg",
+      "confirmBeforeClearingLivingPet": true,
+      "spriteDemo": "opened only from the top menu on its own screen with a back arrow; the bottom tabs hide there; controls and behavior do not change",
+      "clock": "the pet runs on Play, Pet and Guide; only Sprite demo pauses it; leaving Play ends an active rhythm round",
+      "visualOnly": true,
+      "tip": "Use the Play, Pet and Guide tabs at the bottom; Sprite demo and the Android download are in the top menu.",
+      "note": "Issue #26. The page is now an app shell like a normal Android app: a 56 px top bar (title, sound toggle, web-only full screen button, menu) and a 64 px bottom bar with 3 tabs (Play, Pet, Guide), 48 px tap targets, portrait content centered at max 560 px and wide screens at max 960 px; flat paper look with sans-serif app text and 12-16 px cards while the pixel LCD stays. The menu holds Sprite demo and Download for Android (hidden in the Android app through in-android-app). Play shows the stage header, a flexible pixel display, a short status strip, stage progress, compact Care and Joy bars and icon + label Feed and Play buttons, and does not scroll at 360 x 640, 390 x 844, 412 x 915 or 640 x 360 landscape. The larger text blocks moved to the Pet screen (summary and growth grades, 3 trait rows with the full lesson and effect, latest trait lesson, memory list with the newest 5 and the egg memory card, New egg, Start fresh) and the Guide screen (the full gameTip copy in expandable sections plus the Feed and Play subtitles). Clearing a living pet asks for confirmation first, and a new egg opens the Play tab. In angel state Feed and Play give way to Hatch a new egg, which opens the Pet tab at the New egg card. Sprite demo opens only from the menu on its own screen with a back arrow, with the bottom tabs hidden; its controls and behavior do not change. The pet keeps running on Play, Pet and Guide; only Sprite demo pauses the clock; leaving Play ends an active rhythm round. No gameplay, save field, sound or sprite changes, and no sprite is added (the sprite count stays 126)."
     }
   },
   "rules": [
@@ -1367,10 +1687,11 @@
       "id": "R02-PAUSE-CLOCK",
       "scope": "both",
       "when": [
-        "one view is open and the other view is hidden, or browser timers pause while the page stays open"
+        "any view except Sprite demo is open (Play, Pet or Guide) and another view is hidden, or browser timers pause while the page stays open"
       ],
       "then": [
-        "only the open view's clock runs",
+        "the pet clock runs on Play, Pet and Guide; only Sprite demo pauses it (R55)",
+        "the Sprite demo clock runs only while its own screen is open",
         "a browser timer pause while the page stays open does not advance game time; the open view resumes from its last state",
         "closing the page stops the clock; on the next load, Play applies offline progress (R29) for the time since the save",
         "Sprite demo has no save and no offline progress"
@@ -1544,7 +1865,8 @@
         "timer := 0, terminal state; the pet can no longer be fed or played",
         "clear mess, call, stomach fullness, stuffy timer, sleepiness, sleep state, the Play cooldown (R42) and any rhythm round (R37); sprite := state-angel; play the angel sound; Play saves once",
         "when the pet becomes an angel, add its R39 memory to the local memory list: name (short name of its last form sprite), lineage, learned traits and lifespan (seconds from egg start to angel)",
-        "sick clock resets to 0 only when care > 0 (digestion raises care above 0 after feeding, or the Shy Start care cushion), or on a new egg (R01); a new stage does not reset it (R13)"
+        "sick clock resets to 0 only when care > 0 (digestion raises care above 0 after feeding, or the Shy Start care cushion), or on a new egg (R01); a new stage does not reset it (R13)",
+        "in the Play screen the angel state replaces Feed and Play with the Hatch a new egg button, which opens the Pet tab at the New egg card (R55)"
       ],
       "source": "gameTick(), tick()"
     },
@@ -1634,14 +1956,15 @@
       "id": "R18-DEMO-BENCH",
       "scope": "demo",
       "when": [
-        "the Sprite demo view is open"
+        "the Sprite demo screen is open (opened only from the top menu, with a back arrow; the bottom tabs hide there, R55)"
       ],
       "then": [
         "it is an unsaved test bench: no localStorage save, no joy gauge, no mess, no attention call, no full stomach, no stuffy tummy (R36), no sleep, no reactions to care (R30-R32), no dreams (R33), no trait effects (R34), no rhythm toy (R37), no Play cooldown (R42), no favorites (R35) no growth checkpoints (R38) and no memories of angels (R39)",
         "growth mode uses stages.*.demoSeconds, starts care at gauges.care.demoStart, and follows R03-R06, R11-R15",
         "growth mode does not decay care during egg; after hatching it decays at the slider rate, default demo.careDecayDefaultPerSecond",
         "Feed adds demo.feed.careGain (15) to Care at once and is allowed in every stage; Skip stage forces the next transition using the current average or current care",
-        "free play lets the player pick any sprite and move the Care slider; care 0 shows sick but never advances to angel"
+        "free play lets the player pick any sprite and move the Care slider; care 0 shows sick but never advances to angel",
+        "the Sprite demo controls and behavior stay the same; only its way in changes (R55)"
       ],
       "source": "newLife(), evolve(), tick(), #feed, #skip, #mode"
     },
@@ -1993,7 +2316,7 @@
         "at round end a favorite Play flashes its lineage favorite message and does the happy bounce (R35); any other Play flashes 'Wheee!' and pops the pet",
         "tapping the pet or the Play button during a round is a rhythm tap only: it does not answer a call, wake the pet, or play the pet voice",
         "no rhythm round starts for a refused Play ('Too hungry...', R31), during the Play cooldown ('Catch your breath!', R42), at Care 0 ('Too weak...'), while asleep, in egg or in angel",
-        "a round ends at once, with no more beats and no more Joy, when the pet falls asleep (R26), gets sick at Care 0 (R11), grows to a new stage (R05), becomes an angel (R12), starts a new egg (R01), loads a save (R17) or switches to Sprite demo (R02)",
+        "a round ends at once, with no more beats and no more Joy, when the pet falls asleep (R26), gets sick at Care 0 (R11), grows to a new stage (R05), becomes an angel (R12), starts a new egg (R01), loads a save (R17) or leaves Play (Pet, Guide or Sprite demo; R02, R55)",
         "rounds are not saved: a reload mid-round loads the saved pet with no active round; offline catch-up (R29) has no rhythm taps and adds no round Joy",
         "a good hit plays the pet voice and a hop plays the select sound; the round shows a mini-game overlay (#gameRhythm) with the prompt 'Tap when the pet hops!' and one dot per beat (yellow open, green hit, red miss), and the pet does a hop animation (.beat): page UI, not a new sprite",
         "an accepted Play that is the pet's first Play flashes checkpoints.messages.play ('First Play! ★') with the gold cheer style when the round starts (R38); it does not change the round",
@@ -2113,17 +2436,22 @@
         "the game is packaged as an Android app, or the shell, bundled assets, signing key, publish route or download page changes"
       ],
       "then": [
-        "androidApp sets the app: name Tamaphony, package com.treytomes.tamaphony, versionName 1.3.0 (versionCode 4), compileSdk 35, targetSdk 35, minSdk 24 (Android 7.0)",
+        "androidApp sets the app: name Tamaphony, package com.treytomes.tamaphony, versionName 1.4.0 (versionCode 5), compileSdk 35, targetSdk 35, minSdk 24 (Android 7.0)",
         "the shell is a WebView (MainActivity) that bundles the published game files from files/tamaphony into assets/www at build time and serves them from the local HTTPS origin https://appassets.androidplatform.net/ (entry /lcd-demo.html); sw.js and android.html are not bundled; files/tamaphony stays the one source of truth and R01-R42 stay the same",
         "the app asks for no permissions: no INTERNET permission, no network requests, no remote content and cleartext traffic off; links to other sites open in the device browser",
         "offline play: the game starts with no network because every asset is inside the APK; sound: Web Audio starts after the first tap (mediaPlaybackRequiresUserGesture true); saving: DOM storage is on and the pet saves to localStorage; full screen: the app is always immersive (status and navigation bars hidden, edge to edge) and the page hides its Full screen button when the browser has no Fullscreen API",
         "onPause sends a pagehide event so saveGame() runs before the WebView pauses; allowBackup is false so the save stays on the device; a killed app reloads through the normal save and offline catch-up (R29)",
         "the Android download link on the game page shows only in browsers: onPageFinished adds the class in-android-app and the link hides; android.html is not bundled",
-        "the release APK is signed with the R43 key (APK Signature Scheme v2) and built by ./gradlew assembleRelease in files/android; publish_apk.py copies it to files/android/dist/tamaphony-1.3.0.apk, writes files/android/dist/BUILD-INFO.json and fills the size and SHA-256 on android.html",
-        "publish decision: direct APK download now from GitHub release v1.3.0 (asset tamaphony-1.3.0.apk), linked from android.html and the game page; Google Play later: it needs the owner's Play Console account, a one-time fee, a store listing, screenshots, a privacy note and a private upload key (Play App Signing)",
-        "store items: app name Tamaphony; icon files/tamaphony/icons/icon-512.png and launcher mipmaps from the maskable icon; screenshots in files/tamaphony; privacy note in files/android/PRIVACY.md and on android.html; signing key files/android/keystore/tamaphony-release.keystore (alias tamaphony)",
-        "the release build is checked: gradle assembleRelease builds; aapt2 badging shows package com.treytomes.tamaphony, versionName 1.3.0, minSdk 24, targetSdk 35 and no permissions; apksigner verifies the v2 signature; the APK holds 126 sprites, 5 icons, lcd-demo.html, rules.js, rules.json, sfx.js and manifest.webmanifest, and the bundled bytes match files/tamaphony; audit_rules.py checks BUILD-INFO.json, the APK and android.html",
-        "the web page service worker cache is tamaphony-v26 and caches android.html; the Android shell does not use the service worker"
+        "clean-key release: the old in-repository key is compromised and removed; v2.0.0 is a fresh install with no migration, bridge or save export/import; the old app must be uninstalled and the old saved pet, angel memories and sound setting are lost",
+        "the new release key is private and held outside the repository; builds sign only when TAMAPHONY_KEYSTORE, TAMAPHONY_KEYSTORE_PASSWORD, TAMAPHONY_KEY_ALIAS and TAMAPHONY_KEY_PASSWORD are supplied; normal builds and android.yml never use release credentials",
+        "release.yml uses the protected release environment with ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_PASSWORD secrets plus ANDROID_KEY_ALIAS and ANDROID_RELEASE_SIGNER_SHA256 variables; it checks the APK signer against the expected new fingerprint, rejects the retired fingerprint and deletes the temporary key",
+        "no keystore, keystore.properties, private key or password is stored in the repository; audit_rules.py rejects key files and the retired signer",
+        "the release APK is signed with the new private key (APK Signature Scheme v2) and built by ./gradlew assembleRelease in files/android; publish_apk.py reads the signer from the built APK, copies it to files/android/dist/tamaphony-2.0.0.apk, writes files/android/dist/BUILD-INFO.json and fills the size and SHA-256 on android.html",
+        "publish decision: direct APK download now from GitHub release v2.0.0 (asset tamaphony-2.0.0.apk), linked from android.html and the game page; old releases signed with the retired key are not current downloads; Google Play later: it needs the owner's Play Console account, a one-time fee, a store listing, screenshots, a privacy note and Play App Signing",
+        "store items: app name Tamaphony; icon files/tamaphony/icons/icon-512.png and launcher mipmaps from the maskable icon; screenshots in files/tamaphony; privacy note in files/android/PRIVACY.md and on android.html; signing key held privately by the owner outside the repository (alias tamaphony-release-v2)",
+        "the fresh release build is checked: gradle assembleRelease builds with release-only credentials; aapt2 badging shows package com.treytomes.tamaphony, versionName 2.0.0, versionCode 6, minSdk 24, targetSdk 35 and no permissions; apksigner verifies the v2 signature and the expected new signer; the APK holds 126 sprites, 5 icons, lcd-demo.html, rules.js, rules.json, sfx.js and manifest.webmanifest, and the bundled bytes match files/tamaphony; audit_rules.py checks BUILD-INFO.json, the APK and android.html and rejects old keys and committed key files",
+        "the web page service worker cache is tamaphony-v41 and caches android.html; the Android shell does not use the service worker",
+        "version 2.0.0 (versionCode 6) is the fresh clean-key release: no gameplay, save, sound or sprite change, the APK still bundles 136 assets (126 sprites, 5 icons) and the page cache is tamaphony-v41"
       ],
       "source": "MainActivity.java (serveBundledAsset, enterImmersive, onPause, onPageFinished), files/android/app/build.gradle (syncWebAssets), files/android/publish_apk.py, files/tamaphony/android.html"
     },
@@ -2219,6 +2547,93 @@
         "movement is visual only and is not saved: no Care, Joy, timer, grade, save field, sound or sprite changes, and no sprite is added (the sprite count stays 126); the Play tip adds the movement sentence; Sprite demo is unchanged (R18)"
       ],
       "source": "renderGame(), stepGame(), movementStep(), happyBounce(), resetMovement()"
+    },
+    {
+      "id": "R50-MESS-ROOM",
+      "scope": "play",
+      "when": [
+        "Play shows a dirty pet in baby, child, teen or adult (renderGame)"
+      ],
+      "then": [
+        "messRoom (Issue #21) draws the mess as a pixel pile on the floor of the pixel display (#gameMess) at the bottom-left inside #gameLcd, with an ink outline and multiply blend, visible on every LCD color and during the sick blink",
+        "the corner badge card is gone: the pile is part of the room scene behind the pet, and a transparent expanded hit area keeps a full button-sized tap target around the pile on small screens",
+        "tap-to-clean (R21) and the mess rules (R19, R20, R22-R24) do not change: 3 Feeds while clean add the mess, an awake dirty pet loses 1 extra Joy per second, and the call rules stay the same",
+        "the pile wiggle turns off with prefers-reduced-motion: reduce; the mess is visual only: no Care, Joy, timer, grade, save field, sound or sprite change, and no sprite is added (the sprite count stays 126); the Play tip adds the mess room sentence; Sprite demo is unchanged (R18)"
+      ],
+      "source": "renderGame(), cleanMess()"
+    },
+    {
+      "id": "R51-LINE-HOME",
+      "scope": "play",
+      "when": [
+        "Play shows a pet in the pixel display (renderGame)"
+      ],
+      "then": [
+        "lineHome (Issue #22) gives each pet line its own simple pixel-art room in the pixel display (#gameHome) behind the props, mess and pet: Dawn a sunrise hill, Moss a meadow with a plant, and Star a night sky with a moon and stars",
+        "renderGame() sets data-lineage on #gameLcd from g.lineage and CSS shows the matching inline SVG; the art is a 44x40 pixel grid at the edges and floor with multiply blend, so the pet stays in front and easy to see on every LCD color and during the sick blink",
+        "the room shows for every stage from egg to adult on each line; the art is static and visual only: no Care, Joy, timer, grade, growth, save field, sound or sprite change, and no sprite is added (the sprite count stays 126); the Play tip adds the room sentence; Sprite demo is unchanged (R18)"
+      ],
+      "source": "renderGame()"
+    },
+    {
+      "id": "R52-FLOOR-ROOM",
+      "scope": "play",
+      "when": [
+        "Play shows a pet in the pixel display (renderGame)",
+        "or a Feed is accepted, the pet is asleep, or a Play rhythm round is active"
+      ],
+      "then": [
+        "floor (Issue #23) adds a pixel floor strip along the bottom of the pixel display (#gameFloor) behind the props, mess and pet: a pale sand strip on the bottom 5 rows of the 44x40 room grid (viewBox 0 0 44 5; drawn in 44 x 5 pet-pixel cells on the screen grid, R53), inline pixel art with crisp edges and multiply blend, so it stays crisp on phones and visible on every LCD color and during the sick blink",
+        "three small inline 16x16 pixel-art items sit on the floor: a food bowl (bottom-right) for 2.5 s after an accepted Feed, a pillow (bottom-center) while the pet sleeps at nap time, and a ball (bottom-left-center) during a Play rhythm round",
+        "renderGame() sets data-bowl, data-pillow and data-ball on #gameLcd; the bowl timer is not saved and counts down online only; the pillow hides during the sick blink; the ball hop turns off with prefers-reduced-motion: reduce",
+        "the floor and items are visual only: no Care, Joy, timer, grade, growth, save field, sound or sprite change, and no sprite is added (the sprite count stays 126); the Play tip adds the floor sentence; Sprite demo is unchanged (R18)"
+      ],
+      "source": "renderGame(), feed(), stepGame()"
+    },
+    {
+      "id": "R53-ALIGN-GRID",
+      "scope": "play",
+      "when": [
+        "Play shows a pet in the pixel display (layoutGrid, renderGame)"
+      ],
+      "then": [
+        "grid (Issue #24) sizes the Play screen grid to the pet's pixels: one grid cell is pet width / 16 (12 px at the 192 px pet cap on desktop, 11.61 px on a 390 x 844 phone), and the faint 1 px lines align with the pet's resting top-left pixel edge",
+        "layoutGrid() sets --px, --grid-x, --grid-y and --floor-bottom on #gameLcd on load, on resize, when the Play view opens and when the display size changes; #gameLcd::after draws the grid, so the grid lines stay even at every display size and at the 192 px pet cap",
+        "the floor strip (44 x 5 pet-pixel cells, with a rim base to the bottom edge), the floor items (bowl 4, pillow 5 and ball 3 cells; 3, 3 and 2 on phones) and the props (4 cells; 3 on phones) are sized in whole pet-pixel cells and sit on the grid; the props stand on the floor; the rhythm dots, care meter and corner badges sit cleanly on the grid",
+        "the grid is visual only: no Care, Joy, timer, grade, growth, save field, sound or sprite change, and no sprite is added (the sprite count stays 126); the Play tip adds the grid sentence; Sprite demo is unchanged (R18)"
+      ],
+      "source": "layoutGrid(), renderGame()"
+    },
+    {
+      "id": "R54-SLEEP-DIM",
+      "scope": "play",
+      "when": [
+        "Play shows a sleeping pet in the pixel display (renderGame)"
+      ],
+      "then": [
+        "sleepDim (Issue #25) dims the screen while the pet sleeps: #gameLcd gets data-asleep=\"1\" from renderGame() when the pet is asleep in baby, child, teen or adult and not sick (the same asleep check as the pillow and the Zzz mark), and data-asleep=\"0\" when the pet wakes",
+        "a night veil (.game-lcd::before, z-index 3, multiply blend, radial gradient rgba(22, 32, 66, .08) to rgba(22, 32, 66, .22)) fades in over the pet and room, the grid (#gameLcd::after) drops to opacity .5 and the line room, floor strip and props drop to .55, so the screen goes soft like a night light",
+        "the screen comes back to normal when the pet wakes; the Zzz mark and care meter stay above the veil (z-index 4), so the Zzz mark stays visible; an egg and an angel are not asleep and do not dim; a sick pet is not asleep, so the dim hides during the sick blink and the red border blink stays clear; the look is soft on every LCD color",
+        "the .7 s opacity transition turns off with prefers-reduced-motion: reduce, and the Zzz float and sleep breathe turn off there too; the dim is visual only: no sleep timer, Care, Joy, grade, growth, save field, sound or sprite change, and no sprite is added (the sprite count stays 126); the Play tip adds the sleep dim sentence; Sprite demo is unchanged (R18)"
+      ],
+      "source": "renderGame()"
+    },
+    {
+      "id": "R55-APP-SHELL",
+      "scope": "both",
+      "when": [
+        "the app opens, or the player picks a bottom tab, a menu item, a new egg or the back arrow"
+      ],
+      "then": [
+        "appShell (Issue #26) gives the page a normal Android app shell: a 56 px top bar (title, sound toggle, web-only full screen button, menu) and a 64 px bottom bar with 3 tabs (Play, Pet, Guide), 48 px tap targets, portrait content centered at max 560 px and wide screens at max 960 px, flat paper look with sans-serif app text and 12-16 px cards while the pixel LCD stays",
+        "the menu holds Sprite demo and Download for Android; the Android download link hides in the Android app through the existing in-android-app class; Sprite demo opens only from the menu on its own screen with a back arrow, and the bottom tabs hide there; its controls and behavior do not change (R18)",
+        "Play shows the stage header, a flexible pixel display, a short fixed-height status strip, stage progress, compact Care and Joy bars and the Feed and Play buttons (icon and label); it does not show the tip, lesson card, trait chips, memory card, new egg picker, Start fresh, Android link or Feed and Play subtitles; Play does not scroll at 360 x 640, 390 x 844, 412 x 915 or 640 x 360 landscape",
+        "the Pet screen holds the pet summary with growth grades, the latest trait lesson, 3 trait rows with the full lesson and effect text, the memory list (newest 5) with the egg memory card, New egg and Start fresh; clearing a living pet asks for confirmation first; after a new egg starts the Play tab opens",
+        "the Guide screen holds the full gameTip copy in expandable sections plus the Feed and Play subtitles",
+        "in angel state Play replaces Feed and Play with Hatch a new egg, which opens the Pet tab at the New egg card (R12)",
+        "the pet keeps running on Play, Pet and Guide; only Sprite demo pauses the clock (R02); leaving Play ends an active rhythm round (R37); no gameplay, save field, sound or sprite changes, and no sprite is added (the sprite count stays 126)"
+      ],
+      "source": "showView(), renderGame(), fitStage(), layoutGrid(), gameTick(), askNewEgg(), #menuBtn, #appMenu, #demoBack, #gameHatch"
     }
   ]
 }
