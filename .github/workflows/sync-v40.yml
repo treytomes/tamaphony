@@ -54,6 +54,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git rm -q .github/workflows/sync-v40.yml
-          git add -A
+          git add README.md files/tamaphony files/android
           git commit -m "Normal Android app shell (Issue #26, R55, appShell), rebuild the 1.4.0 APK and update docs"
-          git push origin HEAD:main
+          git push
