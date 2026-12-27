@@ -160,10 +160,10 @@ def main():
         "R37-RHYTHM-PLAY", "R38-GROWTH-CHECKPOINT", "R39-MEMORY-ANGEL", "R40-PATH-CHECK",
         "R41-PLAYTEST-PASS", "R42-PLAY-COOLDOWN", "R43-ANDROID-APP", "R44-GRADE-LINE",
         "R45-LIVE-AVERAGE", "R46-ADULT-WARNING", "R47-OFFLINE-GROWTH", "R48-ROOM-PROPS",
-        "R49-PET-MOVEMENT", "R50-MESS-ROOM",
+        "R49-PET-MOVEMENT", "R50-MESS-ROOM", "R51-LINE-HOME",
     ]
     check(rule_ids[-len(added_rules):] == added_rules,
-          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement and mess room rules R19-R50")
+          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement, mess room and line home rules R19-R51")
     for rule in rules["rules"]:
         if rule["id"] in added_rules:
             want_scope = "both" if rule["id"] in ("R40-PATH-CHECK", "R41-PLAYTEST-PASS", "R43-ANDROID-APP", "R44-GRADE-LINE") else "play"
@@ -174,7 +174,7 @@ def main():
                 "Human playtesting", "Sick clock carries over a new stage", "Play limit", "Independent Android app", "Feed-only grade line",
                 "Show the live stage Care average", "Adult status hides hungry and bored warnings",
                 "Offline time skips growth stages", "Add props as the pet grows", "Let the pet move around the screen",
-                "Show the mess in the room"):
+                "Show the mess in the room", "A home for each pet line"):
         check(done in backlog, f"BACKLOG.md must record the done task: {done}")
     check(len(re.findall(r"- \[ \] (.+)", backlog)) == 0,
           "BACKLOG.md must not keep built ideas as open checkboxes")
@@ -1170,8 +1170,8 @@ def main():
         f"then a {call['cooldownSeconds']}-second cooldown.",
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
-        "`R01` to `R50`", "BACKLOG.md",
-        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, petMovement, messRoom, grades",
+        "`R01` to `R51`", "BACKLOG.md",
+        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, petMovement, messRoom, lineHome, grades",
         "The `gradeLine` fact block records the Feed-only grade line change (Issue #15), the re-graded playtest runs and the 230-second simulation rerun.",
         "The `liveAverage` fact block records the live stage average display (Issue #16).",
         "The `adultStatus` fact block records the adult warning status order (Issue #17).",
@@ -1179,6 +1179,7 @@ def main():
         "The `roomProps` fact block records the room props that grow with the pet (Issue #19).",
         "The `petMovement` fact block records the pet movement (Issue #20).",
         "The `messRoom` fact block records the mess pile on the floor of the display (Issue #21).",
+        "The `lineHome` fact block records the simple room for each pet line (Issue #22).",
         "The egg and stage timers pause while the page is closed: the pet does not hatch or change stage",
         "a 2-minute break from a 14-second baby save stays a baby with 0:16 left",
         "an egg left closed stays an egg and cannot become an angel offline",
@@ -1253,7 +1254,7 @@ def main():
     for token in ("R39-MEMORY-ANGEL", "tamaphony-angels-v1", "memories.headStartJoy", "memories.maxEntries",
                   "In memory of", "gameMemory", "lifespan", "traits", "Sprite demo"):
         check(token in rules_md, f"RULES.md must describe the memories details: {token}")
-    check("`R01` to `R50`" in rules_md, "RULES.md must number the rules R01 to R50")
+    check("`R01` to `R51`" in rules_md, "RULES.md must number the rules R01 to R51")
     check("growth path check" in rules_md, "RULES.md must list growth path check in the facts")
     check("### Added in this pass (growth path check)" in rules_md,
           "RULES.md must record the growth path check pass")
@@ -1498,10 +1499,10 @@ def main():
     for token in ("files/android/", "files/tamaphony/android.html", "files/android/dist/tamaphony-1.3.0.apk",
                   "independent Android app", "WebView shell", "no INTERNET permission", "Google Play",
                   "Play App Signing", "PRIVACY.md", "tamaphony-release.keystore", "androidApp",
-                  "`R01` to `R50`", "tamaphony-1.3.0.apk", "v1.3.0"):
+                  "`R01` to `R51`", "tamaphony-1.3.0.apk", "v1.3.0"):
         check(token in readme, f"README is missing the Android app fact: {token!r}")
-    check('"./android.html"' in sw and "tamaphony-v35" in sw,
-          "sw.js must cache ./android.html under tamaphony-v35")
+    check('"./android.html"' in sw and "tamaphony-v36" in sw,
+          "sw.js must cache ./android.html under tamaphony-v36")
     for token in ('id="gameAndroidLink"', 'href="android.html"', ".in-android-app .game-android"):
         check(token in html, f"lcd-demo.html must contain: {token}")
 
@@ -1921,6 +1922,73 @@ def main():
     check("Show the mess in the room" in backlog and
           "[#21](https://github.com/treytomes/tamaphony/issues/21)" in backlog,
           "BACKLOG.md must record the mess room task with Issue #21")
+
+    # ---- A home for each pet line (R51, Issue #22) --------------------------
+    line_home = facts.get("lineHome", {})
+    for key in ("issue", "element", "attribute", "byLineage", "viewBox", "placement", "blend", "layerOrder",
+                "stageRange", "static", "visualOnly", "tip", "note"):
+        check(key in line_home, f"lineHome fact is missing {key}")
+    check(line_home.get("issue") == 22, "lineHome must record Issue #22")
+    check(line_home.get("element") == "gameHome" and line_home.get("attribute") == "data-lineage",
+          "lineHome must use #gameHome and data-lineage")
+    check(line_home.get("byLineage") == {
+        "dawn": {"label": "Sunrise hill", "art": "a pale sun over a low hill on the floor"},
+        "moss": {"label": "Meadow with a plant", "art": "green grass and a small flower"},
+        "star": {"label": "Night sky with a moon and stars", "art": "a crescent moon, stars and a low night hill"},
+    }, "lineHome.byLineage must give Dawn a sunrise hill, Moss a meadow with a plant and Star a night sky with a moon and stars")
+    check(line_home.get("viewBox") == "0 0 44 40", "lineHome.viewBox must be 0 0 44 40")
+    check(line_home.get("blend") == "multiply", "lineHome.blend must be multiply")
+    check(line_home.get("layerOrder") == ["home", "props", "mess", "pet"],
+          "lineHome.layerOrder must put the home behind the props, mess and pet")
+    check(line_home.get("static") is True and line_home.get("visualOnly") is True,
+          "lineHome must be static and visual only")
+    check("Each pet line has its own room: Dawn a sunrise hill, Moss a meadow with a plant, and Star a night sky with a moon and stars."
+          in line_home.get("tip", ""), "lineHome.tip must state the room sentence")
+    for token in ("Issue #22", "pixel-art room", "#gameHome", "data-lineage", "egg to adult",
+                  "edges and floor", "multiply blend", "every LCD color", "sick blink", "angel keeps its line room",
+                  "static", "visual only", "no sprite is added", "126", "Sprite demo is unchanged"):
+        check(token in line_home.get("note", ""), f"lineHome.note must state: {token}")
+    r51 = next((r for r in rules["rules"] if r["id"] == "R51-LINE-HOME"), {})
+    r51_text = json.dumps(r51, ensure_ascii=False)
+    check(r51.get("scope") == "play", "R51-LINE-HOME must have scope play")
+    for token in ("lineHome", "Issue #22", "#gameHome", "Dawn a sunrise hill", "Moss a meadow with a plant",
+                  "Star a night sky with a moon and stars", "data-lineage", "44x40", "edges and floor",
+                  "multiply blend", "every LCD color", "sick blink", "egg to adult", "static", "visual only",
+                  "no sprite is added", "126", "Sprite demo is unchanged"):
+        check(token in r51_text, f"R51-LINE-HOME must state: {token}")
+    for token in ('id="gameLcd" data-props="0" data-lineage="dawn"',
+                  '<!-- R51: each pet line has its own simple pixel room behind the props, mess and pet. -->',
+                  'class="game-home" id="gameHome" aria-hidden="true"',
+                  '<svg class="home home-dawn" viewBox="0 0 44 40" preserveAspectRatio="none" aria-hidden="true">',
+                  '<svg class="home home-moss" viewBox="0 0 44 40" preserveAspectRatio="none" aria-hidden="true">',
+                  '<svg class="home home-star" viewBox="0 0 44 40" preserveAspectRatio="none" aria-hidden="true">',
+                  'fill="#ffdc8a"', 'fill="#5c9c52"', 'fill="#ffdf70"',
+                  ".game-home {", "position: absolute; inset: 0; z-index: 0; pointer-events: none;",
+                  "mix-blend-mode: multiply;",
+                  '.game-lcd[data-lineage="dawn"] .home-dawn,',
+                  '.game-lcd[data-lineage="moss"] .home-moss,',
+                  '.game-lcd[data-lineage="star"] .home-star { display: block; }',
+                  "const HOME = F.lineHome;",
+                  'const homeLine = HOME.byLineage[g.lineage] ? g.lineage : "dawn";',
+                  "if (lcd.dataset.lineage !== homeLine) lcd.dataset.lineage = homeLine;",
+                  '" " + HOME.tip +'):
+        check(token in html, f"Play page must implement the line home wiring: {token}")
+    check(html.count('class="game-home" id="gameHome"') == 1, "the room layer must appear once in the page")
+    check('class="game-home" id="gameHome"' in html and 'id="gameProps"' in html and
+          html.find('class="game-home" id="gameHome"') < html.find('id="gameProps"'),
+          "the room layer must sit behind the props in the display")
+    check("### Added in this pass (a home for each pet line)" in rules_md,
+          "RULES.md must record the line home pass")
+    check("tamaphony-v36" in rules_md, "RULES.md must state the line home cache version tamaphony-v36")
+    for token in ("R51-LINE-HOME", "lineHome", "Issue #22", "data-lineage", "sunrise hill",
+                  "meadow with a plant", "night sky with a moon and stars", "44x40", "multiply blend",
+                  "egg to adult", "126", "Sprite demo is unchanged", "tamaphony-v36"):
+        check(token in rules_md, f"RULES.md must describe the line home details: {token}")
+    check("A home for each pet line" in backlog and
+          "[#22](https://github.com/treytomes/tamaphony/issues/22)" in backlog,
+          "BACKLOG.md must record the line home task with Issue #22")
+    check("- [ ] **A home for each pet line**" not in backlog,
+          "BACKLOG.md must not keep the line home idea in the open ideas")
 
     # ---- Version 1.3.0 release and room props ------------------------------
     check("### Version 1.3.0 (release tag)" in rules_md,

@@ -1,6 +1,6 @@
 {
   "schema": "tamaphony-rules/1",
-  "updated": "2026-12-24",
+  "updated": "2026-12-27",
   "description": "Declarative facts and IF-THEN rules for Tamaphony. This is a knowledge base, not an inference engine: the page reads facts from the generated rules.js and applies the rules directly.",
   "facts": {
     "stages": {
@@ -944,6 +944,39 @@
       "visualOnly": true,
       "tip": "The mess now sits on the floor of the room: tap the pile to clean it.",
       "note": "Issue #21. The mess is drawn as a pixel pile on the floor of the pixel display inside #gameLcd (#gameMess) at the bottom-left (left 19%, bottom 10%; pile size clamp(26px, 6.2%, 48px)). The corner badge card (cream background, ink border, shadow) is gone; the pile is inline pixel art with an ink outline and multiply blend, so it stays visible on every LCD color and during the sick blink. The pile is the #gameMess button itself: it keeps the same aria-label and tap-to-clean handler, and a transparent expanded hit area (::before, at least 44 px on small screens) keeps a full button-sized tap target around the pile. The mess shows while the pet is dirty in baby, child, teen or adult, the same as before, and the pile sits behind the pet so the pet stays easy to see. The pile wiggle turns off with prefers-reduced-motion: reduce. Tap-to-clean and the mess rules do not change: every 3 Feeds while clean adds the mess (R19), an awake dirty pet loses 1 extra Joy per second (R20), the player taps the pile to clean it (R21), and the attention call rules stay on R22-R24. There is no Care, Joy, timer, grade, save field, sound or sprite change, and no sprite is added (the sprite count stays 126); Sprite demo is unchanged. The Play tip adds: 'The mess now sits on the floor of the room: tap the pile to clean it.'"
+    },
+    "lineHome": {
+      "issue": 22,
+      "element": "gameHome",
+      "attribute": "data-lineage",
+      "byLineage": {
+        "dawn": {
+          "label": "Sunrise hill",
+          "art": "a pale sun over a low hill on the floor"
+        },
+        "moss": {
+          "label": "Meadow with a plant",
+          "art": "green grass and a small flower"
+        },
+        "star": {
+          "label": "Night sky with a moon and stars",
+          "art": "a crescent moon, stars and a low night hill"
+        }
+      },
+      "viewBox": "0 0 44 40",
+      "placement": "edges and floor of the display; center left clear for the pet",
+      "blend": "multiply",
+      "layerOrder": [
+        "home",
+        "props",
+        "mess",
+        "pet"
+      ],
+      "stageRange": "every stage from egg to adult on the pet's line; an angel keeps its line room",
+      "static": true,
+      "visualOnly": true,
+      "tip": "Each pet line has its own room: Dawn a sunrise hill, Moss a meadow with a plant, and Star a night sky with a moon and stars.",
+      "note": "Issue #22. Each pet line has its own simple pixel-art room in the pixel display, inside #gameHome behind the props, mess and pet. renderGame() sets data-lineage on #gameLcd from g.lineage, and CSS shows the matching inline SVG: Dawn a sunrise hill (a pale sun over a low hill along the floor), Moss a meadow with a plant (green grass and a small flower), Star a night sky with a moon and stars (a crescent moon, stars and a low night hill). The art is a 44x40 pixel grid that fills the display, drawn at the edges and floor with multiply blend, so the center stays clear and the pet stays in front and easy to see on every LCD color and during the sick blink. The room shows for every stage from egg to adult on each line; an angel keeps its line room. The art is static and visual only: no Care, Joy, timer, grade, growth rule, save field, sound or sprite change, and no sprite is added (the sprite count stays 126); the Play tip adds the room sentence; Sprite demo is unchanged (R18)."
     },
     "memories": {
       "storageKey": "tamaphony-angels-v1",
@@ -2261,6 +2294,19 @@
         "the pile wiggle turns off with prefers-reduced-motion: reduce; the mess is visual only: no Care, Joy, timer, grade, save field, sound or sprite change, and no sprite is added (the sprite count stays 126); the Play tip adds the mess room sentence; Sprite demo is unchanged (R18)"
       ],
       "source": "renderGame(), cleanMess()"
+    },
+    {
+      "id": "R51-LINE-HOME",
+      "scope": "play",
+      "when": [
+        "Play shows a pet in the pixel display (renderGame)"
+      ],
+      "then": [
+        "lineHome (Issue #22) gives each pet line its own simple pixel-art room in the pixel display (#gameHome) behind the props, mess and pet: Dawn a sunrise hill, Moss a meadow with a plant, and Star a night sky with a moon and stars",
+        "renderGame() sets data-lineage on #gameLcd from g.lineage and CSS shows the matching inline SVG; the art is a 44x40 pixel grid at the edges and floor with multiply blend, so the pet stays in front and easy to see on every LCD color and during the sick blink",
+        "the room shows for every stage from egg to adult on each line; the art is static and visual only: no Care, Joy, timer, grade, growth, save field, sound or sprite change, and no sprite is added (the sprite count stays 126); the Play tip adds the room sentence; Sprite demo is unchanged (R18)"
+      ],
+      "source": "renderGame()"
     }
   ]
 }
