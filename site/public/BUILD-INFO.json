@@ -6,8 +6,8 @@
   "minSdk": 24,
   "targetSdk": 35,
   "compileSdk": 35,
-  "bytes": 248759,
-  "sha256": "866e7e5bdddf815efb49f5ea7c82a53f7edda15317f78ee96458eea00dcfe6d0",
+  "bytes": 251179,
+  "sha256": "7e8b6226212494024196bdc3a97ceb6781cda2ac3433fd7d68b77864727e0caa",
   "signerSha256": "c8ff93666f558bdbb89fb9fe77ee26e8c0e9975a2226ff6446a482ae12ffc4e7",
   "signingScheme": "v2",
   "permissions": [],
@@ -15,9 +15,9 @@
   "sprites": 126,
   "icons": 5,
   "bundledAssets": {
-    "lcd-demo.html": "65a05868bbffd49779704a34a3c1e44593f37832b4eb2da7cffe0e78ed1d1e6e",
-    "rules.js": "966cd9269389433b9dfa5df701ceb3eff404fdc75ba34e0943290d546e60617c",
-    "rules.json": "743826bea7804272045bfcd32bafe656bc5c54b5cfd0f28673dfde827471be3a",
+    "lcd-demo.html": "c60155475b4b6aa0e4a5fd7d43e1a33ad8dd5767240ca1fd5cad7e4c28e4cc82",
+    "rules.js": "c5210578d348f262946ba92c259e560ee87d2cddd186b38584e8af8c1b280454",
+    "rules.json": "9402235e7c2c738124688f50bd720a58e75aa9c6378abfccd99f4be7b2092ee5",
     "sfx.js": "06145bbf673882695031590ebffdef8e267fe08d1ea5d6764e3889f0eb1ca10e",
     "manifest.webmanifest": "fab011e46e4a8bdbc01442ba300f172e0dd57005dd7cc72e5247837b7326e9e1"
   },

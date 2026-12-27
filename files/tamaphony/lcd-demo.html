@@ -308,6 +308,18 @@
     background-size: var(--px, 12px) var(--px, 12px);
     background-position: var(--grid-x, 0px) var(--grid-y, 0px);
   }
+  /* R54: the screen dims during sleep (visual only). The night veil sits above the pet and below the Zzz mark and care meter. */
+  .game-lcd::before {
+    content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+    background: radial-gradient(circle at 50% 46%, rgba(22, 32, 66, .08) 0, rgba(22, 32, 66, .22) 100%);
+    mix-blend-mode: multiply; opacity: 0; transition: opacity .7s ease;
+  }
+  .game-lcd::after, .game-home, .game-floor, .game-props { transition: opacity .7s ease; }
+  .game-lcd[data-asleep="1"]::before { opacity: 1; }
+  .game-lcd[data-asleep="1"]::after { opacity: .5; }
+  .game-lcd[data-asleep="1"] .game-home,
+  .game-lcd[data-asleep="1"] .game-floor,
+  .game-lcd[data-asleep="1"] .game-props { opacity: .55; }
   /* R51: each pet line has its own simple room background (static, visual only). */
   .game-home {
     position: absolute; inset: 0; z-index: 0; pointer-events: none;
@@ -518,10 +530,16 @@
   @keyframes g-beat-dot { to { transform: scale(1.35); } }
   .game-pet.sleeping img { animation: g-sleep-breathe 3.6s ease-in-out infinite; }
   @keyframes g-sleep-breathe { 50% { transform: translateY(2%) scale(1.015, .97); } }
+  /* R54: reduced motion turns the dim transition, the Zzz float and the sleep breathe off. */
+  @media (prefers-reduced-motion: reduce) {
+    .game-lcd::before, .game-lcd::after, .game-home, .game-floor, .game-props { transition: none; }
+    .g-zzz { animation: none; }
+    .game-pet.sleeping img { animation: none; }
+  }
   .g-meter {
     position: absolute; left: 14px; right: 14px; bottom: 12px; height: 10px;
     border: 2px solid var(--ink); border-radius: 7px;
-    background: rgba(255, 248, 236, .55); overflow: hidden; z-index: 2;
+    background: rgba(255, 248, 236, .55); overflow: hidden; z-index: 4;
   }
   .g-meter span { display: block; height: 100%; width: 78%; background: #4fa35c; transition: background .15s; }
   .game-device .keys { gap: clamp(22px, 3vw, 34px); }
@@ -767,7 +785,7 @@
       </div>
       <div class="stage-body">
         <div class="device game-device">
-          <div class="lcd game-lcd" id="gameLcd" data-props="0" data-lineage="dawn" data-bowl="0" data-pillow="0" data-ball="0">
+          <div class="lcd game-lcd" id="gameLcd" data-props="0" data-lineage="dawn" data-bowl="0" data-pillow="0" data-ball="0" data-asleep="0">
             <!-- R51: each pet line has its own simple pixel room behind the props, mess and pet. -->
             <div class="game-home" id="gameHome" aria-hidden="true">
               <svg class="home home-dawn" viewBox="0 0 44 40" preserveAspectRatio="none" aria-hidden="true">
@@ -1745,6 +1763,7 @@
   const HOME = F.lineHome;
   const FLOOR = F.floor;
   const GRID = F.grid;
+  const SLEEP_DIM = F.sleepDim;
   const GRADES = F.grades.scale;
   const GROWING_STAGES = F.progression.gradedStages;
   const ROUTE_LENGTH = F.progression.routeLengthByStage;
@@ -2492,6 +2511,9 @@
     const stuffyEl = $("gameStuffy");
     if (stuffyEl.hidden === stuffyShown) stuffyEl.hidden = !stuffyShown;
     lcd.classList.toggle("sick", sick);
+    // R54: the display dims while the pet sleeps (visual only; a sick, egg or angel pet is never dimmed).
+    const asleepNow = asleep ? "1" : "0";
+    if (lcd.dataset.asleep !== asleepNow) lcd.dataset.asleep = asleepNow;
     const propLevel = ROOM_PROPS.levelByStage[st] || 0;
     if (lcd.dataset.props !== String(propLevel)) lcd.dataset.props = String(propLevel);
     // R51: the room background follows the pet's line (Dawn, Moss or Star).
@@ -3195,6 +3217,7 @@
       " " + HOME.tip +
       " " + FLOOR.tip +
       " " + GRID.tip +
+      " " + SLEEP_DIM.tip +
       " If the page is closed, the pet stays in its stage and its growth timers pause (up to " +
       (F.offline.maxSeconds / 3600) + " hours), but it still loses Care at " + (F.play.careDecayPerSecond * F.offline.careDecayMultiplier) +
       " per second (" + Math.round(1 / F.offline.careDecayMultiplier) + " times slower) and can become an angel while you are away.";

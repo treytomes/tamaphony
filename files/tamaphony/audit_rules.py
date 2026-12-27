@@ -161,10 +161,10 @@ def main():
         "R41-PLAYTEST-PASS", "R42-PLAY-COOLDOWN", "R43-ANDROID-APP", "R44-GRADE-LINE",
         "R45-LIVE-AVERAGE", "R46-ADULT-WARNING", "R47-OFFLINE-GROWTH", "R48-ROOM-PROPS",
         "R49-PET-MOVEMENT", "R50-MESS-ROOM", "R51-LINE-HOME", "R52-FLOOR-ROOM",
-        "R53-ALIGN-GRID",
+        "R53-ALIGN-GRID", "R54-SLEEP-DIM",
     ]
     check(rule_ids[-len(added_rules):] == added_rules,
-          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement, mess room, line home, floor room and align grid rules R19-R53")
+          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement, mess room, line home, floor room, align grid and sleep dim rules R19-R54")
     for rule in rules["rules"]:
         if rule["id"] in added_rules:
             want_scope = "both" if rule["id"] in ("R40-PATH-CHECK", "R41-PLAYTEST-PASS", "R43-ANDROID-APP", "R44-GRADE-LINE") else "play"
@@ -176,7 +176,7 @@ def main():
                 "Show the live stage Care average", "Adult status hides hungry and bored warnings",
                 "Offline time skips growth stages", "Add props as the pet grows", "Let the pet move around the screen",
                 "Show the mess in the room", "A home for each pet line", "Pixel floor in the extra room",
-                "Align the screen grid with the pet pixels"):
+                "Align the screen grid with the pet pixels", "Dim the screen during sleep"):
         check(done in backlog, f"BACKLOG.md must record the done task: {done}")
     check(len(re.findall(r"- \[ \] (.+)", backlog)) == 0,
           "BACKLOG.md must not keep built ideas as open checkboxes")
@@ -1172,8 +1172,8 @@ def main():
         f"then a {call['cooldownSeconds']}-second cooldown.",
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
-        "`R01` to `R53`", "BACKLOG.md",
-        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, petMovement, messRoom, lineHome, floor, grid, grades",
+        "`R01` to `R54`", "BACKLOG.md",
+        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, petMovement, messRoom, lineHome, floor, grid, sleepDim, grades",
         "The `gradeLine` fact block records the Feed-only grade line change (Issue #15), the re-graded playtest runs and the 230-second simulation rerun.",
         "The `liveAverage` fact block records the live stage average display (Issue #16).",
         "The `adultStatus` fact block records the adult warning status order (Issue #17).",
@@ -1184,6 +1184,7 @@ def main():
         "The `lineHome` fact block records the simple room for each pet line (Issue #22).",
         "The `floor` fact block records the pixel floor strip and its room items (Issue #23).",
         "The `grid` fact block records the pet-pixel Play screen grid and the floor and props aligned to it (Issue #24).",
+        "The `sleepDim` fact block records the dimmed sleeping screen (Issue #25).",
         "The egg and stage timers pause while the page is closed: the pet does not hatch or change stage",
         "a 2-minute break from a 14-second baby save stays a baby with 0:16 left",
         "an egg left closed stays an egg and cannot become an angel offline",
@@ -1258,7 +1259,7 @@ def main():
     for token in ("R39-MEMORY-ANGEL", "tamaphony-angels-v1", "memories.headStartJoy", "memories.maxEntries",
                   "In memory of", "gameMemory", "lifespan", "traits", "Sprite demo"):
         check(token in rules_md, f"RULES.md must describe the memories details: {token}")
-    check("`R01` to `R53`" in rules_md, "RULES.md must number the rules R01 to R53")
+    check("`R01` to `R54`" in rules_md, "RULES.md must number the rules R01 to R54")
     check("growth path check" in rules_md, "RULES.md must list growth path check in the facts")
     check("### Added in this pass (growth path check)" in rules_md,
           "RULES.md must record the growth path check pass")
@@ -1503,10 +1504,10 @@ def main():
     for token in ("files/android/", "files/tamaphony/android.html", "files/android/dist/tamaphony-1.3.0.apk",
                   "independent Android app", "WebView shell", "no INTERNET permission", "Google Play",
                   "Play App Signing", "PRIVACY.md", "tamaphony-release.keystore", "androidApp",
-                  "`R01` to `R53`", "tamaphony-1.3.0.apk", "v1.3.0"):
+                  "`R01` to `R54`", "tamaphony-1.3.0.apk", "v1.3.0"):
         check(token in readme, f"README is missing the Android app fact: {token!r}")
-    check('"./android.html"' in sw and "tamaphony-v38" in sw,
-          "sw.js must cache ./android.html under tamaphony-v38")
+    check('"./android.html"' in sw and "tamaphony-v39" in sw,
+          "sw.js must cache ./android.html under tamaphony-v39")
     for token in ('id="gameAndroidLink"', 'href="android.html"', ".in-android-app .game-android"):
         check(token in html, f"lcd-demo.html must contain: {token}")
 
@@ -2050,7 +2051,7 @@ def main():
                   "prefers-reduced-motion: reduce", "visual only", "no sprite is added", "126",
                   "Sprite demo is unchanged"):
         check(token in r52_text, f"R52-FLOOR-ROOM must state: {token}")
-    for token in ('id="gameLcd" data-props="0" data-lineage="dawn" data-bowl="0" data-pillow="0" data-ball="0"',
+    for token in ('id="gameLcd" data-props="0" data-lineage="dawn" data-bowl="0" data-pillow="0" data-ball="0" data-asleep="0"',
                   '<!-- R52: pixel floor strip along the bottom of the room, with a bowl (Feed), pillow (nap) and ball (Play) (visual only). -->',
                   'class="game-floor" id="gameFloor" aria-hidden="true"',
                   '<svg class="floor-strip" viewBox="0 0 44 5" preserveAspectRatio="none" aria-hidden="true">',
@@ -2150,7 +2151,7 @@ def main():
                   "rhythm dots", "care meter", "corner badges", "visual only", "no sprite is added", "126",
                   "Sprite demo is unchanged"):
         check(token in r53_text, f"R53-ALIGN-GRID must state: {token}")
-    for token in ('id="gameLcd" data-props="0" data-lineage="dawn" data-bowl="0" data-pillow="0" data-ball="0"',
+    for token in ('id="gameLcd" data-props="0" data-lineage="dawn" data-bowl="0" data-pillow="0" data-ball="0" data-asleep="0"',
                   "/* R53: the Play screen grid is one pet pixel per cell, lined up with the pet's resting pixels (visual only). */",
                   ".game-lcd::after {",
                   "background-size: var(--px, 12px) var(--px, 12px);",
@@ -2203,6 +2204,96 @@ def main():
           "BACKLOG.md must record the align grid task with Issue #24")
     check("- [ ] **Align the screen grid with the pet pixels**" not in backlog,
           "BACKLOG.md must not keep the align grid idea in the open ideas")
+
+    # ---- Dim the screen during sleep (R54, Issue #25) ----------------------
+    sleep_dim = facts.get("sleepDim", {})
+    for key in ("issue", "element", "attribute", "showsWhen", "veil", "veilZIndex", "veilBackground", "veilBlend",
+                "layers", "meterZIndex", "zzzZIndex", "transition", "respectsReducedMotion", "ui", "visualOnly",
+                "tip", "note"):
+        check(key in sleep_dim, f"sleepDim fact is missing {key}")
+    check(sleep_dim.get("issue") == 25, "sleepDim must record Issue #25")
+    check(sleep_dim.get("element") == "gameLcd" and sleep_dim.get("attribute") == "data-asleep",
+          "sleepDim must use #gameLcd and data-asleep")
+    check("not sick" in sleep_dim.get("showsWhen", "") and "Zzz" in sleep_dim.get("showsWhen", ""),
+          "sleepDim.showsWhen must use the asleep check shared with the pillow and the Zzz mark")
+    check(sleep_dim.get("veil") == ".game-lcd::before" and sleep_dim.get("veilZIndex") == 3,
+          "sleepDim must draw the night veil on .game-lcd::before at z-index 3")
+    check(sleep_dim.get("veilBackground") ==
+          "radial-gradient(circle at 50% 46%, rgba(22, 32, 66, .08) 0, rgba(22, 32, 66, .22) 100%)",
+          "sleepDim.veilBackground must give the soft night radial gradient")
+    check(sleep_dim.get("veilBlend") == "multiply", "sleepDim.veilBlend must be multiply")
+    check(sleep_dim.get("layers") == {"grid": 0.5, "room": 0.55, "floor": 0.55, "props": 0.55},
+          "sleepDim.layers must dim the grid to .5 and the room, floor and props to .55")
+    check(sleep_dim.get("meterZIndex") == 4 and sleep_dim.get("zzzZIndex") == 4,
+          "sleepDim must keep the care meter and Zzz mark above the veil at z-index 4")
+    check(sleep_dim.get("transition") == "opacity .7s ease", "sleepDim.transition must be opacity .7s ease")
+    check(sleep_dim.get("respectsReducedMotion") is True and sleep_dim.get("visualOnly") is True,
+          "sleepDim must respect reduced motion and be visual only")
+    check(sleep_dim.get("ui") == {
+          "zzz": "stays visible above the night veil",
+          "sickBlink": "stays clear: a sick pet is not asleep, so the dim hides and the red border blink is unchanged",
+          "lcdColors": "soft on every LCD color",
+          "reducedMotion": "instant dim with no transition; the Zzz float and sleep breathe turn off"},
+          "sleepDim.ui must state the Zzz, sick blink, LCD color and reduced motion checks")
+    check("When the pet sleeps, the screen dims like a night light: the grid and room go soft, the Zzz mark stays visible, and the screen comes back when the pet wakes."
+          in sleep_dim.get("tip", ""), "sleepDim.tip must state the sleep dim sentence")
+    for token in ("Issue #25", "#gameLcd", "data-asleep", "night veil", ".game-lcd::before", "z-index 3",
+                  "multiply blend", "rgba(22, 32, 66, .08)", "rgba(22, 32, 66, .22)", "opacity .5", ".55",
+                  "Zzz mark", "care meter", "z-index 4", "comes back to normal", "egg", "angel", "sick blink",
+                  "red border blink", "every LCD color", "prefers-reduced-motion: reduce", "Zzz float",
+                  "sleep breathe", "visual only", "no sleep timer, Care, Joy, grade, growth, save field, sound or sprite change",
+                  "no sprite is added", "126", "Sprite demo is unchanged"):
+        check(token in sleep_dim.get("note", ""), f"sleepDim.note must state: {token}")
+    r54 = next((r for r in rules["rules"] if r["id"] == "R54-SLEEP-DIM"), {})
+    r54_text = json.dumps(r54, ensure_ascii=False)
+    check(r54.get("scope") == "play", "R54-SLEEP-DIM must have scope play")
+    for token in ("sleepDim", "Issue #25", "data-asleep", "#gameLcd", "not sick", "Zzz mark", "night veil",
+                  ".game-lcd::before", "z-index 3", "multiply blend", "rgba(22, 32, 66, .08)", "rgba(22, 32, 66, .22)",
+                  "#gameLcd::after", "opacity .5", ".55", "care meter", "z-index 4", "comes back to normal",
+                  "egg", "angel", "sick blink", "red border blink", "every LCD color",
+                  "prefers-reduced-motion: reduce", "Zzz float", "sleep breathe", "visual only",
+                  "no sleep timer, Care, Joy, grade, growth, save field, sound or sprite change",
+                  "no sprite is added", "126", "Sprite demo is unchanged"):
+        check(token in r54_text, f"R54-SLEEP-DIM must state: {token}")
+    for token in ('data-props="0" data-lineage="dawn" data-bowl="0" data-pillow="0" data-ball="0" data-asleep="0">',
+                  "/* R54: the screen dims during sleep (visual only). The night veil sits above the pet and below the Zzz mark and care meter. */",
+                  ".game-lcd::before {",
+                  "z-index: 3; pointer-events: none;",
+                  "background: radial-gradient(circle at 50% 46%, rgba(22, 32, 66, .08) 0, rgba(22, 32, 66, .22) 100%);",
+                  "mix-blend-mode: multiply; opacity: 0; transition: opacity .7s ease;",
+                  ".game-lcd::after, .game-home, .game-floor, .game-props { transition: opacity .7s ease; }",
+                  '.game-lcd[data-asleep="1"]::before { opacity: 1; }',
+                  '.game-lcd[data-asleep="1"]::after { opacity: .5; }',
+                  '.game-lcd[data-asleep="1"] .game-home,',
+                  '.game-lcd[data-asleep="1"] .game-floor,',
+                  '.game-lcd[data-asleep="1"] .game-props { opacity: .55; }',
+                  "background: rgba(255, 248, 236, .55); overflow: hidden; z-index: 4;",
+                  "/* R54: reduced motion turns the dim transition, the Zzz float and the sleep breathe off. */",
+                  ".game-lcd::before, .game-lcd::after, .game-home, .game-floor, .game-props { transition: none; }",
+                  ".g-zzz { animation: none; }",
+                  ".game-pet.sleeping img { animation: none; }",
+                  "const SLEEP_DIM = F.sleepDim;",
+                  "// R54: the display dims while the pet sleeps (visual only; a sick, egg or angel pet is never dimmed).",
+                  'const asleepNow = asleep ? "1" : "0";',
+                  "lcd.dataset.asleep = asleepNow;",
+                  '" " + SLEEP_DIM.tip +'):
+        check(token in html, f"Play page must implement the sleep dim wiring: {token}")
+    check(html.count("const SLEEP_DIM = F.sleepDim;") == 1, "SLEEP_DIM must be read once from the facts")
+    check(html.find("const asleepNow = asleep") > html.find("const asleep = g.asleep") and
+          html.find("const asleepNow = asleep") < html.find("petWrap.classList.toggle(\"sleeping\", asleep)"),
+          "renderGame must set data-asleep right after the asleep check")
+    check("### Added in this pass (dim the screen during sleep)" in rules_md,
+          "RULES.md must record the sleep dim pass")
+    check("tamaphony-v39" in rules_md, "RULES.md must state the sleep dim cache version tamaphony-v39")
+    for token in ("R54-SLEEP-DIM", "sleepDim", "Issue #25", "data-asleep", "night veil", "Zzz",
+                  "sick blink", "every LCD color", "reduced motion", "126", "Sprite demo is unchanged",
+                  "tamaphony-v39"):
+        check(token in rules_md, f"RULES.md must describe the sleep dim details: {token}")
+    check("Dim the screen during sleep" in backlog and
+          "[#25](https://github.com/treytomes/tamaphony/issues/25)" in backlog,
+          "BACKLOG.md must record the sleep dim task with Issue #25")
+    check("- [ ] **Dim the screen during sleep**" not in backlog,
+          "BACKLOG.md must not keep the sleep dim idea in the open ideas")
 
     # ---- Version 1.3.0 release and room props ------------------------------
     check("### Version 1.3.0 (release tag)" in rules_md,

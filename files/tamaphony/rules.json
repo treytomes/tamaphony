@@ -1132,6 +1132,35 @@
       "tip": "The screen grid now matches the pet's pixels: each grid cell is one pet pixel, and the floor and props sit on the same grid.",
       "note": "Issue #24. The Play screen grid is sized to the pet's pixels: one grid cell is pet width / 16 (12 px at the 192 px pet cap on desktop, 11.61 px on a 390 x 844 phone), with faint 1 px lines (rgba(43, 47, 58, .07)) aligned to the pet's resting top-left pixel edge, so the pet, floor and props sit on one pixel lattice. layoutGrid() sets --px, --grid-x, --grid-y and --floor-bottom on #gameLcd on load, on resize, when the Play view opens and when the display changes size; #gameLcd::after draws the grid. The floor strip (44 x 5 cells, with a rim base to the bottom edge), the floor items (bowl 4, pillow 5 and ball 3 cells; 3, 3 and 2 on phones) and the props (4 cells; 3 on phones) are sized in whole pet-pixel cells and placed on grid lines, and the props stand on the floor. The grid stays faint, the pet stays crisp on desktop and phone sizes, and the rhythm dots, care meter and corner badges sit cleanly on the grid. visual only: no Care, Joy, timer, grade, growth, save field, sound or sprite change, and no sprite is added (the sprite count stays 126); the Play tip adds the grid sentence; Sprite demo is unchanged (R18)."
     },
+    "sleepDim": {
+      "issue": 25,
+      "element": "gameLcd",
+      "attribute": "data-asleep",
+      "showsWhen": "the pet is asleep in baby, child, teen or adult and not sick (the same asleep check as the pillow and the Zzz mark)",
+      "veil": ".game-lcd::before",
+      "veilZIndex": 3,
+      "veilBackground": "radial-gradient(circle at 50% 46%, rgba(22, 32, 66, .08) 0, rgba(22, 32, 66, .22) 100%)",
+      "veilBlend": "multiply",
+      "layers": {
+        "grid": 0.5,
+        "room": 0.55,
+        "floor": 0.55,
+        "props": 0.55
+      },
+      "meterZIndex": 4,
+      "zzzZIndex": 4,
+      "transition": "opacity .7s ease",
+      "respectsReducedMotion": true,
+      "ui": {
+        "zzz": "stays visible above the night veil",
+        "sickBlink": "stays clear: a sick pet is not asleep, so the dim hides and the red border blink is unchanged",
+        "lcdColors": "soft on every LCD color",
+        "reducedMotion": "instant dim with no transition; the Zzz float and sleep breathe turn off"
+      },
+      "visualOnly": true,
+      "tip": "When the pet sleeps, the screen dims like a night light: the grid and room go soft, the Zzz mark stays visible, and the screen comes back when the pet wakes.",
+      "note": "Issue #25. While the pet sleeps, #gameLcd carries data-asleep=\"1\" from renderGame() (visual only, not saved). A night veil on .game-lcd::before (z-index 3, multiply blend, radial gradient rgba(22, 32, 66, .08) to rgba(22, 32, 66, .22)) fades in over the pet and room, the grid (#gameLcd::after) drops to opacity .5 and the line room, floor strip and props drop to .55. The Zzz mark and care meter stay above the veil (z-index 4), so the Zzz mark stays visible. The screen comes back to normal when the pet wakes. An egg and an angel are not asleep and do not dim. A sick pet is not asleep, so the dim hides during the sick blink and the red border blink stays clear. The look is soft on every LCD color (sage, cloud, amber, peach). The .7 s opacity transition turns off with prefers-reduced-motion: reduce, and the Zzz float and sleep breathe turn off there too. Visual only: no sleep timer, Care, Joy, grade, growth, save field, sound or sprite change, and no sprite is added (the sprite count stays 126); the Play tip adds the sleep dim sentence; Sprite demo is unchanged (R18)."
+    },
     "memories": {
       "storageKey": "tamaphony-angels-v1",
       "version": 1,
@@ -2490,6 +2519,20 @@
         "the grid is visual only: no Care, Joy, timer, grade, growth, save field, sound or sprite change, and no sprite is added (the sprite count stays 126); the Play tip adds the grid sentence; Sprite demo is unchanged (R18)"
       ],
       "source": "layoutGrid(), renderGame()"
+    },
+    {
+      "id": "R54-SLEEP-DIM",
+      "scope": "play",
+      "when": [
+        "Play shows a sleeping pet in the pixel display (renderGame)"
+      ],
+      "then": [
+        "sleepDim (Issue #25) dims the screen while the pet sleeps: #gameLcd gets data-asleep=\"1\" from renderGame() when the pet is asleep in baby, child, teen or adult and not sick (the same asleep check as the pillow and the Zzz mark), and data-asleep=\"0\" when the pet wakes",
+        "a night veil (.game-lcd::before, z-index 3, multiply blend, radial gradient rgba(22, 32, 66, .08) to rgba(22, 32, 66, .22)) fades in over the pet and room, the grid (#gameLcd::after) drops to opacity .5 and the line room, floor strip and props drop to .55, so the screen goes soft like a night light",
+        "the screen comes back to normal when the pet wakes; the Zzz mark and care meter stay above the veil (z-index 4), so the Zzz mark stays visible; an egg and an angel are not asleep and do not dim; a sick pet is not asleep, so the dim hides during the sick blink and the red border blink stays clear; the look is soft on every LCD color",
+        "the .7 s opacity transition turns off with prefers-reduced-motion: reduce, and the Zzz float and sleep breathe turn off there too; the dim is visual only: no sleep timer, Care, Joy, grade, growth, save field, sound or sprite change, and no sprite is added (the sprite count stays 126); the Play tip adds the sleep dim sentence; Sprite demo is unchanged (R18)"
+      ],
+      "source": "renderGame()"
     }
   ]
 }
