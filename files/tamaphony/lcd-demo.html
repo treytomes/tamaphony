@@ -312,6 +312,22 @@
   .game-lcd[data-lineage="dawn"] .home-dawn,
   .game-lcd[data-lineage="moss"] .home-moss,
   .game-lcd[data-lineage="star"] .home-star { display: block; }
+  /* R52: pixel floor strip along the bottom of the room, with a bowl (Feed), pillow (nap) and ball (Play) (visual only). */
+  .game-floor {
+    position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    mix-blend-mode: multiply;
+  }
+  .game-floor svg { shape-rendering: crispEdges; }
+  .floor-strip { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 12.5%; display: block; }
+  .floor-item { position: absolute; display: none; height: auto; }
+  .floor-bowl { right: 24%; bottom: 9%; width: clamp(26px, 8.5%, 48px); }
+  .floor-pillow { left: 50%; bottom: 9%; width: clamp(34px, 11%, 60px); transform: translateX(-50%); }
+  .floor-ball { left: 34%; bottom: 9%; width: clamp(20px, 6.5%, 36px); }
+  .game-lcd[data-bowl="1"] .floor-bowl { display: block; }
+  .game-lcd[data-pillow="1"] .floor-pillow { display: block; }
+  .game-lcd[data-ball="1"] .floor-ball { display: block; transform-origin: 50% 100%; animation: g-ball-hop .6s ease-in-out infinite; }
+  @keyframes g-ball-hop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-22%); } }
+  @media (prefers-reduced-motion: reduce) { .game-lcd[data-ball="1"] .floor-ball { animation: none; } }
   /* R48: room props grow with the pet (visual only). */
   .game-props {
     position: absolute; inset: 0; z-index: 1; pointer-events: none;
@@ -730,7 +746,7 @@
       </div>
       <div class="stage-body">
         <div class="device game-device">
-          <div class="lcd game-lcd" id="gameLcd" data-props="0" data-lineage="dawn">
+          <div class="lcd game-lcd" id="gameLcd" data-props="0" data-lineage="dawn" data-bowl="0" data-pillow="0" data-ball="0">
             <!-- R51: each pet line has its own simple pixel room behind the props, mess and pet. -->
             <div class="game-home" id="gameHome" aria-hidden="true">
               <svg class="home home-dawn" viewBox="0 0 44 40" preserveAspectRatio="none" aria-hidden="true">
@@ -819,6 +835,34 @@
                 <g fill="#98aae0">
                   <rect x="0" y="38" width="44" height="2"/>
                 </g>
+              </svg>
+            </div>
+            <!-- R52: pixel floor strip along the bottom of the room, with a bowl (Feed), pillow (nap) and ball (Play) (visual only). -->
+            <div class="game-floor" id="gameFloor" aria-hidden="true">
+              <svg class="floor-strip" viewBox="0 0 44 5" preserveAspectRatio="none" aria-hidden="true">
+                <g fill="#f3e1b4"><rect x="0" y="1" width="44" height="4"/></g>
+                <g fill="#e6cc94"><rect x="0" y="0" width="44" height="1"/><rect x="0" y="4" width="44" height="1"/></g>
+                <g fill="#d9bd85"><rect x="6" y="2" width="1" height="1"/><rect x="14" y="3" width="1" height="1"/><rect x="23" y="2" width="1" height="1"/><rect x="31" y="3" width="1" height="1"/><rect x="39" y="2" width="1" height="1"/></g>
+                <g fill="#fbf0d0"><rect x="10" y="2" width="1" height="1"/><rect x="27" y="2" width="1" height="1"/><rect x="35" y="3" width="1" height="1"/></g>
+              </svg>
+              <svg class="floor-item floor-bowl" viewBox="0 0 16 16" aria-hidden="true">
+                <g fill="#2b2f3a"><rect x="1" y="6" width="14" height="2"/><rect x="2" y="8" width="12" height="3"/><rect x="3" y="11" width="10" height="2"/><rect x="5" y="13" width="6" height="1"/></g>
+                <g fill="#ffd34d"><rect x="5" y="3" width="6" height="1"/><rect x="4" y="4" width="8" height="2"/></g>
+                <g fill="#c97b4a"><rect x="6" y="4" width="1" height="1"/><rect x="9" y="5" width="1" height="1"/><rect x="11" y="4" width="1" height="1"/></g>
+                <g fill="#ef6b6b"><rect x="3" y="8" width="10" height="1"/><rect x="4" y="9" width="8" height="1"/><rect x="4" y="11" width="8" height="1"/></g>
+                <g fill="#ffc2c8"><rect x="4" y="8" width="2" height="1"/></g>
+              </svg>
+              <svg class="floor-item floor-pillow" viewBox="0 0 16 16" aria-hidden="true">
+                <g fill="#2b2f3a"><rect x="2" y="4" width="12" height="1"/><rect x="1" y="5" width="14" height="1"/><rect x="0" y="6" width="1" height="4"/><rect x="15" y="6" width="1" height="4"/><rect x="1" y="10" width="14" height="1"/><rect x="2" y="11" width="12" height="1"/></g>
+                <g fill="#dbe7ff"><rect x="2" y="5" width="12" height="1"/><rect x="1" y="6" width="14" height="4"/><rect x="2" y="10" width="12" height="1"/></g>
+                <g fill="#b9cdf2"><rect x="3" y="9" width="10" height="1"/><rect x="7" y="7" width="2" height="1"/></g>
+                <g fill="#ffffff"><rect x="3" y="6" width="2" height="1"/></g>
+              </svg>
+              <svg class="floor-item floor-ball" viewBox="0 0 16 16" aria-hidden="true">
+                <g fill="#2b2f3a"><rect x="5" y="2" width="6" height="1"/><rect x="3" y="3" width="10" height="1"/><rect x="2" y="4" width="12" height="2"/><rect x="1" y="6" width="14" height="4"/><rect x="2" y="10" width="12" height="2"/><rect x="3" y="12" width="10" height="1"/><rect x="5" y="13" width="6" height="1"/></g>
+                <g fill="#8466d6"><rect x="5" y="3" width="6" height="1"/><rect x="3" y="4" width="10" height="2"/><rect x="2" y="6" width="12" height="4"/><rect x="3" y="10" width="10" height="2"/><rect x="5" y="12" width="6" height="1"/></g>
+                <g fill="#a487ea"><rect x="3" y="7" width="10" height="2"/></g>
+                <g fill="#d9ccff"><rect x="4" y="5" width="2" height="1"/><rect x="5" y="7" width="2" height="1"/></g>
               </svg>
             </div>
             <div class="game-props" id="gameProps" aria-hidden="true">
@@ -1678,6 +1722,7 @@
   const MOVE = F.petMovement;
   const MESS_ROOM = F.messRoom;
   const HOME = F.lineHome;
+  const FLOOR = F.floor;
   const GRADES = F.grades.scale;
   const GROWING_STAGES = F.progression.gradedStages;
   const ROUTE_LENGTH = F.progression.routeLengthByStage;
@@ -1715,6 +1760,7 @@
   let dreamTimer = 0;           // R33 dream bubble hide timer
   let rhythm = null;            // R37 active rhythm round (not saved)
   let hopTimer = 0;             // R37 pet hop animation timer
+  let bowlTimer = 0;            // R52 feed bowl show timer (visual only, not saved)
   let move = { timer: 0, spot: 0, wander: null, wanderIndex: -1, step: 0 }; // R49 pet movement (visual only, not saved)
   const reducedMotionQuery = window.matchMedia
     ? window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -2314,6 +2360,7 @@
     faceEl.hidden = true;
     dreamEl.hidden = true;
     petWrap.classList.remove("happy");
+    bowlTimer = 0; // R52: a new egg starts with no floor item.
     resetMovement(); // R49: a new egg starts at the center.
     gLast = performance.now();
     lastSave = 0;
@@ -2403,6 +2450,13 @@
     // R51: the room background follows the pet's line (Dawn, Moss or Star).
     const homeLine = HOME.byLineage[g.lineage] ? g.lineage : "dawn";
     if (lcd.dataset.lineage !== homeLine) lcd.dataset.lineage = homeLine;
+    // R52: floor items are visual only: a food bowl after Feed, a pillow while asleep and a ball during a rhythm round.
+    const showBowl = bowlTimer > 0 && st !== "egg" && st !== "angel";
+    const showPillow = asleep;
+    const showBall = !!rhythm && st !== "egg" && st !== "angel";
+    if (lcd.dataset.bowl !== (showBowl ? "1" : "0")) lcd.dataset.bowl = showBowl ? "1" : "0";
+    if (lcd.dataset.pillow !== (showPillow ? "1" : "0")) lcd.dataset.pillow = showPillow ? "1" : "0";
+    if (lcd.dataset.ball !== (showBall ? "1" : "0")) lcd.dataset.ball = showBall ? "1" : "0";
     petWrap.classList.toggle("sleeping", asleep);
     petWrap.setAttribute("aria-label", asleep
       ? "Pet " + shortName(id) + " is asleep: tap to wake"
@@ -2591,6 +2645,7 @@
       }
     }
     clearCallIfSatisfied();
+    bowlTimer = FLOOR.bowlSeconds; // R52: the food bowl shows for a moment after an accepted Feed.
     saveGame();
     flashGame(firstFeed ? CHECKPOINTS.messages.feed : madeMess ? "Yum! Uh oh..." : happy ? REACTIONS.happyBounce.message : favorite ? favoriteFor().message : "Yum!", firstFeed);
     if (happy || favorite) happyBounce(); else popPet();
@@ -2956,6 +3011,8 @@
         if (!offline && rhythm) rhythmStep(dt);
         // R49: pet movement runs on the Play clock; it pauses offline and during a rhythm round.
         if (!offline) movementStep(dt);
+        // R52: the food bowl timer runs online only and is not saved.
+        if (!offline && bowlTimer > 0) bowlTimer = Math.max(0, bowlTimer - dt);
         // R38: full Care at 100 is a one-time celebration; offline catch-up never fires it.
         if (!offline && F.stages[g.stage].feedAllowed && care >= CARE.max && markCheckpoint("fullCare")) {
           saveGame();
@@ -3088,6 +3145,7 @@
       " " + MOVE.tip +
       " " + MESS_ROOM.tip +
       " " + HOME.tip +
+      " " + FLOOR.tip +
       " If the page is closed, the pet stays in its stage and its growth timers pause (up to " +
       (F.offline.maxSeconds / 3600) + " hours), but it still loses Care at " + (F.play.careDecayPerSecond * F.offline.careDecayMultiplier) +
       " per second (" + Math.round(1 / F.offline.careDecayMultiplier) + " times slower) and can become an angel while you are away.";

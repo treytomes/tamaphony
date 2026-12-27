@@ -160,10 +160,10 @@ def main():
         "R37-RHYTHM-PLAY", "R38-GROWTH-CHECKPOINT", "R39-MEMORY-ANGEL", "R40-PATH-CHECK",
         "R41-PLAYTEST-PASS", "R42-PLAY-COOLDOWN", "R43-ANDROID-APP", "R44-GRADE-LINE",
         "R45-LIVE-AVERAGE", "R46-ADULT-WARNING", "R47-OFFLINE-GROWTH", "R48-ROOM-PROPS",
-        "R49-PET-MOVEMENT", "R50-MESS-ROOM", "R51-LINE-HOME",
+        "R49-PET-MOVEMENT", "R50-MESS-ROOM", "R51-LINE-HOME", "R52-FLOOR-ROOM",
     ]
     check(rule_ids[-len(added_rules):] == added_rules,
-          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement, mess room and line home rules R19-R51")
+          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement, mess room, line home and floor room rules R19-R52")
     for rule in rules["rules"]:
         if rule["id"] in added_rules:
             want_scope = "both" if rule["id"] in ("R40-PATH-CHECK", "R41-PLAYTEST-PASS", "R43-ANDROID-APP", "R44-GRADE-LINE") else "play"
@@ -174,7 +174,7 @@ def main():
                 "Human playtesting", "Sick clock carries over a new stage", "Play limit", "Independent Android app", "Feed-only grade line",
                 "Show the live stage Care average", "Adult status hides hungry and bored warnings",
                 "Offline time skips growth stages", "Add props as the pet grows", "Let the pet move around the screen",
-                "Show the mess in the room", "A home for each pet line"):
+                "Show the mess in the room", "A home for each pet line", "Pixel floor in the extra room"):
         check(done in backlog, f"BACKLOG.md must record the done task: {done}")
     check(len(re.findall(r"- \[ \] (.+)", backlog)) == 0,
           "BACKLOG.md must not keep built ideas as open checkboxes")
@@ -1170,8 +1170,8 @@ def main():
         f"then a {call['cooldownSeconds']}-second cooldown.",
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
-        "`R01` to `R51`", "BACKLOG.md",
-        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, petMovement, messRoom, lineHome, grades",
+        "`R01` to `R52`", "BACKLOG.md",
+        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, petMovement, messRoom, lineHome, floor, grades",
         "The `gradeLine` fact block records the Feed-only grade line change (Issue #15), the re-graded playtest runs and the 230-second simulation rerun.",
         "The `liveAverage` fact block records the live stage average display (Issue #16).",
         "The `adultStatus` fact block records the adult warning status order (Issue #17).",
@@ -1180,6 +1180,7 @@ def main():
         "The `petMovement` fact block records the pet movement (Issue #20).",
         "The `messRoom` fact block records the mess pile on the floor of the display (Issue #21).",
         "The `lineHome` fact block records the simple room for each pet line (Issue #22).",
+        "The `floor` fact block records the pixel floor strip and its room items (Issue #23).",
         "The egg and stage timers pause while the page is closed: the pet does not hatch or change stage",
         "a 2-minute break from a 14-second baby save stays a baby with 0:16 left",
         "an egg left closed stays an egg and cannot become an angel offline",
@@ -1254,7 +1255,7 @@ def main():
     for token in ("R39-MEMORY-ANGEL", "tamaphony-angels-v1", "memories.headStartJoy", "memories.maxEntries",
                   "In memory of", "gameMemory", "lifespan", "traits", "Sprite demo"):
         check(token in rules_md, f"RULES.md must describe the memories details: {token}")
-    check("`R01` to `R51`" in rules_md, "RULES.md must number the rules R01 to R51")
+    check("`R01` to `R52`" in rules_md, "RULES.md must number the rules R01 to R52")
     check("growth path check" in rules_md, "RULES.md must list growth path check in the facts")
     check("### Added in this pass (growth path check)" in rules_md,
           "RULES.md must record the growth path check pass")
@@ -1499,10 +1500,10 @@ def main():
     for token in ("files/android/", "files/tamaphony/android.html", "files/android/dist/tamaphony-1.3.0.apk",
                   "independent Android app", "WebView shell", "no INTERNET permission", "Google Play",
                   "Play App Signing", "PRIVACY.md", "tamaphony-release.keystore", "androidApp",
-                  "`R01` to `R51`", "tamaphony-1.3.0.apk", "v1.3.0"):
+                  "`R01` to `R52`", "tamaphony-1.3.0.apk", "v1.3.0"):
         check(token in readme, f"README is missing the Android app fact: {token!r}")
-    check('"./android.html"' in sw and "tamaphony-v36" in sw,
-          "sw.js must cache ./android.html under tamaphony-v36")
+    check('"./android.html"' in sw and "tamaphony-v37" in sw,
+          "sw.js must cache ./android.html under tamaphony-v37")
     for token in ('id="gameAndroidLink"', 'href="android.html"', ".in-android-app .game-android"):
         check(token in html, f"lcd-demo.html must contain: {token}")
 
@@ -1989,6 +1990,100 @@ def main():
           "BACKLOG.md must record the line home task with Issue #22")
     check("- [ ] **A home for each pet line**" not in backlog,
           "BACKLOG.md must not keep the line home idea in the open ideas")
+
+    # ---- Pixel floor in the extra room (R52, Issue #23) ---------------------
+    floor = facts.get("floor", {})
+    for key in ("issue", "element", "position", "strip", "items", "bowlSeconds", "attributes", "art",
+                "blend", "layerOrder", "respectsReducedMotion", "visualOnly", "tip", "note"):
+        check(key in floor, f"floor fact is missing {key}")
+    check(floor.get("issue") == 23, "floor must record Issue #23")
+    check(floor.get("element") == "gameFloor", "floor must use #gameFloor")
+    check(floor.get("position") == "strip along the bottom of the pixel display",
+          "floor.position must put the floor strip along the bottom of the display")
+    check(floor.get("strip") == {
+        "viewBox": "0 0 44 5", "height": "12.5%",
+        "rows": "bottom 5 rows of the 44x40 room grid (rows 35 to 39)",
+        "colors": {"sand": "#f3e1b4", "rim": "#e6cc94", "pebble": "#d9bd85", "glint": "#fbf0d0"},
+    }, "floor.strip must describe the pale sand strip on the bottom 5 rows of the room grid")
+    check(floor.get("items") == [
+        {"key": "bowl", "label": "Food bowl", "showsDuring": "Feed",
+         "when": "accepted Feed for bowlSeconds, then hides", "position": "floor bottom-right",
+         "placement": {"right": "24%", "bottom": "9%"}},
+        {"key": "pillow", "label": "Pillow", "showsDuring": "nap time",
+         "when": "asleep (not egg, angel or sick)", "position": "floor bottom-center",
+         "placement": {"left": "50%", "bottom": "9%", "shift": "translateX(-50%)"}},
+        {"key": "ball", "label": "Ball", "showsDuring": "Play", "when": "an active rhythm round",
+         "position": "floor bottom-left-center", "placement": {"left": "34%", "bottom": "9%"}},
+    ], "floor.items must list the food bowl (Feed), pillow (nap time) and ball (Play)")
+    check(floor.get("bowlSeconds") == 2.5, "floor.bowlSeconds must be 2.5")
+    check(floor.get("attributes") == {"bowl": "data-bowl", "pillow": "data-pillow", "ball": "data-ball"},
+          "floor.attributes must use data-bowl, data-pillow and data-ball")
+    check(floor.get("blend") == "multiply", "floor.blend must be multiply")
+    check(floor.get("layerOrder") == ["home", "floor", "props", "mess", "pet"],
+          "floor.layerOrder must put the floor above the home and behind the props, mess and pet")
+    check(floor.get("respectsReducedMotion") is True and floor.get("visualOnly") is True,
+          "floor must respect reduced motion and be visual only")
+    check("a food bowl shows during Feed, a pillow at nap time and a ball during Play" in floor.get("tip", ""),
+          "floor.tip must state the floor and item sentence")
+    for token in ("Issue #23", "pixel floor", "#gameFloor", "44x40", "crisp", "phones", "every LCD color",
+                  "sick blink", "food bowl", "pillow", "ball", "Feed", "nap time", "Play rhythm round",
+                  "multiply blend", "prefers-reduced-motion: reduce", "visual only",
+                  "no Care, Joy, timer, grade, growth rule, save field, sound or sprite change",
+                  "no sprite is added", "126", "Sprite demo is unchanged"):
+        check(token in floor.get("note", ""), f"floor.note must state: {token}")
+    r52 = next((r for r in rules["rules"] if r["id"] == "R52-FLOOR-ROOM"), {})
+    r52_text = json.dumps(r52, ensure_ascii=False)
+    check(r52.get("scope") == "play", "R52-FLOOR-ROOM must have scope play")
+    for token in ("floor", "Issue #23", "#gameFloor", "pixel floor strip", "44x40", "crisp on phones",
+                  "every LCD color", "sick blink", "food bowl", "pillow", "ball", "2.5 s", "nap time",
+                  "rhythm round", "data-bowl", "data-pillow", "data-ball", "not saved",
+                  "prefers-reduced-motion: reduce", "visual only", "no sprite is added", "126",
+                  "Sprite demo is unchanged"):
+        check(token in r52_text, f"R52-FLOOR-ROOM must state: {token}")
+    for token in ('id="gameLcd" data-props="0" data-lineage="dawn" data-bowl="0" data-pillow="0" data-ball="0"',
+                  '<!-- R52: pixel floor strip along the bottom of the room, with a bowl (Feed), pillow (nap) and ball (Play) (visual only). -->',
+                  'class="game-floor" id="gameFloor" aria-hidden="true"',
+                  '<svg class="floor-strip" viewBox="0 0 44 5" preserveAspectRatio="none" aria-hidden="true">',
+                  'class="floor-item floor-bowl"', 'class="floor-item floor-pillow"',
+                  'class="floor-item floor-ball"', 'fill="#f3e1b4"', 'fill="#ef6b6b"',
+                  'fill="#dbe7ff"', 'fill="#8466d6"',
+                  ".game-floor {", "position: absolute; inset: 0; z-index: 1; pointer-events: none;",
+                  ".floor-strip { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 12.5%; display: block; }",
+                  ".floor-bowl { right: 24%; bottom: 9%; width: clamp(26px, 8.5%, 48px); }",
+                  ".floor-pillow { left: 50%; bottom: 9%; width: clamp(34px, 11%, 60px); transform: translateX(-50%); }",
+                  ".floor-ball { left: 34%; bottom: 9%; width: clamp(20px, 6.5%, 36px); }",
+                  '.game-lcd[data-bowl="1"] .floor-bowl { display: block; }',
+                  '.game-lcd[data-pillow="1"] .floor-pillow { display: block; }',
+                  '.game-lcd[data-ball="1"] .floor-ball { display: block; transform-origin: 50% 100%; animation: g-ball-hop .6s ease-in-out infinite; }',
+                  "@keyframes g-ball-hop",
+                  '@media (prefers-reduced-motion: reduce) { .game-lcd[data-ball="1"] .floor-ball { animation: none; } }',
+                  "const FLOOR = F.floor;", "let bowlTimer = 0;",
+                  "// R52: floor items are visual only: a food bowl after Feed, a pillow while asleep and a ball during a rhythm round.",
+                  'const showBowl = bowlTimer > 0 && st !== "egg" && st !== "angel";',
+                  "const showPillow = asleep;", 'const showBall = !!rhythm && st !== "egg" && st !== "angel";',
+                  'lcd.dataset.bowl = showBowl ? "1" : "0";', 'lcd.dataset.pillow = showPillow ? "1" : "0";',
+                  'lcd.dataset.ball = showBall ? "1" : "0";',
+                  "bowlTimer = FLOOR.bowlSeconds; // R52: the food bowl shows for a moment after an accepted Feed.",
+                  "bowlTimer = 0; // R52: a new egg starts with no floor item.",
+                  "// R52: the food bowl timer runs online only and is not saved.",
+                  "if (!offline && bowlTimer > 0) bowlTimer = Math.max(0, bowlTimer - dt);",
+                  '" " + FLOOR.tip +'):
+        check(token in html, f"Play page must implement the floor room wiring: {token}")
+    check(html.count('class="game-floor" id="gameFloor"') == 1, "the floor layer must appear once in the page")
+    check('class="game-floor" id="gameFloor"' in html and 'id="gameHome"' in html and 'id="gameProps"' in html and
+          html.find('id="gameHome"') < html.find('class="game-floor" id="gameFloor"') < html.find('id="gameProps"'),
+          "the floor layer must sit above the line room and behind the props in the display")
+    check("### Added in this pass (pixel floor in the room)" in rules_md,
+          "RULES.md must record the pixel floor pass")
+    check("tamaphony-v37" in rules_md, "RULES.md must state the pixel floor cache version tamaphony-v37")
+    for token in ("R52-FLOOR-ROOM", "floor", "Issue #23", "gameFloor", "food bowl", "pillow", "ball",
+                  "data-bowl", "data-pillow", "data-ball", "126", "Sprite demo is unchanged", "tamaphony-v37"):
+        check(token in rules_md, f"RULES.md must describe the pixel floor details: {token}")
+    check("Pixel floor in the extra room" in backlog and
+          "[#23](https://github.com/treytomes/tamaphony/issues/23)" in backlog,
+          "BACKLOG.md must record the pixel floor task with Issue #23")
+    check("- [ ] **Pixel floor in the extra room**" not in backlog,
+          "BACKLOG.md must not keep the pixel floor idea in the open ideas")
 
     # ---- Version 1.3.0 release and room props ------------------------------
     check("### Version 1.3.0 (release tag)" in rules_md,

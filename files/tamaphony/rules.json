@@ -978,6 +978,77 @@
       "tip": "Each pet line has its own room: Dawn a sunrise hill, Moss a meadow with a plant, and Star a night sky with a moon and stars.",
       "note": "Issue #22. Each pet line has its own simple pixel-art room in the pixel display, inside #gameHome behind the props, mess and pet. renderGame() sets data-lineage on #gameLcd from g.lineage, and CSS shows the matching inline SVG: Dawn a sunrise hill (a pale sun over a low hill along the floor), Moss a meadow with a plant (green grass and a small flower), Star a night sky with a moon and stars (a crescent moon, stars and a low night hill). The art is a 44x40 pixel grid that fills the display, drawn at the edges and floor with multiply blend, so the center stays clear and the pet stays in front and easy to see on every LCD color and during the sick blink. The room shows for every stage from egg to adult on each line; an angel keeps its line room. The art is static and visual only: no Care, Joy, timer, grade, growth rule, save field, sound or sprite change, and no sprite is added (the sprite count stays 126); the Play tip adds the room sentence; Sprite demo is unchanged (R18)."
     },
+    "floor": {
+      "issue": 23,
+      "element": "gameFloor",
+      "position": "strip along the bottom of the pixel display",
+      "strip": {
+        "viewBox": "0 0 44 5",
+        "height": "12.5%",
+        "rows": "bottom 5 rows of the 44x40 room grid (rows 35 to 39)",
+        "colors": {
+          "sand": "#f3e1b4",
+          "rim": "#e6cc94",
+          "pebble": "#d9bd85",
+          "glint": "#fbf0d0"
+        }
+      },
+      "items": [
+        {
+          "key": "bowl",
+          "label": "Food bowl",
+          "showsDuring": "Feed",
+          "when": "accepted Feed for bowlSeconds, then hides",
+          "position": "floor bottom-right",
+          "placement": {
+            "right": "24%",
+            "bottom": "9%"
+          }
+        },
+        {
+          "key": "pillow",
+          "label": "Pillow",
+          "showsDuring": "nap time",
+          "when": "asleep (not egg, angel or sick)",
+          "position": "floor bottom-center",
+          "placement": {
+            "left": "50%",
+            "bottom": "9%",
+            "shift": "translateX(-50%)"
+          }
+        },
+        {
+          "key": "ball",
+          "label": "Ball",
+          "showsDuring": "Play",
+          "when": "an active rhythm round",
+          "position": "floor bottom-left-center",
+          "placement": {
+            "left": "34%",
+            "bottom": "9%"
+          }
+        }
+      ],
+      "bowlSeconds": 2.5,
+      "attributes": {
+        "bowl": "data-bowl",
+        "pillow": "data-pillow",
+        "ball": "data-ball"
+      },
+      "art": "inline 16x16 pixel-art SVGs with ink outlines and multiply blend, crisp edges on phones",
+      "blend": "multiply",
+      "layerOrder": [
+        "home",
+        "floor",
+        "props",
+        "mess",
+        "pet"
+      ],
+      "respectsReducedMotion": true,
+      "visualOnly": true,
+      "tip": "The room has a floor along the bottom: a food bowl shows during Feed, a pillow at nap time and a ball during Play.",
+      "note": "Issue #23. The extra room now has a pixel floor: a pale sand strip along the bottom of the pixel display inside #gameFloor, on the bottom 5 rows of the 44x40 room grid (viewBox 0 0 44 5, height 12.5%), behind the props, mess and pet and above the line room. It is inline pixel art with crisp edges and multiply blend, so it stays crisp on phones. Three small inline 16x16 pixel-art items sit on the floor inside #gameFloor: a food bowl (bottom-right) shows for bowlSeconds (2.5 s) after an accepted Feed, a pillow (bottom-center) shows while the pet is asleep at nap time, and a ball (bottom-left-center) shows during a Play rhythm round. renderGame() sets data-bowl, data-pillow and data-ball on #gameLcd; feed() sets bowlTimer to FLOOR.bowlSeconds and stepGame() counts it down online only (not saved). The floor strip, bowl and ball stay visible on every LCD color and during the sick blink; the pillow hides during the sick blink; the ball hop turns off with prefers-reduced-motion: reduce. The floor and items are visual only: no Care, Joy, timer, grade, growth rule, save field, sound or sprite change, and no sprite is added (the sprite count stays 126); the Play tip adds the floor sentence; Sprite demo is unchanged (R18)."
+    },
     "memories": {
       "storageKey": "tamaphony-angels-v1",
       "version": 1,
@@ -2307,6 +2378,21 @@
         "the room shows for every stage from egg to adult on each line; the art is static and visual only: no Care, Joy, timer, grade, growth, save field, sound or sprite change, and no sprite is added (the sprite count stays 126); the Play tip adds the room sentence; Sprite demo is unchanged (R18)"
       ],
       "source": "renderGame()"
+    },
+    {
+      "id": "R52-FLOOR-ROOM",
+      "scope": "play",
+      "when": [
+        "Play shows a pet in the pixel display (renderGame)",
+        "or a Feed is accepted, the pet is asleep, or a Play rhythm round is active"
+      ],
+      "then": [
+        "floor (Issue #23) adds a pixel floor strip along the bottom of the pixel display (#gameFloor) behind the props, mess and pet: a pale sand strip on the bottom 5 rows of the 44x40 room grid (viewBox 0 0 44 5, height 12.5%), inline pixel art with crisp edges and multiply blend, so it stays crisp on phones and visible on every LCD color and during the sick blink",
+        "three small inline 16x16 pixel-art items sit on the floor: a food bowl (bottom-right) for 2.5 s after an accepted Feed, a pillow (bottom-center) while the pet sleeps at nap time, and a ball (bottom-left-center) during a Play rhythm round",
+        "renderGame() sets data-bowl, data-pillow and data-ball on #gameLcd; the bowl timer is not saved and counts down online only; the pillow hides during the sick blink; the ball hop turns off with prefers-reduced-motion: reduce",
+        "the floor and items are visual only: no Care, Joy, timer, grade, growth, save field, sound or sprite change, and no sprite is added (the sprite count stays 126); the Play tip adds the floor sentence; Sprite demo is unchanged (R18)"
+      ],
+      "source": "renderGame(), feed(), stepGame()"
     }
   ]
 }
