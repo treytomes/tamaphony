@@ -161,9 +161,10 @@ def main():
         "R41-PLAYTEST-PASS", "R42-PLAY-COOLDOWN", "R43-ANDROID-APP", "R44-GRADE-LINE",
         "R45-LIVE-AVERAGE", "R46-ADULT-WARNING", "R47-OFFLINE-GROWTH", "R48-ROOM-PROPS",
         "R49-PET-MOVEMENT", "R50-MESS-ROOM", "R51-LINE-HOME", "R52-FLOOR-ROOM",
+        "R53-ALIGN-GRID",
     ]
     check(rule_ids[-len(added_rules):] == added_rules,
-          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement, mess room, line home and floor room rules R19-R52")
+          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement, mess room, line home, floor room and align grid rules R19-R53")
     for rule in rules["rules"]:
         if rule["id"] in added_rules:
             want_scope = "both" if rule["id"] in ("R40-PATH-CHECK", "R41-PLAYTEST-PASS", "R43-ANDROID-APP", "R44-GRADE-LINE") else "play"
@@ -174,7 +175,8 @@ def main():
                 "Human playtesting", "Sick clock carries over a new stage", "Play limit", "Independent Android app", "Feed-only grade line",
                 "Show the live stage Care average", "Adult status hides hungry and bored warnings",
                 "Offline time skips growth stages", "Add props as the pet grows", "Let the pet move around the screen",
-                "Show the mess in the room", "A home for each pet line", "Pixel floor in the extra room"):
+                "Show the mess in the room", "A home for each pet line", "Pixel floor in the extra room",
+                "Align the screen grid with the pet pixels"):
         check(done in backlog, f"BACKLOG.md must record the done task: {done}")
     check(len(re.findall(r"- \[ \] (.+)", backlog)) == 0,
           "BACKLOG.md must not keep built ideas as open checkboxes")
@@ -1170,8 +1172,8 @@ def main():
         f"then a {call['cooldownSeconds']}-second cooldown.",
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
-        "`R01` to `R52`", "BACKLOG.md",
-        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, petMovement, messRoom, lineHome, floor, grades",
+        "`R01` to `R53`", "BACKLOG.md",
+        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, petMovement, messRoom, lineHome, floor, grid, grades",
         "The `gradeLine` fact block records the Feed-only grade line change (Issue #15), the re-graded playtest runs and the 230-second simulation rerun.",
         "The `liveAverage` fact block records the live stage average display (Issue #16).",
         "The `adultStatus` fact block records the adult warning status order (Issue #17).",
@@ -1181,6 +1183,7 @@ def main():
         "The `messRoom` fact block records the mess pile on the floor of the display (Issue #21).",
         "The `lineHome` fact block records the simple room for each pet line (Issue #22).",
         "The `floor` fact block records the pixel floor strip and its room items (Issue #23).",
+        "The `grid` fact block records the pet-pixel Play screen grid and the floor and props aligned to it (Issue #24).",
         "The egg and stage timers pause while the page is closed: the pet does not hatch or change stage",
         "a 2-minute break from a 14-second baby save stays a baby with 0:16 left",
         "an egg left closed stays an egg and cannot become an angel offline",
@@ -1255,7 +1258,7 @@ def main():
     for token in ("R39-MEMORY-ANGEL", "tamaphony-angels-v1", "memories.headStartJoy", "memories.maxEntries",
                   "In memory of", "gameMemory", "lifespan", "traits", "Sprite demo"):
         check(token in rules_md, f"RULES.md must describe the memories details: {token}")
-    check("`R01` to `R52`" in rules_md, "RULES.md must number the rules R01 to R52")
+    check("`R01` to `R53`" in rules_md, "RULES.md must number the rules R01 to R53")
     check("growth path check" in rules_md, "RULES.md must list growth path check in the facts")
     check("### Added in this pass (growth path check)" in rules_md,
           "RULES.md must record the growth path check pass")
@@ -1500,10 +1503,10 @@ def main():
     for token in ("files/android/", "files/tamaphony/android.html", "files/android/dist/tamaphony-1.3.0.apk",
                   "independent Android app", "WebView shell", "no INTERNET permission", "Google Play",
                   "Play App Signing", "PRIVACY.md", "tamaphony-release.keystore", "androidApp",
-                  "`R01` to `R52`", "tamaphony-1.3.0.apk", "v1.3.0"):
+                  "`R01` to `R53`", "tamaphony-1.3.0.apk", "v1.3.0"):
         check(token in readme, f"README is missing the Android app fact: {token!r}")
-    check('"./android.html"' in sw and "tamaphony-v37" in sw,
-          "sw.js must cache ./android.html under tamaphony-v37")
+    check('"./android.html"' in sw and "tamaphony-v38" in sw,
+          "sw.js must cache ./android.html under tamaphony-v38")
     for token in ('id="gameAndroidLink"', 'href="android.html"', ".in-android-app .game-android"):
         check(token in html, f"lcd-demo.html must contain: {token}")
 
@@ -1777,8 +1780,10 @@ def main():
                   'class="prop prop-plant"', 'class="prop prop-window"',
                   "const ROOM_PROPS = F.roomProps;", "ROOM_PROPS.levelByStage[st] || 0",
                   "lcd.dataset.props = String(propLevel);", "ROOM_PROPS.tip",
-                  ".game-props {", ".prop-rattle { left: 5.5%; bottom: 19%; }",
-                  ".prop-plant { right: 5.5%; bottom: 19%; }", ".prop-window { right: 5.5%; top: 13%; }",
+                  ".game-props {",
+                  ".prop-rattle { left: calc(50% - var(--px, 12px) * 22); bottom: calc(var(--floor-bottom, 0px) + var(--px, 12px) * 2); }",
+                  ".prop-plant { right: calc(50% - var(--px, 12px) * 22); bottom: calc(var(--floor-bottom, 0px) + var(--px, 12px) * 2); }",
+                  ".prop-window { right: calc(50% - var(--px, 12px) * 22); top: calc(var(--grid-y, 0px) - var(--px, 12px) * 5); }",
                   '.game-lcd[data-props="1"] .prop-rattle',
                   '.game-lcd[data-props="2"] .prop-rattle, .game-lcd[data-props="2"] .prop-plant',
                   '.game-lcd[data-props="3"] .prop-rattle, .game-lcd[data-props="3"] .prop-plant,',
@@ -2001,20 +2006,25 @@ def main():
     check(floor.get("position") == "strip along the bottom of the pixel display",
           "floor.position must put the floor strip along the bottom of the display")
     check(floor.get("strip") == {
-        "viewBox": "0 0 44 5", "height": "12.5%",
+        "viewBox": "0 0 44 5", "cellsWide": 44, "cellsHigh": 5,
         "rows": "bottom 5 rows of the 44x40 room grid (rows 35 to 39)",
         "colors": {"sand": "#f3e1b4", "rim": "#e6cc94", "pebble": "#d9bd85", "glint": "#fbf0d0"},
-    }, "floor.strip must describe the pale sand strip on the bottom 5 rows of the room grid")
+        "base": "#e6cc94",
+    }, "floor.strip must describe the pale sand strip on the bottom 5 rows of the room grid (now 44 x 5 pet-pixel cells, R53)")
     check(floor.get("items") == [
         {"key": "bowl", "label": "Food bowl", "showsDuring": "Feed",
          "when": "accepted Feed for bowlSeconds, then hides", "position": "floor bottom-right",
-         "placement": {"right": "24%", "bottom": "9%"}},
+         "placement": {"rightCellsFromCenter": 12, "bottomCells": 3, "sizeCells": 4,
+                       "phone": {"rightCellsFromCenter": 10, "sizeCells": 3}}},
         {"key": "pillow", "label": "Pillow", "showsDuring": "nap time",
          "when": "asleep (not egg, angel or sick)", "position": "floor bottom-center",
-         "placement": {"left": "50%", "bottom": "9%", "shift": "translateX(-50%)"}},
+         "placement": {"leftCellsFromCenter": 3, "bottomCells": 3, "sizeCells": 5,
+                       "phone": {"leftCellsFromCenter": 2, "sizeCells": 3}}},
         {"key": "ball", "label": "Ball", "showsDuring": "Play", "when": "an active rhythm round",
-         "position": "floor bottom-left-center", "placement": {"left": "34%", "bottom": "9%"}},
-    ], "floor.items must list the food bowl (Feed), pillow (nap time) and ball (Play)")
+         "position": "floor bottom-left-center",
+         "placement": {"leftCellsFromCenter": 7, "bottomCells": 3, "sizeCells": 3,
+                       "phone": {"leftCellsFromCenter": 5, "sizeCells": 2}}},
+    ], "floor.items must list the food bowl (Feed), pillow (nap time) and ball (Play) in pet-pixel cells (R53)")
     check(floor.get("bowlSeconds") == 2.5, "floor.bowlSeconds must be 2.5")
     check(floor.get("attributes") == {"bowl": "data-bowl", "pillow": "data-pillow", "ball": "data-ball"},
           "floor.attributes must use data-bowl, data-pillow and data-ball")
@@ -2048,10 +2058,10 @@ def main():
                   'class="floor-item floor-ball"', 'fill="#f3e1b4"', 'fill="#ef6b6b"',
                   'fill="#dbe7ff"', 'fill="#8466d6"',
                   ".game-floor {", "position: absolute; inset: 0; z-index: 1; pointer-events: none;",
-                  ".floor-strip { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 12.5%; display: block; }",
-                  ".floor-bowl { right: 24%; bottom: 9%; width: clamp(26px, 8.5%, 48px); }",
-                  ".floor-pillow { left: 50%; bottom: 9%; width: clamp(34px, 11%, 60px); transform: translateX(-50%); }",
-                  ".floor-ball { left: 34%; bottom: 9%; width: clamp(20px, 6.5%, 36px); }",
+                  ".floor-strip { position: absolute; left: 50%; bottom: var(--floor-bottom, 0px); width: calc(var(--px, 12px) * 44); height: calc(var(--px, 12px) * 5); transform: translateX(-50%); display: block; }",
+                  ".floor-bowl { right: calc(50% - var(--px, 12px) * 12); bottom: calc(var(--floor-bottom, 0px) + var(--px, 12px) * 3); width: calc(var(--px, 12px) * 4); }",
+                  ".floor-pillow { left: calc(50% - var(--px, 12px) * 3); bottom: calc(var(--floor-bottom, 0px) + var(--px, 12px) * 3); width: calc(var(--px, 12px) * 5); }",
+                  ".floor-ball { left: calc(50% - var(--px, 12px) * 7); bottom: calc(var(--floor-bottom, 0px) + var(--px, 12px) * 3); width: calc(var(--px, 12px) * 3); }",
                   '.game-lcd[data-bowl="1"] .floor-bowl { display: block; }',
                   '.game-lcd[data-pillow="1"] .floor-pillow { display: block; }',
                   '.game-lcd[data-ball="1"] .floor-ball { display: block; transform-origin: 50% 100%; animation: g-ball-hop .6s ease-in-out infinite; }',
@@ -2084,6 +2094,115 @@ def main():
           "BACKLOG.md must record the pixel floor task with Issue #23")
     check("- [ ] **Pixel floor in the extra room**" not in backlog,
           "BACKLOG.md must not keep the pixel floor idea in the open ideas")
+
+
+    # ---- Align the screen grid with the pet pixels (R53, Issue #24) ---------
+    grid = facts.get("grid", {})
+    for key in ("issue", "element", "unit", "formula", "petCells", "petCapPx", "desktopPx", "phonePx", "line",
+                "alignedTo", "vars", "layoutFunction", "floor", "floorItems", "props", "ui", "visualOnly",
+                "tip", "note"):
+        check(key in grid, f"grid fact is missing {key}")
+    check(grid.get("issue") == 24, "grid must record Issue #24")
+    check(grid.get("element") == "gameLcd", "grid must use #gameLcd")
+    check(grid.get("unit") == "pet pixel" and grid.get("formula") == "pet width / 16" and
+          grid.get("petCells") == 16 and grid.get("petCapPx") == 192,
+          "grid must size one cell to pet width / 16 with a 16-cell pet and a 192 px cap")
+    check(grid.get("desktopPx") == 12 and grid.get("phonePx") == 11.61,
+          "grid must record 12 px on desktop and 11.61 px on a 390 x 844 phone")
+    check(grid.get("line") == "1 px rgba(43, 47, 58, .07)", "grid.line must keep the faint 1 px lines")
+    check(grid.get("alignedTo") == "the pet's resting top-left pixel edge",
+          "grid.alignedTo must name the pet's resting top-left pixel edge")
+    check(grid.get("vars") == ["--px", "--grid-x", "--grid-y", "--floor-bottom"],
+          "grid must use the --px, --grid-x, --grid-y and --floor-bottom variables")
+    check(grid.get("layoutFunction") == "layoutGrid()", "grid must be laid out by layoutGrid()")
+    check(grid.get("floor") == {"cellsWide": 44, "cellsHigh": 5, "base": "#e6cc94"},
+          "grid.floor must give the 44 x 5 pet-pixel floor strip and its rim base")
+    check(grid.get("floorItems") == {"bottomCells": 3,
+                                     "desktopCells": {"bowl": 4, "pillow": 5, "ball": 3},
+                                     "phoneCells": {"bowl": 3, "pillow": 3, "ball": 2}},
+          "grid.floorItems must give the bowl, pillow and ball cell sizes")
+    check(grid.get("props") == {"desktopCells": 4, "phoneCells": 3,
+                                "rattleLeftCellsFromCenter": {"desktop": 22, "phone": 14},
+                                "plantRightCellsFromCenter": {"desktop": 22, "phone": 13},
+                                "windowRightCellsFromCenter": {"desktop": 22, "phone": 13},
+                                "bottomCells": 2, "windowTopCellsAbovePetTop": {"desktop": 5, "phone": 0}},
+          "grid.props must give the prop cell sizes and lattice slots")
+    check(grid.get("ui") == {"gridLines": "even at every display size and at the pet's 192 px cap",
+                             "rhythmDots": "sit cleanly on the grid", "careMeter": "sits cleanly on the grid",
+                             "cornerButtons": "sit cleanly on the grid"},
+          "grid.ui must state the grid line and layout checks")
+    check(grid.get("visualOnly") is True, "grid must be visual only")
+    check("The screen grid now matches the pet's pixels: each grid cell is one pet pixel, and the floor and props sit on the same grid."
+          in grid.get("tip", ""), "grid.tip must state the grid sentence")
+    for token in ("Issue #24", "pet width / 16", "192 px pet cap", "11.61", "rgba(43, 47, 58, .07)",
+                  "resting top-left pixel edge", "layoutGrid()", "#gameLcd::after", "floor strip", "44 x 5",
+                  "rim base", "bowl", "pillow", "ball", "props", "stand on the floor", "rhythm dots",
+                  "care meter", "corner badges", "visual only", "no sprite is added", "126",
+                  "Sprite demo is unchanged"):
+        check(token in grid.get("note", ""), f"grid.note must state: {token}")
+    r53 = next((r for r in rules["rules"] if r["id"] == "R53-ALIGN-GRID"), {})
+    r53_text = json.dumps(r53, ensure_ascii=False)
+    check(r53.get("scope") == "play", "R53-ALIGN-GRID must have scope play")
+    for token in ("grid", "Issue #24", "pet width / 16", "192 px pet cap", "11.61", "faint 1 px lines",
+                  "resting top-left pixel edge", "layoutGrid()", "--px", "--grid-x", "--grid-y",
+                  "--floor-bottom", "#gameLcd::after", "44 x 5 pet-pixel cells", "rim base", "bowl 4",
+                  "pillow 5", "ball 3", "3, 3 and 2 on phones", "props", "stand on the floor",
+                  "rhythm dots", "care meter", "corner badges", "visual only", "no sprite is added", "126",
+                  "Sprite demo is unchanged"):
+        check(token in r53_text, f"R53-ALIGN-GRID must state: {token}")
+    for token in ('id="gameLcd" data-props="0" data-lineage="dawn" data-bowl="0" data-pillow="0" data-ball="0"',
+                  "/* R53: the Play screen grid is one pet pixel per cell, lined up with the pet's resting pixels (visual only). */",
+                  ".game-lcd::after {",
+                  "background-size: var(--px, 12px) var(--px, 12px);",
+                  "background-position: var(--grid-x, 0px) var(--grid-y, 0px);",
+                  "linear-gradient(180deg, rgba(43, 47, 58, .07) 1px, transparent 1px),",
+                  "linear-gradient(90deg, rgba(43, 47, 58, .07) 1px, transparent 1px);",
+                  "/* R53: the floor and its items use whole pet-pixel cells on the screen grid. */",
+                  ".game-floor::after {",
+                  "height: var(--floor-bottom, 0px); background: #e6cc94;",
+                  "/* R53: the props sit on whole pet-pixel cells and stand on the floor. */",
+                  "position: absolute; display: none; width: calc(var(--px, 12px) * 4); height: auto;",
+                  ".floor-bowl { right: calc(50% - var(--px, 12px) * 10); width: calc(var(--px, 12px) * 3); }",
+                  ".floor-pillow { left: calc(50% - var(--px, 12px) * 2); width: calc(var(--px, 12px) * 3); }",
+                  ".floor-ball { left: calc(50% - var(--px, 12px) * 5); width: calc(var(--px, 12px) * 2); }",
+                  ".game-props svg { width: calc(var(--px, 12px) * 3); }",
+                  ".prop-rattle { left: calc(50% - var(--px, 12px) * 14); }",
+                  ".prop-plant, .prop-window { right: calc(50% - var(--px, 12px) * 13); }",
+                  ".prop-window { top: var(--grid-y, 0px); }",
+                  "const GRID = F.grid;",
+                  "// R53: the Play screen grid is one pet pixel per cell, lined up with the pet's resting pixels, the floor and the props.",
+                  "function layoutGrid() {",
+                  "const petW = Math.min(contentW * 0.6, GRID.petCapPx);",
+                  "const px = petW / GRID.petCells;",
+                  'lcd.style.setProperty("--px", px.toFixed(3) + "px");',
+                  'lcd.style.setProperty("--grid-x", gridX.toFixed(3) + "px");',
+                  'lcd.style.setProperty("--grid-y", gridY.toFixed(3) + "px");',
+                  'lcd.style.setProperty("--floor-bottom", floorBottom.toFixed(3) + "px");',
+                  "layoutGrid(); // R53: the screen grid follows the display size.",
+                  "layoutGrid(); // R53: size the screen grid to the pet's pixels.",
+                  'window.addEventListener("resize", layoutGrid);',
+                  "if (window.ResizeObserver) new ResizeObserver(layoutGrid).observe(lcd);",
+                  '" " + GRID.tip +'):
+        check(token in html, f"Play page must implement the align grid wiring: {token}")
+    check(html.count("function layoutGrid()") == 1, "layoutGrid() must appear once in the page")
+    check(html.find("function layoutGrid()") < html.find("function renderGame()"),
+          "layoutGrid() must be defined before renderGame()")
+    check(html.count("linear-gradient(180deg, rgba(43, 47, 58, .07) 1px, transparent 1px)") == 1,
+          "the Play grid lines must appear once in the page")
+    check("### Added in this pass (align the screen grid with the pet pixels)" in rules_md,
+          "RULES.md must record the align grid pass")
+    check("tamaphony-v38" in rules_md, "RULES.md must state the align grid cache version tamaphony-v38")
+    for token in ("R53-ALIGN-GRID", "grid", "Issue #24", "pet pixel", "192 px pet cap", "11.61",
+                  "layoutGrid()", "--px", "--grid-x", "--grid-y", "--floor-bottom", "#gameLcd::after",
+                  "44 x 5", "rim base", "floor items", "props", "stand on the floor", "rhythm dots",
+                  "care meter", "corner badges", "visual only", "126", "Sprite demo is unchanged",
+                  "tamaphony-v38"):
+        check(token in rules_md, f"RULES.md must describe the align grid details: {token}")
+    check("Align the screen grid with the pet pixels" in backlog and
+          "[#24](https://github.com/treytomes/tamaphony/issues/24)" in backlog,
+          "BACKLOG.md must record the align grid task with Issue #24")
+    check("- [ ] **Align the screen grid with the pet pixels**" not in backlog,
+          "BACKLOG.md must not keep the align grid idea in the open ideas")
 
     # ---- Version 1.3.0 release and room props ------------------------------
     check("### Version 1.3.0 (release tag)" in rules_md,

@@ -300,6 +300,14 @@
     box-shadow: inset 0 4px 0 rgba(43, 47, 58, .16), inset 0 0 0 3px rgba(255, 255, 255, .3);
   }
   .game-lcd.sick { animation: alarm .5s steps(2, end) infinite; }
+  /* R53: the Play screen grid is one pet pixel per cell, lined up with the pet's resting pixels (visual only). */
+  .game-lcd::after {
+    background-image:
+      linear-gradient(180deg, rgba(43, 47, 58, .07) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(43, 47, 58, .07) 1px, transparent 1px);
+    background-size: var(--px, 12px) var(--px, 12px);
+    background-position: var(--grid-x, 0px) var(--grid-y, 0px);
+  }
   /* R51: each pet line has its own simple room background (static, visual only). */
   .game-home {
     position: absolute; inset: 0; z-index: 0; pointer-events: none;
@@ -318,11 +326,16 @@
     mix-blend-mode: multiply;
   }
   .game-floor svg { shape-rendering: crispEdges; }
-  .floor-strip { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 12.5%; display: block; }
+  /* R53: the floor and its items use whole pet-pixel cells on the screen grid. */
+  .game-floor::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0;
+    height: var(--floor-bottom, 0px); background: #e6cc94;
+  }
+  .floor-strip { position: absolute; left: 50%; bottom: var(--floor-bottom, 0px); width: calc(var(--px, 12px) * 44); height: calc(var(--px, 12px) * 5); transform: translateX(-50%); display: block; }
   .floor-item { position: absolute; display: none; height: auto; }
-  .floor-bowl { right: 24%; bottom: 9%; width: clamp(26px, 8.5%, 48px); }
-  .floor-pillow { left: 50%; bottom: 9%; width: clamp(34px, 11%, 60px); transform: translateX(-50%); }
-  .floor-ball { left: 34%; bottom: 9%; width: clamp(20px, 6.5%, 36px); }
+  .floor-bowl { right: calc(50% - var(--px, 12px) * 12); bottom: calc(var(--floor-bottom, 0px) + var(--px, 12px) * 3); width: calc(var(--px, 12px) * 4); }
+  .floor-pillow { left: calc(50% - var(--px, 12px) * 3); bottom: calc(var(--floor-bottom, 0px) + var(--px, 12px) * 3); width: calc(var(--px, 12px) * 5); }
+  .floor-ball { left: calc(50% - var(--px, 12px) * 7); bottom: calc(var(--floor-bottom, 0px) + var(--px, 12px) * 3); width: calc(var(--px, 12px) * 3); }
   .game-lcd[data-bowl="1"] .floor-bowl { display: block; }
   .game-lcd[data-pillow="1"] .floor-pillow { display: block; }
   .game-lcd[data-ball="1"] .floor-ball { display: block; transform-origin: 50% 100%; animation: g-ball-hop .6s ease-in-out infinite; }
@@ -334,12 +347,13 @@
     mix-blend-mode: multiply;
   }
   .game-props svg {
-    position: absolute; display: none; width: clamp(32px, 9%, 56px); height: auto;
+    position: absolute; display: none; width: calc(var(--px, 12px) * 4); height: auto;
     shape-rendering: crispEdges;
   }
-  .prop-rattle { left: 5.5%; bottom: 19%; }
-  .prop-plant { right: 5.5%; bottom: 19%; }
-  .prop-window { right: 5.5%; top: 13%; }
+  /* R53: the props sit on whole pet-pixel cells and stand on the floor. */
+  .prop-rattle { left: calc(50% - var(--px, 12px) * 22); bottom: calc(var(--floor-bottom, 0px) + var(--px, 12px) * 2); }
+  .prop-plant { right: calc(50% - var(--px, 12px) * 22); bottom: calc(var(--floor-bottom, 0px) + var(--px, 12px) * 2); }
+  .prop-window { right: calc(50% - var(--px, 12px) * 22); top: calc(var(--grid-y, 0px) - var(--px, 12px) * 5); }
   .game-lcd[data-props="1"] .prop-rattle,
   .game-lcd[data-props="2"] .prop-rattle, .game-lcd[data-props="2"] .prop-plant,
   .game-lcd[data-props="3"] .prop-rattle, .game-lcd[data-props="3"] .prop-plant,
@@ -672,6 +686,13 @@
     .g-mess { width: 28px; }
     .g-mess::before { inset: -8px; }
     .game-lcd { padding: 12px 10px 32px; border: 4px solid var(--ink); border-radius: 12px; }
+    .floor-bowl { right: calc(50% - var(--px, 12px) * 10); width: calc(var(--px, 12px) * 3); }
+    .floor-pillow { left: calc(50% - var(--px, 12px) * 2); width: calc(var(--px, 12px) * 3); }
+    .floor-ball { left: calc(50% - var(--px, 12px) * 5); width: calc(var(--px, 12px) * 2); }
+    .game-props svg { width: calc(var(--px, 12px) * 3); }
+    .prop-rattle { left: calc(50% - var(--px, 12px) * 14); }
+    .prop-plant, .prop-window { right: calc(50% - var(--px, 12px) * 13); }
+    .prop-window { top: var(--grid-y, 0px); }
     .g-meter { left: 12px; right: 12px; bottom: 11px; height: 8px; }
     .gmsg { font-size: 14px; top: 10px; }
     .stage-foot { gap: 6px; }
@@ -1723,6 +1744,7 @@
   const MESS_ROOM = F.messRoom;
   const HOME = F.lineHome;
   const FLOOR = F.floor;
+  const GRID = F.grid;
   const GRADES = F.grades.scale;
   const GROWING_STAGES = F.progression.gradedStages;
   const ROUTE_LENGTH = F.progression.routeLengthByStage;
@@ -2430,6 +2452,31 @@
     sfx("evolve", false, g.sprite);
   }
 
+  // R53: the Play screen grid is one pet pixel per cell, lined up with the pet's resting pixels, the floor and the props.
+  function layoutGrid() {
+    if (!lcd || !g) return;
+    const cs = getComputedStyle(lcd);
+    const rect = lcd.getBoundingClientRect();
+    const padL = parseFloat(cs.paddingLeft), padR = parseFloat(cs.paddingRight);
+    const padT = parseFloat(cs.paddingTop), padB = parseFloat(cs.paddingBottom);
+    const padW = rect.width - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth);
+    const padH = rect.height - parseFloat(cs.borderTopWidth) - parseFloat(cs.borderBottomWidth);
+    const contentW = padW - padL - padR;
+    const contentH = padH - padT - padB;
+    const petW = Math.min(contentW * 0.6, GRID.petCapPx);
+    const px = petW / GRID.petCells;
+    if (!(px > 0) || !(contentH > 0)) return;
+    const gridX = padL + (contentW - petW) / 2;
+    const gridY = padT + (contentH - petW) / 2;
+    const floorCells = GRID.floor.cellsHigh;
+    const rows = Math.max(0, Math.floor((padH - gridY) / px) - floorCells);
+    const floorBottom = Math.max(0, padH - gridY - (rows + floorCells) * px);
+    lcd.style.setProperty("--px", px.toFixed(3) + "px");
+    lcd.style.setProperty("--grid-x", gridX.toFixed(3) + "px");
+    lcd.style.setProperty("--grid-y", gridY.toFixed(3) + "px");
+    lcd.style.setProperty("--floor-bottom", floorBottom.toFixed(3) + "px");
+  }
+
   function renderGame() {
     if (!g) return;
     const st = g.stage;
@@ -3072,6 +3119,7 @@
     }
     if (name === "play") {
       gLast = performance.now();
+      layoutGrid(); // R53: the screen grid follows the display size.
       renderGame();
     }
   }
@@ -3146,6 +3194,7 @@
       " " + MESS_ROOM.tip +
       " " + HOME.tip +
       " " + FLOOR.tip +
+      " " + GRID.tip +
       " If the page is closed, the pet stays in its stage and its growth timers pause (up to " +
       (F.offline.maxSeconds / 3600) + " hours), but it still loses Care at " + (F.play.careDecayPerSecond * F.offline.careDecayMultiplier) +
       " per second (" + Math.round(1 / F.offline.careDecayMultiplier) + " times slower) and can become an angel while you are away.";
@@ -3154,6 +3203,9 @@
   paintRuleText();
   if (!loadGame()) startGame("egg-dawn");
   showView("play");
+  layoutGrid(); // R53: size the screen grid to the pet's pixels.
+  window.addEventListener("resize", layoutGrid);
+  if (window.ResizeObserver) new ResizeObserver(layoutGrid).observe(lcd);
   requestAnimationFrame(gameTick);
 })();
 </script>

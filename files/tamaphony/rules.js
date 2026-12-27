@@ -985,14 +985,16 @@ window.TamaphonyRules = {
       "position": "strip along the bottom of the pixel display",
       "strip": {
         "viewBox": "0 0 44 5",
-        "height": "12.5%",
+        "cellsWide": 44,
+        "cellsHigh": 5,
         "rows": "bottom 5 rows of the 44x40 room grid (rows 35 to 39)",
         "colors": {
           "sand": "#f3e1b4",
           "rim": "#e6cc94",
           "pebble": "#d9bd85",
           "glint": "#fbf0d0"
-        }
+        },
+        "base": "#e6cc94"
       },
       "items": [
         {
@@ -1002,8 +1004,13 @@ window.TamaphonyRules = {
           "when": "accepted Feed for bowlSeconds, then hides",
           "position": "floor bottom-right",
           "placement": {
-            "right": "24%",
-            "bottom": "9%"
+            "rightCellsFromCenter": 12,
+            "bottomCells": 3,
+            "sizeCells": 4,
+            "phone": {
+              "rightCellsFromCenter": 10,
+              "sizeCells": 3
+            }
           }
         },
         {
@@ -1013,9 +1020,13 @@ window.TamaphonyRules = {
           "when": "asleep (not egg, angel or sick)",
           "position": "floor bottom-center",
           "placement": {
-            "left": "50%",
-            "bottom": "9%",
-            "shift": "translateX(-50%)"
+            "leftCellsFromCenter": 3,
+            "bottomCells": 3,
+            "sizeCells": 5,
+            "phone": {
+              "leftCellsFromCenter": 2,
+              "sizeCells": 3
+            }
           }
         },
         {
@@ -1025,8 +1036,13 @@ window.TamaphonyRules = {
           "when": "an active rhythm round",
           "position": "floor bottom-left-center",
           "placement": {
-            "left": "34%",
-            "bottom": "9%"
+            "leftCellsFromCenter": 7,
+            "bottomCells": 3,
+            "sizeCells": 3,
+            "phone": {
+              "leftCellsFromCenter": 5,
+              "sizeCells": 2
+            }
           }
         }
       ],
@@ -1048,7 +1064,74 @@ window.TamaphonyRules = {
       "respectsReducedMotion": true,
       "visualOnly": true,
       "tip": "The room has a floor along the bottom: a food bowl shows during Feed, a pillow at nap time and a ball during Play.",
-      "note": "Issue #23. The extra room now has a pixel floor: a pale sand strip along the bottom of the pixel display inside #gameFloor, on the bottom 5 rows of the 44x40 room grid (viewBox 0 0 44 5, height 12.5%), behind the props, mess and pet and above the line room. It is inline pixel art with crisp edges and multiply blend, so it stays crisp on phones. Three small inline 16x16 pixel-art items sit on the floor inside #gameFloor: a food bowl (bottom-right) shows for bowlSeconds (2.5 s) after an accepted Feed, a pillow (bottom-center) shows while the pet is asleep at nap time, and a ball (bottom-left-center) shows during a Play rhythm round. renderGame() sets data-bowl, data-pillow and data-ball on #gameLcd; feed() sets bowlTimer to FLOOR.bowlSeconds and stepGame() counts it down online only (not saved). The floor strip, bowl and ball stay visible on every LCD color and during the sick blink; the pillow hides during the sick blink; the ball hop turns off with prefers-reduced-motion: reduce. The floor and items are visual only: no Care, Joy, timer, grade, growth rule, save field, sound or sprite change, and no sprite is added (the sprite count stays 126); the Play tip adds the floor sentence; Sprite demo is unchanged (R18)."
+      "note": "Issue #23. The extra room now has a pixel floor: a pale sand strip along the bottom of the pixel display inside #gameFloor, on the bottom 5 rows of the 44x40 room grid (viewBox 0 0 44 5, height 12.5%), behind the props, mess and pet and above the line room. It is inline pixel art with crisp edges and multiply blend, so it stays crisp on phones. Three small inline 16x16 pixel-art items sit on the floor inside #gameFloor: a food bowl (bottom-right) shows for bowlSeconds (2.5 s) after an accepted Feed, a pillow (bottom-center) shows while the pet is asleep at nap time, and a ball (bottom-left-center) shows during a Play rhythm round. renderGame() sets data-bowl, data-pillow and data-ball on #gameLcd; feed() sets bowlTimer to FLOOR.bowlSeconds and stepGame() counts it down online only (not saved). The floor strip, bowl and ball stay visible on every LCD color and during the sick blink; the pillow hides during the sick blink; the ball hop turns off with prefers-reduced-motion: reduce. The floor and items are visual only: no Care, Joy, timer, grade, growth rule, save field, sound or sprite change, and no sprite is added (the sprite count stays 126); the Play tip adds the floor sentence; Sprite demo is unchanged (R18). The floor strip and items are sized in pet-pixel cells on the screen grid (R53)."
+    },
+    "grid": {
+      "issue": 24,
+      "element": "gameLcd",
+      "unit": "pet pixel",
+      "formula": "pet width / 16",
+      "petCells": 16,
+      "petCapPx": 192,
+      "desktopPx": 12,
+      "phonePx": 11.61,
+      "line": "1 px rgba(43, 47, 58, .07)",
+      "alignedTo": "the pet's resting top-left pixel edge",
+      "vars": [
+        "--px",
+        "--grid-x",
+        "--grid-y",
+        "--floor-bottom"
+      ],
+      "layoutFunction": "layoutGrid()",
+      "floor": {
+        "cellsWide": 44,
+        "cellsHigh": 5,
+        "base": "#e6cc94"
+      },
+      "floorItems": {
+        "bottomCells": 3,
+        "desktopCells": {
+          "bowl": 4,
+          "pillow": 5,
+          "ball": 3
+        },
+        "phoneCells": {
+          "bowl": 3,
+          "pillow": 3,
+          "ball": 2
+        }
+      },
+      "props": {
+        "desktopCells": 4,
+        "phoneCells": 3,
+        "rattleLeftCellsFromCenter": {
+          "desktop": 22,
+          "phone": 14
+        },
+        "plantRightCellsFromCenter": {
+          "desktop": 22,
+          "phone": 13
+        },
+        "windowRightCellsFromCenter": {
+          "desktop": 22,
+          "phone": 13
+        },
+        "bottomCells": 2,
+        "windowTopCellsAbovePetTop": {
+          "desktop": 5,
+          "phone": 0
+        }
+      },
+      "ui": {
+        "gridLines": "even at every display size and at the pet's 192 px cap",
+        "rhythmDots": "sit cleanly on the grid",
+        "careMeter": "sits cleanly on the grid",
+        "cornerButtons": "sit cleanly on the grid"
+      },
+      "visualOnly": true,
+      "tip": "The screen grid now matches the pet's pixels: each grid cell is one pet pixel, and the floor and props sit on the same grid.",
+      "note": "Issue #24. The Play screen grid is sized to the pet's pixels: one grid cell is pet width / 16 (12 px at the 192 px pet cap on desktop, 11.61 px on a 390 x 844 phone), with faint 1 px lines (rgba(43, 47, 58, .07)) aligned to the pet's resting top-left pixel edge, so the pet, floor and props sit on one pixel lattice. layoutGrid() sets --px, --grid-x, --grid-y and --floor-bottom on #gameLcd on load, on resize, when the Play view opens and when the display changes size; #gameLcd::after draws the grid. The floor strip (44 x 5 cells, with a rim base to the bottom edge), the floor items (bowl 4, pillow 5 and ball 3 cells; 3, 3 and 2 on phones) and the props (4 cells; 3 on phones) are sized in whole pet-pixel cells and placed on grid lines, and the props stand on the floor. The grid stays faint, the pet stays crisp on desktop and phone sizes, and the rhythm dots, care meter and corner badges sit cleanly on the grid. visual only: no Care, Joy, timer, grade, growth, save field, sound or sprite change, and no sprite is added (the sprite count stays 126); the Play tip adds the grid sentence; Sprite demo is unchanged (R18)."
     },
     "memories": {
       "storageKey": "tamaphony-angels-v1",
@@ -2388,12 +2471,26 @@ window.TamaphonyRules = {
         "or a Feed is accepted, the pet is asleep, or a Play rhythm round is active"
       ],
       "then": [
-        "floor (Issue #23) adds a pixel floor strip along the bottom of the pixel display (#gameFloor) behind the props, mess and pet: a pale sand strip on the bottom 5 rows of the 44x40 room grid (viewBox 0 0 44 5, height 12.5%), inline pixel art with crisp edges and multiply blend, so it stays crisp on phones and visible on every LCD color and during the sick blink",
+        "floor (Issue #23) adds a pixel floor strip along the bottom of the pixel display (#gameFloor) behind the props, mess and pet: a pale sand strip on the bottom 5 rows of the 44x40 room grid (viewBox 0 0 44 5; drawn in 44 x 5 pet-pixel cells on the screen grid, R53), inline pixel art with crisp edges and multiply blend, so it stays crisp on phones and visible on every LCD color and during the sick blink",
         "three small inline 16x16 pixel-art items sit on the floor: a food bowl (bottom-right) for 2.5 s after an accepted Feed, a pillow (bottom-center) while the pet sleeps at nap time, and a ball (bottom-left-center) during a Play rhythm round",
         "renderGame() sets data-bowl, data-pillow and data-ball on #gameLcd; the bowl timer is not saved and counts down online only; the pillow hides during the sick blink; the ball hop turns off with prefers-reduced-motion: reduce",
         "the floor and items are visual only: no Care, Joy, timer, grade, growth, save field, sound or sprite change, and no sprite is added (the sprite count stays 126); the Play tip adds the floor sentence; Sprite demo is unchanged (R18)"
       ],
       "source": "renderGame(), feed(), stepGame()"
+    },
+    {
+      "id": "R53-ALIGN-GRID",
+      "scope": "play",
+      "when": [
+        "Play shows a pet in the pixel display (layoutGrid, renderGame)"
+      ],
+      "then": [
+        "grid (Issue #24) sizes the Play screen grid to the pet's pixels: one grid cell is pet width / 16 (12 px at the 192 px pet cap on desktop, 11.61 px on a 390 x 844 phone), and the faint 1 px lines align with the pet's resting top-left pixel edge",
+        "layoutGrid() sets --px, --grid-x, --grid-y and --floor-bottom on #gameLcd on load, on resize, when the Play view opens and when the display size changes; #gameLcd::after draws the grid, so the grid lines stay even at every display size and at the 192 px pet cap",
+        "the floor strip (44 x 5 pet-pixel cells, with a rim base to the bottom edge), the floor items (bowl 4, pillow 5 and ball 3 cells; 3, 3 and 2 on phones) and the props (4 cells; 3 on phones) are sized in whole pet-pixel cells and sit on the grid; the props stand on the floor; the rhythm dots, care meter and corner badges sit cleanly on the grid",
+        "the grid is visual only: no Care, Joy, timer, grade, growth, save field, sound or sprite change, and no sprite is added (the sprite count stays 126); the Play tip adds the grid sentence; Sprite demo is unchanged (R18)"
+      ],
+      "source": "layoutGrid(), renderGame()"
     }
   ]
 };
