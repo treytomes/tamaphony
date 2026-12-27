@@ -16,7 +16,7 @@ jobs:
           fetch-depth: 0
       - name: Apply prepared clean-key changes
         run: |
-          cat .sync-parts/part1 .sync-parts/part2 .sync-parts/part3 | base64 -d | xz -dc > /tmp/tama.patch
+          cat .sync-parts/part1 .sync-parts/part2 .sync-parts/part3 .sync-parts/part4 .sync-parts/part5 .sync-parts/part6 | xz -dc > /tmp/tama.patch
           git apply --check /tmp/tama.patch
           git apply /tmp/tama.patch
           rm -f files/android/keystore/tamaphony-release.keystore files/android/keystore.properties files/android/dist/BUILD-INFO.json files/android/dist/tamaphony-1.4.0.apk
