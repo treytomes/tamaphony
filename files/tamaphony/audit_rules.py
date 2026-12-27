@@ -1328,8 +1328,8 @@ def main():
     check(android_app.get("issue") == 14, "androidApp must record Issue #14")
     check(android_app.get("name") == "Tamaphony" and android_app.get("package") == "com.treytomes.tamaphony",
           "androidApp must name Tamaphony with package com.treytomes.tamaphony")
-    check(android_app.get("versionName") == "1.4.0" and android_app.get("versionCode") == 5,
-          "androidApp version must be 1.4.0 (versionCode 5)")
+    check(android_app.get("versionName") == "2.0.0" and android_app.get("versionCode") == 6,
+          "androidApp version must be 2.0.0 (versionCode 6)")
     check(android_app.get("shell") == "WebView" and android_app.get("shellClass") == "MainActivity",
           "androidApp shell must be the WebView MainActivity")
     check(android_app.get("minSdk") == 24 and android_app.get("targetSdk") == 35 and android_app.get("compileSdk") == 35,
@@ -1347,109 +1347,185 @@ def main():
           "androidApp must turn on DOM storage and require a user gesture for sound")
     signing = android_app.get("signing", {})
     publish = android_app.get("publish", {})
-    check(signing.get("keystore") == "files/android/keystore/tamaphony-release.keystore",
-          "androidApp signing keystore path must be files/android/keystore/tamaphony-release.keystore")
-    check(signing.get("alias") == "tamaphony" and signing.get("scheme") == "APK Signature Scheme v2",
-          "androidApp signing must use alias tamaphony and APK Signature Scheme v2")
+    old_signer = "c8ff93666f558bdbb89fb9fe77ee26e8c0e9975a2226ff6446a482ae12ffc4e7"
+    check(signing.get("status") in ("pending owner key creation", "configured"),
+          "androidApp signing status must be pending owner key creation or configured")
+    check("outside the repository" in signing.get("storage", ""),
+          "androidApp signing storage must be outside the repository")
+    check(signing.get("environment") == "release", "androidApp signing must use the protected release environment")
+    check(signing.get("secrets") == ["ANDROID_KEYSTORE_BASE64", "ANDROID_KEYSTORE_PASSWORD", "ANDROID_KEY_PASSWORD"],
+          "androidApp signing secrets must list the three release environment secrets")
+    check(signing.get("signerVariable") == "ANDROID_RELEASE_SIGNER_SHA256",
+          "androidApp signing must use ANDROID_RELEASE_SIGNER_SHA256")
+    check(signing.get("alias") == "tamaphony-release-v2" and signing.get("scheme") == "APK Signature Scheme v2",
+          "androidApp signing must use alias tamaphony-release-v2 and APK Signature Scheme v2")
+    check(signing.get("signerSha256", "") != old_signer, "androidApp must not record the retired signer")
+    signing_text = json.dumps(signing)
+    check("files/android/keystore" not in signing_text and "keystore.properties" not in signing_text,
+          "androidApp signing must not point at a repository keystore or properties file")
+    check("compromised" in signing.get("oldKeyStatus", "").lower(),
+          "androidApp signing must record the old key as compromised")
     check(publish.get("decision") == "direct APK download now; Google Play later",
           "androidApp publish decision must be direct APK download now; Google Play later")
     check(publish.get("directApk") is True and publish.get("googlePlay") is False,
           "androidApp must publish the direct APK now and Google Play later")
-    check(publish.get("releaseTag") == "v1.4.0" and publish.get("releaseAsset") == "tamaphony-1.4.0.apk"
-          and publish.get("downloadUrl") == "https://github.com/treytomes/tamaphony/releases/download/v1.4.0/tamaphony-1.4.0.apk",
-          "androidApp must give the v1.4.0 release asset and download URL")
+    check(publish.get("releaseTag") == "v2.0.0" and publish.get("releaseAsset") == "tamaphony-2.0.0.apk"
+          and publish.get("downloadUrl") == "https://github.com/treytomes/tamaphony/releases/download/v2.0.0/tamaphony-2.0.0.apk",
+          "androidApp must give the v2.0.0 release asset and download URL")
     check(publish.get("downloadPage") == "android.html" and publish.get("gameLink") == "android.html",
           "androidApp download page and game link must be android.html")
+    check(publish.get("status") in ("awaiting new signing key", "published"),
+          "androidApp publish status must be awaiting new signing key or published")
+    check(publish.get("oldApksRemoved") is True, "androidApp publish must record that old APKs were removed")
     store = publish.get("storeNeeds", {})
     for key in ("appName", "icon", "screenshots", "privacyNote", "signingKey", "blockers"):
         check(key in store and store[key], f"androidApp storeNeeds is missing {key}")
     for shot in store.get("screenshots", []):
         check(os.path.isfile(os.path.join(HERE, os.path.basename(shot))),
               f"androidApp store screenshot is missing: {shot}")
-    check(os.path.isfile(os.path.join(android_dir, "keystore", "tamaphony-release.keystore")),
-          "the Android release keystore is missing")
-    keystore_props = read(os.path.join(android_dir, "keystore.properties"))
-    for token in ("storeFile=keystore/tamaphony-release.keystore", "keyAlias=tamaphony", "storePassword=", "keyPassword="):
-        check(token in keystore_props, f"keystore.properties must contain {token}")
+    key_files = []
+    for base, dirs, files in os.walk(ROOT):
+        dirs[:] = [d for d in dirs if d not in (".git", "node_modules", "build", ".gradle")]
+        for fname in files:
+            if fname.endswith((".keystore", ".jks", ".p12")) or fname in ("keystore.properties", "signing.properties"):
+                key_files.append(os.path.relpath(os.path.join(base, fname), ROOT))
+    check(not key_files, "signing key files must not be in the repository: " + ", ".join(key_files))
+    check(not os.path.exists(os.path.join(android_dir, "keystore")),
+          "the old Android keystore directory must be removed")
+    check(not os.path.exists(os.path.join(android_dir, "keystore.properties")),
+          "the old keystore.properties file must be removed")
+    android_gitignore = read(os.path.join(android_dir, ".gitignore"))
+    for token in ("*.keystore", "*.jks", "*.p12", "keystore.properties", "signing.properties"):
+        check(token in android_gitignore, f"files/android/.gitignore must ignore {token}")
 
     r43 = next((r for r in rules["rules"] if r["id"] == "R43-ANDROID-APP"), {})
     r43_text = json.dumps(r43, ensure_ascii=False)
     check(r43.get("scope") == "both", "R43-ANDROID-APP must have scope both")
-    for token in ("androidApp", "com.treytomes.tamaphony", "versionName 1.4.0", "minSdk 24", "targetSdk 35",
+    for token in ("androidApp", "com.treytomes.tamaphony", "versionName 2.0.0", "versionCode 6", "minSdk 24", "targetSdk 35",
                   "WebView", "MainActivity", "assets/www", "https://appassets.androidplatform.net",
                   "files/tamaphony", "sw.js and android.html are not bundled", "no permissions",
                   "no INTERNET permission", "offline play", "Web Audio starts after the first tap",
                   "DOM storage", "localStorage", "immersive", "pagehide", "allowBackup is false",
                   "in-android-app", "APK Signature Scheme v2", "publish_apk.py", "BUILD-INFO.json",
                   "direct APK download now", "Google Play later", "Play App Signing", "Play Console account",
-                  "tamaphony-v26", "store items", "aapt2", "apksigner", "126 sprites", "5 icons", "R01-R42",
-                  "version 1.4.0", "R55", "appShell", "tamaphony-v40", "136 assets", "Issue #26"):
+                  "tamaphony-v41", "store items", "aapt2", "apksigner", "126 sprites", "5 icons", "R01-R42",
+                  "version 2.0.0", "tamaphony-2.0.0.apk", "v2.0.0", "136 assets", "clean-key release",
+                  "no migration", "uninstalled", "outside the repository", "protected release environment",
+                  "ANDROID_KEYSTORE_BASE64", "ANDROID_RELEASE_SIGNER_SHA256", "tamaphony-release-v2",
+                  "compromised"):
         check(token in r43_text, f"R43-ANDROID-APP must state: {token}")
 
     build_info_path = os.path.join(android_dir, "dist", "BUILD-INFO.json")
-    apk_path = os.path.join(android_dir, "dist", publish.get("releaseAsset", "tamaphony-1.4.0.apk"))
-    check(os.path.isfile(build_info_path), "missing files/android/dist/BUILD-INFO.json")
-    check(os.path.isfile(apk_path), f"missing Android APK: {os.path.relpath(apk_path, ROOT)}")
-    if os.path.isfile(build_info_path) and os.path.isfile(apk_path):
-        import hashlib
-        import zipfile
-        build_info = json.loads(read(build_info_path))
-        with open(apk_path, "rb") as f:
-            apk_bytes = f.read()
-        check(build_info.get("file") == publish.get("releaseAsset"),
-              "BUILD-INFO.json file must match androidApp.publish.releaseAsset")
-        check(build_info.get("package") == android_app["package"], "BUILD-INFO.json package must match androidApp")
-        check(build_info.get("versionName") == android_app["versionName"]
-              and build_info.get("versionCode") == android_app["versionCode"],
-              "BUILD-INFO.json version must match androidApp")
-        check(build_info.get("minSdk") == android_app["minSdk"] and build_info.get("targetSdk") == android_app["targetSdk"]
-              and build_info.get("compileSdk") == android_app["compileSdk"],
-              "BUILD-INFO.json SDK levels must match androidApp")
-        check(build_info.get("bytes") == len(apk_bytes), "BUILD-INFO.json bytes must match the APK size")
-        check(build_info.get("sha256") == hashlib.sha256(apk_bytes).hexdigest(),
-              "BUILD-INFO.json sha256 must match the APK")
-        check(build_info.get("signerSha256") == signing.get("signerSha256"),
-              "BUILD-INFO.json signer must match androidApp.signing.signerSha256")
-        check(build_info.get("permissions") == [] and build_info.get("signingScheme") == "v2",
-              "BUILD-INFO.json must record no permissions and the v2 signature scheme")
-        check(build_info.get("sprites") == 126 and build_info.get("icons") == 5,
-              "BUILD-INFO.json must record 126 sprites and 5 icons")
-        with zipfile.ZipFile(apk_path) as z:
-            names = z.namelist()
-            check("AndroidManifest.xml" in names and "classes.dex" in names,
-                  "the APK must hold AndroidManifest.xml and classes.dex")
-            assets = sorted(n[len("assets/www/"):] for n in names if n.startswith("assets/www/"))
-            check(len(assets) == 136, f"the APK must bundle 136 assets, found {len(assets)}")
-            check(len([a for a in assets if a.startswith("sprites/") and a.endswith(".svg")]) == 126,
-                  "the APK must bundle 126 sprites")
-            check(len([a for a in assets if a.startswith("icons/") and a.endswith(".png")]) == 5,
-                  "the APK must bundle 5 icons")
-            for excluded in ("sw.js", "android.html"):
-                check(not any(a == excluded or a.endswith("/" + excluded) for a in assets),
-                      f"the APK must not bundle {excluded}")
-            check(not any(a.endswith(".apk") for a in assets), "the APK must not bundle an APK")
-            compared = 0
-            for asset in assets:
-                repo_file = os.path.join(HERE, asset)
-                if os.path.isfile(repo_file):
-                    with open(repo_file, "rb") as f:
-                        repo_hash = hashlib.sha256(f.read()).hexdigest()
-                    apk_hash = hashlib.sha256(z.read("assets/www/" + asset)).hexdigest()
-                    check(repo_hash == apk_hash,
-                          f"the bundled APK asset differs from files/tamaphony: {asset}; rebuild the APK")
-                    compared += 1
-            check(compared == 136, f"the audit must compare all 136 bundled assets, compared {compared}")
-            check(z.read("assets/www/lcd-demo.html").decode("utf-8") == html,
-                  "the APK page must match files/tamaphony/lcd-demo.html; rebuild the APK after page edits")
-        check(build_info.get("sha256") in android_html,
-              "android.html must show the APK SHA-256 from BUILD-INFO.json")
-        check(f"{len(apk_bytes)} bytes" in android_html, "android.html must show the APK size in bytes")
-        check(f"{len(apk_bytes) / 1048576:.2f}" in android_html, "android.html must show the APK size in MB")
-    for token in ("Tamaphony for Android", "Download Tamaphony 1.4.0 (APK)", publish.get("downloadUrl", ""),
-                  publish.get("releaseUrl", ""), "Install steps", "Privacy note", "Google Play",
-                  "Not on Google Play yet", "Play App Signing", "files/android/README.md", "Android 7.0 (API 24)",
-                  "no internet permission", "no permissions"):
-        check(token in android_html, f"android.html must state: {token}")
+    apk_path = os.path.join(android_dir, "dist", publish.get("releaseAsset", "tamaphony-2.0.0.apk"))
+    dist_dir = os.path.join(android_dir, "dist")
+    has_build_info = os.path.isfile(build_info_path)
+    has_apk = os.path.isfile(apk_path)
+    expected_env = os.environ.get("TAMAPHONY_EXPECTED_SIGNER_SHA256", "").strip().lower().replace(":", "")
+    configured_signer = str(signing.get("signerSha256", "")).strip().lower().replace(":", "")
+    expected_signer = expected_env or configured_signer
+    old_apks = []
+    if os.path.isdir(dist_dir):
+        old_apks = sorted(f for f in os.listdir(dist_dir)
+                          if f.endswith(".apk") and f != publish.get("releaseAsset"))
+    check(not old_apks, "old APKs must not remain in files/android/dist: " + ", ".join(old_apks))
+    check(not os.path.exists(os.path.join(dist_dir, "tamaphony-1.4.0.apk")),
+          "the retired tamaphony-1.4.0.apk must not be in files/android/dist")
+    if expected_signer:
+        check(expected_signer != old_signer, "the retired signer cannot be the expected release signer")
+    if has_build_info or has_apk:
+        check(has_build_info and has_apk, "both files/android/dist/BUILD-INFO.json and the release APK are needed")
+        if has_build_info and has_apk:
+            import hashlib
+            import zipfile
+            build_info = json.loads(read(build_info_path))
+            with open(apk_path, "rb") as f:
+                apk_bytes = f.read()
+            check(build_info.get("file") == publish.get("releaseAsset"),
+                  "BUILD-INFO.json file must match androidApp.publish.releaseAsset")
+            check(build_info.get("package") == android_app["package"], "BUILD-INFO.json package must match androidApp")
+            check(build_info.get("versionName") == android_app["versionName"]
+                  and build_info.get("versionCode") == android_app["versionCode"],
+                  "BUILD-INFO.json version must match androidApp")
+            check(build_info.get("minSdk") == android_app["minSdk"] and build_info.get("targetSdk") == android_app["targetSdk"]
+                  and build_info.get("compileSdk") == android_app["compileSdk"],
+                  "BUILD-INFO.json SDK levels must match androidApp")
+            check(build_info.get("bytes") == len(apk_bytes), "BUILD-INFO.json bytes must match the APK size")
+            check(build_info.get("sha256") == hashlib.sha256(apk_bytes).hexdigest(),
+                  "BUILD-INFO.json sha256 must match the APK")
+            build_signer = str(build_info.get("signerSha256", "")).strip().lower().replace(":", "")
+            check(build_signer != old_signer, "BUILD-INFO.json must not record the retired signer")
+            check(bool(expected_signer) and build_signer == expected_signer,
+                  "BUILD-INFO.json signer must match the expected new signing fingerprint")
+            check(build_info.get("permissions") == [] and build_info.get("signingScheme") == "v2",
+                  "BUILD-INFO.json must record no permissions and the v2 signature scheme")
+            check(build_info.get("sprites") == 126 and build_info.get("icons") == 5,
+                  "BUILD-INFO.json must record 126 sprites and 5 icons")
+            with zipfile.ZipFile(apk_path) as z:
+                names = z.namelist()
+                check("AndroidManifest.xml" in names and "classes.dex" in names,
+                      "the APK must hold AndroidManifest.xml and classes.dex")
+                assets = sorted(n[len("assets/www/"):] for n in names if n.startswith("assets/www/"))
+                check(len(assets) == 136, f"the APK must bundle 136 assets, found {len(assets)}")
+                check(len([a for a in assets if a.startswith("sprites/") and a.endswith(".svg")]) == 126,
+                      "the APK must bundle 126 sprites")
+                check(len([a for a in assets if a.startswith("icons/") and a.endswith(".png")]) == 5,
+                      "the APK must bundle 5 icons")
+                for excluded in ("sw.js", "android.html"):
+                    check(not any(a == excluded or a.endswith("/" + excluded) for a in assets),
+                          f"the APK must not bundle {excluded}")
+                check(not any(a.endswith(".apk") for a in assets), "the APK must not bundle an APK")
+                compared = 0
+                for asset in assets:
+                    repo_file = os.path.join(HERE, asset)
+                    if os.path.isfile(repo_file):
+                        with open(repo_file, "rb") as f:
+                            repo_hash = hashlib.sha256(f.read()).hexdigest()
+                        apk_hash = hashlib.sha256(z.read("assets/www/" + asset)).hexdigest()
+                        check(repo_hash == apk_hash,
+                              f"the bundled APK asset differs from files/tamaphony: {asset}; rebuild the APK")
+                        compared += 1
+                check(compared == 136, f"the audit must compare all 136 bundled assets, compared {compared}")
+                check(z.read("assets/www/lcd-demo.html").decode("utf-8") == html,
+                      "the APK page must match files/tamaphony/lcd-demo.html; rebuild the APK after page edits")
+            check(build_info.get("sha256") in android_html,
+                  "android.html must show the APK SHA-256 from BUILD-INFO.json")
+            check(f"{len(apk_bytes)} bytes" in android_html, "android.html must show the APK size in bytes")
+            check(f"{len(apk_bytes) / 1048576:.2f}" in android_html, "android.html must show the APK size in MB")
+            check(publish.get("downloadUrl", "") in android_html, "android.html must link to the v2.0.0 APK")
+            for element_id in ("apkDownload", "apkFile"):
+                tag = re.search(r'<[^>]*\bid="' + element_id + r'"[^>]*>', android_html)
+                check(bool(tag) and " hidden" not in tag.group(0), f"android.html must show {element_id} after publishing")
+            pending_tag = re.search(r'<[^>]*\bid="apkPending"[^>]*>', android_html)
+            check(bool(pending_tag) and " hidden" in pending_tag.group(0),
+                  "android.html must hide apkPending after publishing")
+        for token in ("Tamaphony for Android", "Download Tamaphony 2.0.0 (APK)", publish.get("downloadUrl", ""),
+                      publish.get("releaseUrl", ""), "Install steps", "Privacy note", "Google Play",
+                      "Not on Google Play yet", "Play App Signing", "files/android/README.md", "Android 7.0 (API 24)",
+                      "no internet permission", "no permissions", "signed release APK", "tamaphony-release-v2"):
+            check(token in android_html, f"android.html must state: {token}")
+    else:
+        check(not has_build_info and not has_apk, "the pending page must not have stale dist files")
+        check(not expected_signer, "an expected signer needs the signed release APK and BUILD-INFO.json")
+        check(signing.get("signerSha256") == "", "signerSha256 must stay blank until the new signed APK exists")
+        check(publish.get("status") == "awaiting new signing key",
+              "publish status must be awaiting new signing key while no APK exists")
+        check(not (os.path.isdir(dist_dir) and any(f.endswith(".apk") for f in os.listdir(dist_dir))),
+              "files/android/dist must not hold any APK while the new key is pending")
+        for token in ("Tamaphony for Android", "Version 2.0.0", "signing pending", "Signing is being prepared",
+                      "Download Tamaphony 2.0.0 (APK)", publish.get("downloadUrl", ""), publish.get("releaseUrl", ""),
+                      "Uninstall the old Tamaphony app first", "tamaphony-release-v2", "Install steps", "Privacy note",
+                      "Google Play", "Not on Google Play yet", "Play App Signing", "files/android/README.md",
+                      "Android 7.0 (API 24)", "no internet permission", "no permissions"):
+            check(token in android_html, f"pending android.html must state: {token}")
+        for element_id in ("apkDownload", "apkFile"):
+            tag = re.search(r'<[^>]*\bid="' + element_id + r'"[^>]*>', android_html)
+            check(bool(tag) and " hidden" in tag.group(0), f"pending android.html must hide {element_id}")
+        pending_tag = re.search(r'<[^>]*\bid="apkPending"[^>]*>', android_html)
+        check(bool(pending_tag) and " hidden" not in pending_tag.group(0),
+              "pending android.html must show apkPending")
+        for old_token in ("tamaphony-1.4.0.apk", "v1.4.0 GitHub release", old_signer,
+                          "9587d1da5ba600056b5705a23412e499d07423438996c8025f659b1b18017610"):
+            check(old_token not in android_html, f"pending android.html must not show the old download: {old_token}")
     check("__APK_" not in android_html, "android.html must not keep size or hash placeholders")
 
     java_path = os.path.join(android_dir, "app", "src", "main", "java", "com", "treytomes", "tamaphony",
@@ -1474,44 +1550,68 @@ def main():
         for token in ('android:allowBackup="false"', 'android:name=".MainActivity"', 'android:exported="true"',
                       'android:usesCleartextTraffic="false"', 'android:label="@string/app_name"'):
             check(token in manifest_src, f"AndroidManifest.xml must contain: {token}")
-    for token in ('applicationId "com.treytomes.tamaphony"', "versionCode 5", 'versionName "1.4.0"',
+    for token in ('applicationId "com.treytomes.tamaphony"', "versionCode 6", 'versionName "2.0.0"',
                   "minSdk 24", "targetSdk 35", "compileSdk 35", "syncWebAssets",
                   'include "lcd-demo.html", "rules.js", "rules.json", "sfx.js", "manifest.webmanifest"',
-                  'include "icons/**"', 'include "sprites/**"', 'exclude "sw.js"'):
+                  'include "icons/**"', 'include "sprites/**"', 'exclude "sw.js"',
+                  "TAMAPHONY_KEYSTORE", "TAMAPHONY_KEYSTORE_PASSWORD", "TAMAPHONY_KEY_ALIAS",
+                  "TAMAPHONY_KEY_PASSWORD", "hasReleaseSigning", "if (hasReleaseSigning)"):
         check(token in app_gradle, f"app/build.gradle must contain: {token}")
     check('"android.html"' not in app_gradle, "app/build.gradle must not bundle android.html in the APK")
-    for token in ("assembleRelease", "publish_apk.py", "audit_rules.py", "upload-artifact", "v*"):
-        check(token in android_workflow or token == "publish_apk.py", f"android.yml must contain: {token}")
+    check("keystore.properties" not in app_gradle and "tamaphony-release.keystore" not in app_gradle,
+          "app/build.gradle must not read a committed keystore or properties file")
+    check("TamaphonyAndroid/2.0.0" in java_src, "MainActivity.java must use the 2.0.0 user agent")
 
-    for token in ("WebView shell", "Trusted Web Activity", "Google Play", "v1.4.0", "tamaphony-1.4.0.apk",
-                  "PRIVACY.md", "tamaphony-release.keystore", "Play App Signing", "assembleRelease",
-                  "publish_apk.py", "com.treytomes.tamaphony", "No permissions", "offline", "full screen",
-                  "API 30", "not completed", "files/tamaphony"):
+    release_workflow = read(os.path.join(ROOT, ".github", "workflows", "release.yml"))
+    check("secrets." not in android_workflow and "environment: release" not in android_workflow,
+          "android.yml must not use release secrets or the protected release environment")
+    for token in ("assembleDebug", "outputs/apk/debug", "versionCode='6'", "versionName='2.0.0'",
+                  "apksigner", "audit_rules.py", "upload-artifact"):
+        check(token in android_workflow, f"android.yml must contain: {token}")
+    for token in ("environment: release", "secrets.ANDROID_KEYSTORE_BASE64",
+                  "secrets.ANDROID_KEYSTORE_PASSWORD", "secrets.ANDROID_KEY_PASSWORD",
+                  "vars.ANDROID_KEY_ALIAS", "vars.ANDROID_RELEASE_SIGNER_SHA256",
+                  "OLD_SIGNER_SHA256", old_signer, "assembleRelease", "--print-certs",
+                  "publish_apk.py", "audit_rules.py", "if: always()"):
+        check(token in release_workflow, f"release.yml must contain: {token}")
+    publish_src = read(os.path.join(android_dir, "publish_apk.py"))
+    for token in ("OLD_SIGNER_SHA256", old_signer, "apksigner", "--print-certs",
+                  "TAMAPHONY_EXPECTED_SIGNER_SHA256", "set_hidden", "apkPending"):
+        check(token in publish_src, f"publish_apk.py must contain: {token}")
+    check("keystore.properties" not in publish_src and "keytool" not in publish_src,
+          "publish_apk.py must not read a repository keystore")
+
+    for token in ("WebView shell", "Trusted Web Activity", "Google Play", "v2.0.0", "tamaphony-2.0.0.apk",
+                  "PRIVACY.md", "outside the repository", "tamaphony-release-v2", "Play App Signing",
+                  "assembleDebug", "assembleRelease", "publish_apk.py", "com.treytomes.tamaphony",
+                  "No permissions", "offline", "full screen", "API 30", "not completed",
+                  "files/tamaphony", "Android 7.0", "keystore"):
         check(token in android_md, f"files/android/README.md must state: {token}")
     for token in ("Tamaphony", "does not collect, store or share personal data", "no internet permission",
                   "no ads", "no third-party services", "on your device"):
         check(token in android_privacy, f"files/android/PRIVACY.md must state: {token}")
-    check("### Added in this pass (Android app)" in rules_md, "RULES.md must record the Android app pass")
+    check("### Clean-key preparation (fresh v2.0.0 release)" in rules_md,
+          "RULES.md must record the clean-key preparation pass")
+    check("### Added in this pass (Android app)" in rules_md, "RULES.md must keep the Android app history")
     check("Android app" in rules_md.split("## Audit findings")[0], "RULES.md must list Android app in the facts")
-    check("tamaphony-v26" in rules_md, "RULES.md must state the Android app cache version tamaphony-v26")
-    for token in ("R43-ANDROID-APP", "androidApp", "com.treytomes.tamaphony", "MainActivity", "assets/www",
-                  "https://appassets.androidplatform.net", "no permissions", "no INTERNET permission",
-                  "in-android-app", "tamaphony-1.3.0.apk", "v1.3.0", "android.html", "PRIVACY.md",
-                  "tamaphony-release.keystore", "Google Play", "Play App Signing", "BUILD-INFO.json",
-                  "136 assets", "126 sprites", "API 30", "PhoneWindow.getInsetsController()",
-                  "not completed", "Issue #14", "tamaphony-1.4.0.apk", "v1.4.0", "R55-APP-SHELL"):
-        check(token in rules_md, f"RULES.md must describe the Android app details: {token}")
+    for token in ("clean-key", "2.0.0", "versionCode 6", "outside the repository", "protected release environment",
+                  "TAMAPHONY_KEYSTORE", "ANDROID_RELEASE_SIGNER_SHA256", "no migration", "uninstalled",
+                  "tamaphony-2.0.0.apk", "tamaphony-v41", "publish_apk.py", "apksigner",
+                  "old APK", "not built yet"):
+        check(token in rules_md, f"RULES.md must describe the clean-key preparation: {token}")
+    for token in ("R43-ANDROID-APP", "Issue #14", "PRIVACY.md", "136 assets", "126 sprites", "API 30",
+                  "not completed", "BUILD-INFO.json", "R55-APP-SHELL"):
+        check(token in rules_md, f"RULES.md must keep the Android app details: {token}")
     check("Independent Android app" in backlog and "[#14](https://github.com/treytomes/tamaphony/issues/14)" in backlog,
           "BACKLOG.md must record the Android app task with Issue #14")
     check("- [ ] **Independent Android app**" not in backlog,
           "BACKLOG.md must not keep the Android app in the open ideas")
-    for token in ("files/android/", "files/tamaphony/android.html", "files/android/dist/tamaphony-1.4.0.apk",
-                  "independent Android app", "WebView shell", "no INTERNET permission", "Google Play",
-                  "Play App Signing", "PRIVACY.md", "tamaphony-release.keystore", "androidApp",
-                  "`R01` to `R55`", "tamaphony-1.4.0.apk", "v1.4.0"):
+    for token in ("files/android/", "files/tamaphony/android.html", "independent Android app", "WebView shell",
+                  "no INTERNET permission", "Google Play", "Play App Signing", "PRIVACY.md",
+                  "outside the repository", "androidApp", "`R01` to `R55`", "tamaphony-2.0.0.apk", "v2.0.0"):
         check(token in readme, f"README is missing the Android app fact: {token!r}")
-    check('"./android.html"' in sw and "tamaphony-v40" in sw,
-          "sw.js must cache ./android.html under tamaphony-v40")
+    check('"./android.html"' in sw and "tamaphony-v41" in sw,
+          "sw.js must cache ./android.html under tamaphony-v41")
     for token in ('id="gameAndroidLink"', 'href="android.html"', ".in-android-app .game-android"):
         check(token in html, f"lcd-demo.html must contain: {token}")
 
@@ -2382,14 +2482,14 @@ def main():
         check(token in html, f"lcd-demo.html must keep the app shell style: {token}")
     check("### Added in this pass (normal Android app shell)" in rules_md,
           "RULES.md must record the normal Android app shell pass")
-    check("tamaphony-v40" in rules_md, "RULES.md must state the app shell cache version tamaphony-v40")
+    check("tamaphony-v41" in rules_md, "RULES.md must state the current cache version tamaphony-v41")
     for token in ("R55-APP-SHELL", "appShell", "Issue #26", "56 px top bar", "64 px bottom bar",
-                  "Play, Pet and Guide", "Hatch a new egg", "#newEggConfirm", "tamaphony-v40"):
+                  "Play, Pet and Guide", "Hatch a new egg", "#newEggConfirm", "tamaphony-v41"):
         check(token in rules_md, f"RULES.md must describe the app shell details: {token}")
     check("Redesign the app shell for a normal Android app look" in backlog and
           "[#26](https://github.com/treytomes/tamaphony/issues/26)" in backlog,
           "BACKLOG.md must record the app shell task with Issue #26")
-    for token in ("R55-APP-SHELL", "appShell", "Issue #26", "tamaphony-v40", "Play, Pet and Guide", "normal Android app"):
+    for token in ("R55-APP-SHELL", "appShell", "Issue #26", "tamaphony-v41", "Play, Pet and Guide", "normal Android app"):
         check(token in readme, f"README must describe the app shell: {token}")
     for token in ("- App shell:", "Hatch a new egg", "chapter" if False else "Sprite demo opens only from the menu"):
         check(token in readme, f"README must describe the app shell use: {token}")

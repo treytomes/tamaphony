@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tamaphony for Android</title>
-<meta name="description" content="Download Tamaphony for Android as a signed APK. Works offline, saves on your device and asks for no permissions.">
+<meta name="description" content="Tamaphony for Android: a fresh v2.0.0 release signed with a new private key. Works offline, saves on your device and asks for no permissions.">
 <meta name="theme-color" content="#f4f0e4">
 <link rel="icon" href="sprites/baby-ember.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -88,26 +88,27 @@
   <section class="hero">
     <span class="eyebrow">ANDROID APP · ISSUE #14</span>
     <h1>Tamaphony for Android</h1>
-    <p class="meta">Version 1.4.0 · signed release APK · Android 7.0 (API 24) or newer · about <span id="apkSize">0.25</span> MB</p>
-    <a class="dl" id="apkDownload" href="https://github.com/treytomes/tamaphony/releases/download/v1.4.0/tamaphony-1.4.0.apk" download>
+    <p class="meta">Version 2.0.0 · <span id="apkState">signing pending</span> · Android 7.0 (API 24) or newer · about <span id="apkSize">pending</span> MB</p>
+    <a class="dl" id="apkDownload" href="https://github.com/treytomes/tamaphony/releases/download/v2.0.0/tamaphony-2.0.0.apk" download hidden>
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1v9m0 0L4.5 6.5M8 10l3.5-3.5M2 12.5h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      Download Tamaphony 1.4.0 (APK)
+      Download Tamaphony 2.0.0 (APK)
     </a>
-    <div class="file">
-      <div><span>File</span><code>tamaphony-1.4.0.apk</code></div>
-      <div><span>Size</span><code>258255 bytes</code></div>
-      <div><span>SHA-256</span><code>9587d1da5ba600056b5705a23412e499d07423438996c8025f659b1b18017610</code></div>
+    <p class="meta" id="apkPending"><span class="pill warn">Signing is being prepared</span> The old APK was withdrawn because its signing key was in the public repository. The fresh v2.0.0 build will be signed with a new private key and added here when it is ready.</p>
+    <div class="file" id="apkFile" hidden>
+      <div><span>File</span><code>tamaphony-2.0.0.apk</code></div>
+      <div><span>Size</span><code id="apkBytes">pending</code></div>
+      <div><span>SHA-256</span><code id="apkSha">pending</code></div>
       <div><span>Minimum Android</span><code>7.0 (API 24)</code></div>
       <div><span>Target Android</span><code>15 (API 35)</code></div>
     </div>
-    <p class="meta">The APK is also attached to the <a href="https://github.com/treytomes/tamaphony/releases/tag/v1.4.0">v1.4.0 GitHub release</a>. It is not on Google Play yet.</p>
+    <p class="meta">The fresh APK is attached to the <a href="https://github.com/treytomes/tamaphony/releases/tag/v2.0.0">v2.0.0 GitHub release</a> once it is signed. It is not on Google Play yet.</p>
   </section>
 
   <div class="grid">
     <section class="card">
       <h2>What works</h2>
       <ul>
-        <li><b>New look:</b> the app now has a normal Android layout with Play, Pet and Guide tabs, a Play screen that fits without scrolling, and Sprite demo in the top menu.</li>
+        <li><b>Normal Android layout:</b> Play, Pet and Guide tabs, a Play screen that fits without scrolling, and Sprite demo in the top menu.</li>
         <li><b>Offline play:</b> the game files are inside the APK. Start the app with no Wi-Fi and no mobile data.</li>
         <li><b>Sound:</b> the same chip sounds as the web app start after the first tap. The speaker button mutes and remembers the choice.</li>
         <li><b>Saving:</b> the pet saves on your device. It also saves when you send the app to the background. The pet keeps aging while the app is closed, as on the web.</li>
@@ -118,12 +119,13 @@
     <section class="card">
       <h2>Install steps</h2>
       <ol>
-        <li>Tap <b>Download Tamaphony 1.4.0 (APK)</b>.</li>
+        <li><b>Uninstall the old Tamaphony app first.</b> The old saved pet, angel memories and sound setting are deleted. They are not moved to this release.</li>
+        <li>Tap <b>Download Tamaphony 2.0.0 (APK)</b> when it is shown.</li>
         <li>If your phone asks, allow your browser to install unknown apps.</li>
         <li>Open the downloaded file and tap <b>Install</b>. Play Protect may ask you to confirm.</li>
-        <li>Open <b>Tamaphony</b> from your app list.</li>
+        <li>Open <b>Tamaphony</b> from your app list and start a fresh egg.</li>
       </ol>
-      <p class="meta">The APK is signed with the Tamaphony release key. Check the SHA-256 above if you want to be sure the file is the same one.</p>
+      <p class="meta">The new APK is signed with a new private Tamaphony release key. Check the SHA-256 above if you want to be sure the file is the same one.</p>
     </section>
   </div>
 
@@ -141,7 +143,7 @@
       <li><b>Icon:</b> 512 px icon and launcher icons (maskable)</li>
       <li><b>Screenshots:</b> phone screenshots of Play mode and Sprite demo (see the files folder)</li>
       <li><b>Privacy note:</b> the note above; the app collects no data</li>
-      <li><b>Signing key:</b> the Tamaphony release keystore (alias <code>tamaphony</code>). For Play, use Play App Signing or make a new private upload key.</li>
+      <li><b>Signing key:</b> a private release key held by the owner outside the repository (alias <code>tamaphony-release-v2</code>). The old repository key is retired. For Play, use Play App Signing.</li>
     </ul>
     <p class="meta">Source, build steps and the plan: <code>files/android/README.md</code> in the repository.</p>
   </section>

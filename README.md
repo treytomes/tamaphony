@@ -4,18 +4,20 @@ Tamaphony is a virtual pet simulator with a 126-sprite evolution tree. Raise one
 
 [Play Tamaphony](https://tamagotchi-lcd-demo-ajmr75.freebuff.site/)
 
-Android app: download the signed APK from [the v1.4.0 GitHub release](https://github.com/treytomes/tamaphony/releases/tag/v1.4.0) or the [Android page](https://tamagotchi-lcd-demo-ajmr75.freebuff.site/android.html). Direct download only for now; Google Play comes later.
+Android app: the clean-key v2.0.0 release is being prepared. The old APKs signed with the public repository key are withdrawn. The new APK will be signed with a private key held outside the repository; see the [Android page](https://tamagotchi-lcd-demo-ajmr75.freebuff.site/android.html). Direct download only for now; Google Play comes later.
 
 The project also publishes to GitHub Pages at https://treytomes.github.io/tamaphony/ on every push to `main` and on every version tag (`v*`), using `.github/workflows/pages.yml`.
 
-Version tags (`v1.4.0`, and later `v1.5.0` and so on) are the release unit. Push a tag that matches `versionName` in `rules.json` and `versionCode`/`versionName` in `files/android/app/build.gradle`. `.github/workflows/release.yml` then checks the tag against both versions and attaches two files to one GitHub release: the web release `tamaphony-web-<tag>.zip` (the full site, with `version.json`) and the Android APK `tamaphony-<version>.apk` (with `BUILD-INFO.json`), plus `SHA256SUMS.txt`. The same workflow can be run by hand with an existing tag. A tag that does not match the project version fails the release check.
+Version tags (`v2.0.0`, and later `v2.1.0` and so on) are the release unit. Push a tag that matches `versionName` and `versionCode` in `rules.json` and `files/android/app/build.gradle`. `.github/workflows/release.yml` then checks the tag against both versions and attaches two files to one GitHub release: the web release `tamaphony-web-<tag>.zip` (the full site, with `version.json`) and the Android APK `tamaphony-<version>.apk` (with `BUILD-INFO.json`), plus `SHA256SUMS.txt`. The Android release job runs in the protected `release` environment; it reads the new signing key only from release-only secrets and checks the expected signer fingerprint. The same workflow can be run by hand with an existing tag. A tag that does not match the project version fails the release check.
 
 ## Release checklist
 
-1. Bump the version in `files/tamaphony/rules.json` and in `files/android/app/build.gradle` (raise `versionCode` too).
-2. Run the build and the audit. Both must pass: `python3 files/tamaphony/build_sprites.py`, then `python3 files/tamaphony/audit_rules.py`.
-3. Commit the changes to `main`.
-4. Push the new version tag, for example `git tag v1.4.0 && git push origin v1.4.0`. The release workflow checks the tag and publishes the web release and the APK.
+1. Own the new key outside the repository: create `tamaphony-release-v2.keystore` (alias `tamaphony-release-v2`) and store it with its password in the password manager and offline encrypted backups. Never put key files or passwords in the repository or logs.
+2. In GitHub, protect the `release` environment (owner as required reviewer) and set secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_PASSWORD`, plus variables `ANDROID_KEY_ALIAS` and `ANDROID_RELEASE_SIGNER_SHA256`.
+3. Bump the version in `files/tamaphony/rules.json` and in `files/android/app/build.gradle` (raise `versionCode` too).
+4. Run the normal build and the audit. Both must pass: `python3 files/tamaphony/build_sprites.py`, then `python3 files/tamaphony/audit_rules.py`; normally `./gradlew assembleDebug` needs no release key.
+5. Commit the changes to `main`.
+6. Push the new version tag, for example `git tag v2.0.0 && git push origin v2.0.0`. The release workflow checks the tag and signer, publishes the web release and the APK, and updates the download metadata with `publish_apk.py`.
 
 ## Project files
 
@@ -34,9 +36,9 @@ Version tags (`v1.4.0`, and later `v1.5.0` and so on) are the release unit. Push
 - `files/tamaphony/sw.js` — service worker that caches the page, knowledge base, sound engine, icons and all 126 sprites for offline play.
 - `files/tamaphony/icons/` — install icons (192 and 512 px, maskable, and Apple touch).
 - `files/tamaphony/android.html` — Android download page with install steps, size, SHA-256 and privacy note.
-- `files/android/` — Android WebView shell project: `MainActivity.java`, Gradle build, signing keystore, `publish_apk.py`, `PRIVACY.md` and the build/test plan. The signed APK is in `files/android/dist/tamaphony-1.4.0.apk`; `BUILD-INFO.json` records its details.
-- `.github/workflows/android.yml` — rebuilds and checks the Android APK on demand.
-- `.github/workflows/release.yml` — builds the web release and the APK for a `v*` tag, checks the tag against the project version, and publishes both to one GitHub release.
+- `files/android/` — Android WebView shell project: `MainActivity.java`, Gradle build, `publish_apk.py`, `PRIVACY.md` and the build/test plan. The new key is held privately by the owner outside the repository. The signed APK and `BUILD-INFO.json` are in `files/android/dist/` after the new-key release is built.
+- `.github/workflows/android.yml` — builds and checks the debug Android APK on demand with no release credentials.
+- `.github/workflows/release.yml` — builds the web release and the signed APK for a `v*` tag through the protected `release` environment, checks the tag and signer, and publishes both to one GitHub release.
 - `site/` — static site used for the Freebuff deployment. `site/public/` holds the published copy.
 
 ## Install as an app
@@ -49,9 +51,9 @@ For offline support on a local server, use `http://localhost:8000/lcd-demo.html`
 
 ### Android app
 
-Tamaphony is also an independent Android app (Issue #14): package `com.treytomes.tamaphony`, version 1.4.0, Android 7.0 (API 24) or newer. A WebView shell bundles the game files, so the app works offline, saves on the device, plays sound after the first tap and runs full screen. It asks for no permissions and has no INTERNET permission, so it never loads content from the network. The game page shows the Android download link only in browsers.
+Tamaphony is also an independent Android app (Issue #14): package `com.treytomes.tamaphony`, version 2.0.0, Android 7.0 (API 24) or newer. A WebView shell bundles the game files, so the app works offline, saves on the device, plays sound after the first tap and runs full screen. It asks for no permissions and has no INTERNET permission, so it never loads content from the network. The game page shows the Android download link only in browsers.
 
-Download the signed APK `tamaphony-1.4.0.apk` from the [v1.4.0 GitHub release](https://github.com/treytomes/tamaphony/releases/tag/v1.4.0) or from the Android page (`android.html` in the live site, linked from the game page). The `v1.4.0` release also holds the web release `tamaphony-web-v1.4.0.zip` and `SHA256SUMS.txt`; the release comes from the `v1.4.0` tag. Direct APK download is the publish route for now. Google Play comes later: it needs the owner's Play Console account, a one-time fee, a store listing and review, and a private upload key (Play App Signing). Store items (app name, icon, screenshots, privacy note, signing key) are listed in `files/android/README.md`; the privacy note is in `files/android/PRIVACY.md`. The signing key is `files/android/keystore/tamaphony-release.keystore` (alias `tamaphony`).
+The clean-key v2.0.0 release is a fresh install. The old key was in the public repository and is compromised; the old keystore files and old APK downloads are removed, and the old app must be uninstalled first. The old saved pet, angel memories and sound setting are deleted. There is no bridge release and no migration. The planned asset is `tamaphony-2.0.0.apk` in the [v2.0.0 GitHub release](https://github.com/treytomes/tamaphony/releases/tag/v2.0.0); `android.html` shows **signing pending** until the new-key build is published. Direct APK download is the publish route for now. Google Play comes later: it needs the owner's Play Console account, a one-time fee, a store listing and review, and Play App Signing. The new release key is held privately by the owner outside the repository (alias `tamaphony-release-v2`); release builds get it only from the protected `release` environment, and normal builds need no release credentials. Store items are listed in `files/android/README.md`; the privacy note is in `files/android/PRIVACY.md`.
 
 ## Sound
 
@@ -81,9 +83,10 @@ Build the Android APK (needs JDK 17 and the Android SDK; see `files/android/READ
 
 ```sh
 cd files/android
-./gradlew assembleRelease
-python3 publish_apk.py
+./gradlew assembleDebug   # normal build; no release key
 ```
+
+A signed release build needs the new owner-held key supplied from outside the repository through `TAMAPHONY_KEYSTORE`, `TAMAPHONY_KEYSTORE_PASSWORD`, `TAMAPHONY_KEY_ALIAS` and `TAMAPHONY_KEY_PASSWORD`, then `./gradlew assembleRelease && python3 publish_apk.py`.
 
 ## Rules and facts
 
@@ -124,5 +127,5 @@ python3 publish_apk.py
 - Pet movement: in Play, the awake healthy pet hops between a few spots near the middle of the pixel display (center, left, right, up-left, up-right) every 6 s, and takes a short wander when happy (a happy bounce from a favorite action or a high-Care Feed). On a small screen the offsets shrink, so the pet stays near the center. Egg, angel, sleep and the sick blink return the pet to center and stop movement, and an active rhythm round pauses movement; `prefers-reduced-motion: reduce` turns it off. The pet is clickable wherever it moves. Movement is visual only: it is not saved and changes no Care, Joy, timer, grade, sound or sprite (the sprite count stays 126). Sprite demo has none.
 - Screen grid: in Play, the faint grid is now sized to the pet's pixels: one cell is one pet pixel (12 px at the 192 px pet cap on desktop, 11.61 px on a 390 x 844 phone) and lines up with the pet at rest. The floor strip, floor items and props are sized in whole cells and sit on the same grid, and the props stand on the floor. The grid stays faint, the pet stays crisp, and the rhythm dots, care meter and corner badges sit cleanly on the grid. Visual only: no Care, Joy, timer, grade, sound or sprite change (the sprite count stays 126). Sprite demo keeps its 4 px grid.
 - Sleep dim: while the pet sleeps, the Play screen dims like a night light. A soft night veil fades in over the pet and room, and the grid, line room, floor strip and props go dimmer. The Zzz mark and care meter stay clear above the dim, and the screen comes back to normal when the pet wakes. An egg and an angel do not dim, and a sick pet is not asleep, so the dim hides during the sick blink and the red border blink stays clear. The look is soft on every LCD color. The dim is visual only: no sleep timer, Care, Joy, grade, save, sound or sprite change (the sprite count stays 126), and reduced motion turns the fade and the Zzz float off. Sprite demo has none.
-- App shell: the page is laid out like a normal Android app (Issue #26). A 56 px top bar holds the title, sound toggle, web-only Full screen button and a menu with Sprite demo and Download for Android (hidden in the Android app). A 64 px bottom bar holds Play, Pet and Guide tabs, 48 px tap targets, flat paper cards with sans-serif app text, and the pixel LCD keeps its look. Play fits 360 x 640, 390 x 844, 412 x 915, 640 x 360 landscape and wide screens without scrolling, with a flexible display (JS `fitStage()` sets `--device-w`), a 40 px status strip, Care/Joy bars and icon + label Feed and Play buttons. The tip, lesson card, trait chips, memory card, egg picker, Start fresh, Android link and Feed/Play subtitles moved to the Pet tab (summary, grades, 3 trait rows with the full lesson and effect, newest 5 memories, egg card, new egg, Start fresh with a confirm step for a living pet) and the Guide tab (full tip in expandable sections plus Feed and Play subtitles). An angel shows Hatch a new egg, which opens the Pet tab at the New egg card. Sprite demo opens only from the menu on its own screen with a back arrow and hidden bottom tabs; its controls do not change. The pet keeps running on Play, Pet and Guide; only Sprite demo pauses it. Visual only: no gameplay, save, sound or sprite change (the sprite count stays 126). Service worker cache `tamaphony-v40`.
+- App shell: the page is laid out like a normal Android app (Issue #26). A 56 px top bar holds the title, sound toggle, web-only Full screen button and a menu with Sprite demo and Download for Android (hidden in the Android app). A 64 px bottom bar holds Play, Pet and Guide tabs, 48 px tap targets, flat paper cards with sans-serif app text, and the pixel LCD keeps its look. Play fits 360 x 640, 390 x 844, 412 x 915, 640 x 360 landscape and wide screens without scrolling, with a flexible display (JS `fitStage()` sets `--device-w`), a 40 px status strip, Care/Joy bars and icon + label Feed and Play buttons. The tip, lesson card, trait chips, memory card, egg picker, Start fresh, Android link and Feed/Play subtitles moved to the Pet tab (summary, grades, 3 trait rows with the full lesson and effect, newest 5 memories, egg card, new egg, Start fresh with a confirm step for a living pet) and the Guide tab (full tip in expandable sections plus Feed and Play subtitles). An angel shows Hatch a new egg, which opens the Pet tab at the New egg card. Sprite demo opens only from the menu on its own screen with a back arrow and hidden bottom tabs; its controls do not change. The pet keeps running on Play, Pet and Guide; only Sprite demo pauses it. Visual only: no gameplay, save, sound or sprite change (the sprite count stays 126). Service worker cache `tamaphony-v41`.
 - Tap the pet to hear its call. While it is calling, a tap answers the call instead. While it is asleep, a tap wakes it early. Feed, Play, eggs and growing each have their own sound, and every sprite variant has its own voice.

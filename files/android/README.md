@@ -1,16 +1,17 @@
 # Tamaphony Android app (Issue #14)
 
 Tamaphony is available as an independent Android app. This folder holds the
-Android shell, the signing key, the build helper and the build/test plan.
+Android shell, the build helper and the build/test plan. The release signing
+key is held privately by the owner outside the repository.
 
 ## Decision
 
 **Shell: small WebView shell that bundles the game files.**
 
 - `MainActivity.java` is a full-screen WebView. At build time Gradle copies the
-  published game files from `files/tamaphony` into `assets/www` (page, `rules.js`,
-  `rules.json`, `sfx.js`, `manifest.webmanifest`, 5 icons and 126 sprites).
-  `sw.js` and `android.html` are left out.
+  published game files from `files/tamaphony` into `assets/www` (page,
+  `rules.js`, `rules.json`, `sfx.js`, `manifest.webmanifest`, 5 icons and 126
+  sprites). `sw.js` and `android.html` are left out.
 - The shell serves those files from the local HTTPS origin
   `https://appassets.androidplatform.net/` (entry `/lcd-demo.html`). No remote
   content is loaded.
@@ -18,8 +19,8 @@ Android shell, the signing key, the build helper and the build/test plan.
   the site's domain root and a real browser install. A native rewrite was not
   used: the game rules, sounds and sprites already live in the web app and stay
   in one place (`files/tamaphony`).
-- App facts: name Tamaphony, package `com.treytomes.tamaphony`, version 1.4.0
-  (versionCode 5), minSdk 24 (Android 7.0), compileSdk/targetSdk 35, label
+- App facts: name Tamaphony, package `com.treytomes.tamaphony`, version 2.0.0
+  (versionCode 6), minSdk 24 (Android 7.0), compileSdk/targetSdk 35, label
   Tamaphony, launcher activity `MainActivity`.
 - No permissions. The app has no INTERNET permission, no network requests, no
   ads, no analytics and no accounts. `allowBackup` is false, so the save stays
@@ -31,27 +32,105 @@ Android shell, the signing key, the build helper and the build/test plan.
   catch-up (R29).
 - Sound: Web Audio starts after the first tap
   (`mediaPlaybackRequiresUserGesture` is true), like the web app.
-- Full screen: the app is always immersive (status and navigation bars hidden,
+- full screen: the app is always immersive (status and navigation bars hidden,
   edge to edge, shortEdges cutout mode). The page hides its own Full screen
   button when the browser has no Fullscreen API.
 - The game page shows the Android download link only in browsers; the shell
   adds the class `in-android-app` after the page loads and the link hides.
-  In version 1.4.0 the download link sits in the top menu (Download for
+  In version 2.0.0 the download link sits in the top menu (Download for
   Android) and hides the same way; Sprite demo stays. The rest of the game
   page uses the normal app shell (R55, Issue #26).
+
+## Clean-key v2.0.0 release
+
+The old key that signed v1.0.0 through v1.4.0 was in the public repository with
+its password. It is compromised and retired. The old keystore files and old APK
+build files are removed from the current tree.
+
+Version 2.0.0 is a fresh install:
+
+- The package stays `com.treytomes.tamaphony`, but the signing key is new.
+- There is no bridge release, no save export/import and no migration from old
+  installs.
+- Uninstall any old Tamaphony app before installing v2.0.0. Android rejects an
+  update with a different certificate. The old saved pet, angel memories and
+  sound setting are deleted. This is expected.
+- The old APK downloads are withdrawn. Do not publish or link the old APKs as
+  current downloads.
+- The download page shows **signing pending** until a new-key APK is built and
+  `publish_apk.py` updates it. The intended release is `v2.0.0`, asset
+  `tamaphony-2.0.0.apk`.
+
+### Signing key storage
+
+The new release key is created and held by the owner outside the repository:
+
+- Keystore file: `tamaphony-release-v2.keystore` (PKCS12, RSA 4096).
+- Alias: `tamaphony-release-v2`.
+- Keep the keystore and password in the owner's password manager and in
+  encrypted offline backups.
+- For automated releases, use the protected GitHub release environment named
+  `release`, with the owner as required reviewer. Store these secrets there:
+  - `ANDROID_KEYSTORE_BASE64` — the keystore file, base64 encoded.
+  - `ANDROID_KEYSTORE_PASSWORD` — the keystore password.
+  - `ANDROID_KEY_PASSWORD` — the key password.
+- Store these non-secret environment variables:
+  - `ANDROID_KEY_ALIAS` — `tamaphony-release-v2`.
+  - `ANDROID_RELEASE_SIGNER_SHA256` — the new certificate SHA-256, lower-case
+    hex.
+- Keep the key files and passwords out of the repository, issues, logs,
+  artifacts and chat.
+- The release job checks that the built APK signer equals
+  `ANDROID_RELEASE_SIGNER_SHA256`, rejects the retired signer
+  `c8ff93...c4e7`, runs `publish_apk.py`, and deletes the temporary key file.
+- `publish_apk.py` reads the signer from the built APK, not from a keystore
+  file in the repository.
+
+The old key copy in Git history is not used. Do not rewrite history as a
+security fix; the old key is public and permanently retired.
+
+## Normal build without release keys
+
+Normal builds do not use or need the release key.
+
+```sh
+cd files/android
+./gradlew assembleDebug
+```
+
+`.github/workflows/android.yml` runs this debug build, checks the package,
+version, no permissions and 136 assets, runs `audit_rules.py`, and uploads the
+debug APK. It has no release secrets.
+
+`assembleRelease` signs only when all four environment values are supplied
+from outside the repository:
+
+```sh
+export TAMAPHONY_KEYSTORE=/path/outside/repo/tamaphony-release-v2.keystore
+export TAMAPHONY_KEYSTORE_PASSWORD='...'   # set in the shell; never commit
+export TAMAPHONY_KEY_ALIAS=tamaphony-release-v2
+export TAMAPHONY_KEY_PASSWORD='...'
+cd files/android
+./gradlew assembleRelease
+python3 publish_apk.py
+```
+
+Without those values, `assembleRelease` stays unsigned. Do not add a fallback
+key or committed `keystore.properties`.
 
 ## Publish decision
 
 **Direct APK download now; Google Play later.**
 
-- The signed release APK is attached to GitHub release `v1.4.0` as
-  `tamaphony-1.4.0.apk` and is also kept in `files/android/dist/` with
-  `BUILD-INFO.json` (size, SHA-256, signer, bundled assets).
-- `files/tamaphony/android.html` is the download page: install steps, file
-  size, SHA-256, privacy note and Play status. The game page links to it.
+- The signed release APK is attached to GitHub release `v2.0.0` as
+  `tamaphony-2.0.0.apk` and is kept in `files/android/dist/` with
+  `BUILD-INFO.json` (size, SHA-256, signer, bundled assets) after publishing.
+- `files/tamaphony/android.html` is the download page. It shows pending
+  signing until `publish_apk.py` fills the file size, SHA-256 and download
+  link from the signed APK.
 - Google Play comes later. It needs the owner's Play Console account, a
-  one-time fee, a store listing and review, and a private upload key with Play
-  App Signing.
+  one-time fee, a store listing and review, and Play App Signing. Use the new
+  private key as the upload key and keep it out of the repository.
 
 ### Store items
 
@@ -61,15 +140,10 @@ Android shell, the signing key, the build helper and the build/test plan.
 | Icon | `files/tamaphony/icons/icon-512.png` and launcher mipmaps from `icons/icon-maskable-512.png` |
 | Screenshots | `files/tamaphony/play-mode-egg-mobile.png`, `play-mode-lesson-mobile.png`, `play-mode-v2-mobile.png`, `pwa-offline-child.png` |
 | Privacy note | `files/android/PRIVACY.md` and the Privacy note on `android.html` |
-| Signing key | `files/android/keystore/tamaphony-release.keystore` (alias `tamaphony`, RSA 4096, PKCS12) |
-| Signing settings | `files/android/keystore.properties` |
+| Signing key | Private key held by the owner outside the repository (alias `tamaphony-release-v2`) |
+| Signing storage | Owner password manager and encrypted offline backups; protected GitHub environment `release` for the release job |
 
-The keystore in this folder signs the direct-download APK. It lives in the
-repository so builds stay reproducible and updates keep the same signature.
-Before Google Play, create a private upload key (or use Play App Signing) and
-keep it out of the repository.
-
-## Build locally
+## Build and publish locally
 
 Needs JDK 17 and the Android SDK with platform 35 and build-tools 35.0.0.
 
@@ -77,58 +151,57 @@ Needs JDK 17 and the Android SDK with platform 35 and build-tools 35.0.0.
 cd files/android
 export JAVA_HOME=/path/to/jdk-17
 export ANDROID_HOME=/path/to/android-sdk
+./gradlew assembleDebug   # normal build; no release key
+```
+
+After the owner supplies the new key outside the repository:
+
+```sh
+cd files/android
 ./gradlew assembleRelease
 python3 publish_apk.py
 ```
 
-`publish_apk.py` copies the APK to `dist/tamaphony-1.4.0.apk`, writes
-`dist/BUILD-INFO.json` and fills the size and SHA-256 on
-`files/tamaphony/android.html`.
+`publish_apk.py` reads the signer with `apksigner`, copies the APK to
+`dist/tamaphony-2.0.0.apk`, writes `dist/BUILD-INFO.json`, and fills the size,
+SHA-256 and download state on `files/tamaphony/android.html`.
 
-`.github/workflows/android.yml` runs the same build, runs the audit and uploads
-the APK as an artifact. On a `v*` tag it attaches the APK and `BUILD-INFO.json`
-to the GitHub release.
+`.github/workflows/release.yml` builds the signed APK through the protected
+`release` environment and publishes the release. A `v*` tag must match
+`versionName` and `versionCode` in `rules.json` and `build.gradle`.
 
 ## Test
 
-What was checked (see `RULES.md` for the full record):
+The new-key v2.0.0 APK is not built yet. Key creation and upload are owner
+actions, and the new release has not been installed on a phone.
 
-- `./gradlew assembleRelease` builds the signed release APK.
+Historical check of the v1.4.0 build (old key, retired):
+
+- `./gradlew assembleRelease` built the signed release APK.
 - `aapt2 dump badging`: package `com.treytomes.tamaphony`, versionName 1.4.0,
   versionCode 5, minSdk 24, targetSdk 35, label Tamaphony, launcher activity
   `MainActivity`, no permissions.
-- `apksigner verify`: verifies with APK Signature Scheme v2; signer SHA-256
-  `c8ff93666f558bdbb89fb9fe77ee26e8c0e9975a2226ff6446a482ae12ffc4e7`.
-- The APK holds 136 assets (page, rules, sound engine, manifest, 5 icons,
-  126 sprites). `audit_rules.py` compares every bundled asset with
-  `files/tamaphony` and checks `BUILD-INFO.json`, `android.html` and the dist
-  APK hash.
-- Android 11 (API 30, x86_64) emulator: the signed release APK installs and
-  `MainActivity` starts. The first build crashed at launch on API 30
-  (`PhoneWindow.getInsetsController()` NullPointerException because full screen
-  was set before the decor view existed); the fix moves `enterImmersive()`
-  after `setContentView()` and uses the decor view's controller. After the
-  fix, WebView loaded `https://appassets.androidplatform.net/lcd-demo.html`
-  (title "Tamaphony · Play and sprite demo", Android System WebView 83).
+- `apksigner verify` passed with APK Signature Scheme v2. The old signer is
+  retired and must not appear in a new release.
+- The APK held 136 assets (page, rules, sound engine, manifest, 5 icons,
+  126 sprites).
+- Android 11 (API 30, x86_64) emulator: the old signed APK installed and
+  `MainActivity` started. Full interaction checks inside the Android WebView
+  were not completed because the headless emulator became unstable on this
+  VM. Repeat the checks on a real Android phone or a normal emulator.
 
-What was not checked:
+What to check for the fresh v2.0.0 release after the key is ready:
 
-- Full interaction checks inside the Android WebView (sound unlocked by a tap,
-  saving across a cold start, offline start, full-screen viewport, hidden
-  Android link) were not completed. On this small headless VM the
-  software-rendered emulator became unstable (system UI ANR, hard CPU load,
-  QEMU watchdog hang) after the app launched. Repeat these checks on a real
-  Android phone or a normal emulator before Google Play.
-
-Manual test steps on a phone:
-
-1. Install the APK with no Wi-Fi and no mobile data; the game must start and
-   hatch an egg.
-2. Tap Feed or the pet; a chip sound must play and the speaker button must
-   toggle sound.
-3. Feed, wait for the save, close the app from the app switcher, reopen it; the
-   pet must keep its Care, Joy and stage.
-4. Check that the status and navigation bars are hidden and the top bar reaches
-   the top edge.
-5. Check that the "Tamaphony for Android · download the APK" link is not shown
-   in the app, and that it is shown in a mobile browser on the web page.
+- [ ] `./gradlew assembleDebug` works with no release key.
+- [ ] The protected release job builds with the new key and its signer matches
+      `ANDROID_RELEASE_SIGNER_SHA256` (not the retired signer).
+- [ ] `apksigner verify` passes with APK Signature Scheme v2.
+- [ ] The APK asks for no permissions, holds 136 assets and matches
+      `files/tamaphony`.
+- [ ] On a phone: uninstall the old app, install v2.0.0 fresh, hatch an egg,
+      tap Feed, close and reopen the app, and confirm the pet is saved.
+- [ ] Confirm offline start works and the Android download link is hidden in
+      the app.
+- [ ] Confirm the old-key APK cannot update the new install.
+- [ ] `audit_rules.py` passes and `android.html` shows the new APK size,
+      SHA-256 and download link.

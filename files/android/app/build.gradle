@@ -2,11 +2,15 @@ plugins {
     id "com.android.application"
 }
 
-def keystorePropsFile = rootProject.file("keystore.properties")
-def keystoreProps = new Properties()
-if (keystorePropsFile.exists()) {
-    keystorePropsFile.withInputStream { keystoreProps.load(it) }
-}
+// Release signing is supplied only by the owner or the protected release job.
+// Never commit a keystore, signing properties or passwords to this repository.
+def releaseSigning = [
+    storeFile: System.getenv("TAMAPHONY_KEYSTORE"),
+    storePassword: System.getenv("TAMAPHONY_KEYSTORE_PASSWORD"),
+    keyAlias: System.getenv("TAMAPHONY_KEY_ALIAS"),
+    keyPassword: System.getenv("TAMAPHONY_KEY_PASSWORD"),
+]
+def hasReleaseSigning = releaseSigning.values().every { it != null && !it.trim().isEmpty() }
 
 android {
     namespace "com.treytomes.tamaphony"
@@ -16,17 +20,17 @@ android {
         applicationId "com.treytomes.tamaphony"
         minSdk 24
         targetSdk 35
-        versionCode 5
-        versionName "1.4.0"
+        versionCode 6
+        versionName "2.0.0"
     }
 
     signingConfigs {
         release {
-            if (keystorePropsFile.exists()) {
-                storeFile rootProject.file(keystoreProps["storeFile"])
-                storePassword keystoreProps["storePassword"]
-                keyAlias keystoreProps["keyAlias"]
-                keyPassword keystoreProps["keyPassword"]
+            if (hasReleaseSigning) {
+                storeFile file(releaseSigning.storeFile)
+                storePassword releaseSigning.storePassword
+                keyAlias releaseSigning.keyAlias
+                keyPassword releaseSigning.keyPassword
             }
         }
     }
@@ -35,7 +39,9 @@ android {
         release {
             minifyEnabled false
             shrinkResources false
-            signingConfig signingConfigs.release
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 

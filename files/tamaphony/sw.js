@@ -1,6 +1,6 @@
 // Service worker for Tamaphony. It caches the app shell, icons and all sprites
 // so the game can open and grow while offline.
-const CACHE = "tamaphony-v40";
+const CACHE = "tamaphony-v41";
 const CORE = [
   "./",
   "./lcd-demo.html",
@@ -58,36 +58,23 @@ self.addEventListener("fetch", (event) => {
           await cache.put(request, response.clone());
           return response;
         }
-        // A proxy or server error still counts as offline for the app.
-        return (await cachedShell()) || response;
-      } catch (e) {
-        return (await cachedShell()) || Response.error();
-      }
+      } catch (e) { /* offline: use the cache */ }
+      return (await cachedShell()) || Response.error();
     })());
     return;
   }
 
-  // Assets: serve from cache first, then refresh the cache in the background.
+  // Assets: cache first, then network, and keep the cache fresh.
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const cached = await cache.match(request);
-    if (cached) {
-      const refresh = fetch(request)
-        .then((response) => (response && response.ok ? cache.put(request, response.clone()) : null))
-        .catch(() => null);
-      event.waitUntil(refresh);
-      return cached;
-    }
+    if (cached) return cached;
     try {
       const response = await fetch(request);
       if (response && response.ok) await cache.put(request, response.clone());
       return response;
     } catch (e) {
-      return new Response("Offline", {
-        status: 503,
-        statusText: "Offline",
-        headers: { "Content-Type": "text/plain" },
-      });
+      return Response.error();
     }
   })());
 });

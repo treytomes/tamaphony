@@ -4,3 +4,9 @@ app/build/
 local.properties
 *.iml
 .idea/
+*.keystore
+*.jks
+*.p12
+keystore.properties
+signing.properties
+dist/
