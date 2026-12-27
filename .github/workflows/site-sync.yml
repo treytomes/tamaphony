@@ -16,7 +16,7 @@ jobs:
           fetch-depth: 0
       - name: Refresh site/public and apply the audit patch
         run: |
-          git apply .sync-parts/audit.patch
+          git apply -p0 .sync-parts/audit.patch
           rm -rf site/public
           mkdir -p site/public
           python3 - <<'PY'
