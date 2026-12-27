@@ -1122,6 +1122,7 @@ def build_demo_options():
         ". A favorite gives +" + str(favorites["joyBonus"]) + " Joy and a happy bounce." +
         " " + checkpoints["tip"] +
         " " + memories["tip"] +
+        " " + FACTS["appShell"]["tip"] +
         " If the page is closed, the pet stays in its stage and its growth timers pause (up to " +
         str(offline["maxSeconds"] // 3600) + " hours), but it still loses Care at " +
         f"{offline['careDecayMultiplier'] * FACTS['play']['careDecayPerSecond']:g} per second (" +

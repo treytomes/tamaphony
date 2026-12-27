@@ -161,13 +161,13 @@ def main():
         "R41-PLAYTEST-PASS", "R42-PLAY-COOLDOWN", "R43-ANDROID-APP", "R44-GRADE-LINE",
         "R45-LIVE-AVERAGE", "R46-ADULT-WARNING", "R47-OFFLINE-GROWTH", "R48-ROOM-PROPS",
         "R49-PET-MOVEMENT", "R50-MESS-ROOM", "R51-LINE-HOME", "R52-FLOOR-ROOM",
-        "R53-ALIGN-GRID", "R54-SLEEP-DIM",
+        "R53-ALIGN-GRID", "R54-SLEEP-DIM", "R55-APP-SHELL",
     ]
     check(rule_ids[-len(added_rules):] == added_rules,
-          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement, mess room, line home, floor room, align grid and sleep dim rules R19-R54")
+          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement, mess room, line home, floor room, align grid sleep dim and app shell rules R19-R55")
     for rule in rules["rules"]:
         if rule["id"] in added_rules:
-            want_scope = "both" if rule["id"] in ("R40-PATH-CHECK", "R41-PLAYTEST-PASS", "R43-ANDROID-APP", "R44-GRADE-LINE") else "play"
+            want_scope = "both" if rule["id"] in ("R40-PATH-CHECK", "R41-PLAYTEST-PASS", "R43-ANDROID-APP", "R44-GRADE-LINE", "R55-APP-SHELL") else "play"
             check(rule["scope"] == want_scope, f"{rule['id']}: scope must be {want_scope}")
     for rid in rule_ids:
         check(rid in rules_md, f"RULES.md rule map is missing {rid}")
@@ -176,7 +176,8 @@ def main():
                 "Show the live stage Care average", "Adult status hides hungry and bored warnings",
                 "Offline time skips growth stages", "Add props as the pet grows", "Let the pet move around the screen",
                 "Show the mess in the room", "A home for each pet line", "Pixel floor in the extra room",
-                "Align the screen grid with the pet pixels", "Dim the screen during sleep"):
+                "Align the screen grid with the pet pixels", "Dim the screen during sleep",
+                "Redesign the app shell for a normal Android app look"):
         check(done in backlog, f"BACKLOG.md must record the done task: {done}")
     check(len(re.findall(r"- \[ \] (.+)", backlog)) == 0,
           "BACKLOG.md must not keep built ideas as open checkboxes")
@@ -965,6 +966,7 @@ def main():
         f". A favorite gives +{favorites['joyBonus']} Joy and a happy bounce." +
         " " + checkpoints["tip"] +
         " " + memories["tip"] +
+        " " + facts["appShell"]["tip"] +
         " If the page is closed, the pet stays in its stage and its growth timers pause (up to " +
         str(offline["maxSeconds"] // 3600) + " hours), but it still loses Care at " +
         f"{offline['careDecayMultiplier'] * play['careDecayPerSecond']:g} per second (" +
@@ -1145,7 +1147,7 @@ def main():
         f"Three good hits give {rhythm['beats'] * rhythm['goodJoyGain']} Joy, two good hits and one miss give {play['play']['joyGain']}, and three misses give {rhythm['beats'] * rhythm['missJoyGain']}.",
         f"A round costs {play['play']['careCost']} Care and adds {sleep['playAddsSleepySeconds']} seconds of sleepiness when it starts.",
         "A favorite Play adds +4 once per round: 30 + 4 = 34 with three good hits, or 24 + 4 = 28 with one miss.",
-        "A round ends early, with no more beats, if the pet sleeps, gets sick, grows, becomes an angel, starts a new egg, loads a save or switches to Sprite demo; rounds are not saved.",
+        "A round ends early, with no more beats, if the pet sleeps, gets sick, grows, becomes an angel, starts a new egg, loads a save or leaves Play (Pet, Guide or Sprite demo); rounds are not saved.",
         f"Sleep: while awake and healthy, sleepiness grows 1 second per second; each Play adds {sleep['playAddsSleepySeconds']} seconds.",
         f"At {sleep['sleepyAfterAwakeSeconds']} seconds of sleepiness, if Care is at least {care_warn}, "
         f"the pet sleeps for {sleep['sleepSeconds']} seconds.",
@@ -1172,8 +1174,8 @@ def main():
         f"then a {call['cooldownSeconds']}-second cooldown.",
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
-        "`R01` to `R54`", "BACKLOG.md",
-        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, petMovement, messRoom, lineHome, floor, grid, sleepDim, grades",
+        "`R01` to `R55`", "BACKLOG.md",
+        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, petMovement, messRoom, lineHome, floor, grid, sleepDim, appShell, grades",
         "The `gradeLine` fact block records the Feed-only grade line change (Issue #15), the re-graded playtest runs and the 230-second simulation rerun.",
         "The `liveAverage` fact block records the live stage average display (Issue #16).",
         "The `adultStatus` fact block records the adult warning status order (Issue #17).",
@@ -1185,6 +1187,7 @@ def main():
         "The `floor` fact block records the pixel floor strip and its room items (Issue #23).",
         "The `grid` fact block records the pet-pixel Play screen grid and the floor and props aligned to it (Issue #24).",
         "The `sleepDim` fact block records the dimmed sleeping screen (Issue #25).",
+        "The `appShell` fact block records the normal Android app shell (Issue #26).",
         "The egg and stage timers pause while the page is closed: the pet does not hatch or change stage",
         "a 2-minute break from a 14-second baby save stays a baby with 0:16 left",
         "an egg left closed stays an egg and cannot become an angel offline",
@@ -1259,7 +1262,7 @@ def main():
     for token in ("R39-MEMORY-ANGEL", "tamaphony-angels-v1", "memories.headStartJoy", "memories.maxEntries",
                   "In memory of", "gameMemory", "lifespan", "traits", "Sprite demo"):
         check(token in rules_md, f"RULES.md must describe the memories details: {token}")
-    check("`R01` to `R54`" in rules_md, "RULES.md must number the rules R01 to R54")
+    check("`R01` to `R55`" in rules_md, "RULES.md must number the rules R01 to R55")
     check("growth path check" in rules_md, "RULES.md must list growth path check in the facts")
     check("### Added in this pass (growth path check)" in rules_md,
           "RULES.md must record the growth path check pass")
@@ -1325,8 +1328,8 @@ def main():
     check(android_app.get("issue") == 14, "androidApp must record Issue #14")
     check(android_app.get("name") == "Tamaphony" and android_app.get("package") == "com.treytomes.tamaphony",
           "androidApp must name Tamaphony with package com.treytomes.tamaphony")
-    check(android_app.get("versionName") == "1.3.0" and android_app.get("versionCode") == 4,
-          "androidApp version must be 1.3.0 (versionCode 4)")
+    check(android_app.get("versionName") == "1.4.0" and android_app.get("versionCode") == 5,
+          "androidApp version must be 1.4.0 (versionCode 5)")
     check(android_app.get("shell") == "WebView" and android_app.get("shellClass") == "MainActivity",
           "androidApp shell must be the WebView MainActivity")
     check(android_app.get("minSdk") == 24 and android_app.get("targetSdk") == 35 and android_app.get("compileSdk") == 35,
@@ -1352,9 +1355,9 @@ def main():
           "androidApp publish decision must be direct APK download now; Google Play later")
     check(publish.get("directApk") is True and publish.get("googlePlay") is False,
           "androidApp must publish the direct APK now and Google Play later")
-    check(publish.get("releaseTag") == "v1.3.0" and publish.get("releaseAsset") == "tamaphony-1.3.0.apk"
-          and publish.get("downloadUrl") == "https://github.com/treytomes/tamaphony/releases/download/v1.3.0/tamaphony-1.3.0.apk",
-          "androidApp must give the v1.3.0 release asset and download URL")
+    check(publish.get("releaseTag") == "v1.4.0" and publish.get("releaseAsset") == "tamaphony-1.4.0.apk"
+          and publish.get("downloadUrl") == "https://github.com/treytomes/tamaphony/releases/download/v1.4.0/tamaphony-1.4.0.apk",
+          "androidApp must give the v1.4.0 release asset and download URL")
     check(publish.get("downloadPage") == "android.html" and publish.get("gameLink") == "android.html",
           "androidApp download page and game link must be android.html")
     store = publish.get("storeNeeds", {})
@@ -1372,18 +1375,19 @@ def main():
     r43 = next((r for r in rules["rules"] if r["id"] == "R43-ANDROID-APP"), {})
     r43_text = json.dumps(r43, ensure_ascii=False)
     check(r43.get("scope") == "both", "R43-ANDROID-APP must have scope both")
-    for token in ("androidApp", "com.treytomes.tamaphony", "versionName 1.3.0", "minSdk 24", "targetSdk 35",
+    for token in ("androidApp", "com.treytomes.tamaphony", "versionName 1.4.0", "minSdk 24", "targetSdk 35",
                   "WebView", "MainActivity", "assets/www", "https://appassets.androidplatform.net",
                   "files/tamaphony", "sw.js and android.html are not bundled", "no permissions",
                   "no INTERNET permission", "offline play", "Web Audio starts after the first tap",
                   "DOM storage", "localStorage", "immersive", "pagehide", "allowBackup is false",
                   "in-android-app", "APK Signature Scheme v2", "publish_apk.py", "BUILD-INFO.json",
                   "direct APK download now", "Google Play later", "Play App Signing", "Play Console account",
-                  "tamaphony-v26", "store items", "aapt2", "apksigner", "126 sprites", "5 icons", "R01-R42"):
+                  "tamaphony-v26", "store items", "aapt2", "apksigner", "126 sprites", "5 icons", "R01-R42",
+                  "version 1.4.0", "R55", "appShell", "tamaphony-v40", "136 assets", "Issue #26"):
         check(token in r43_text, f"R43-ANDROID-APP must state: {token}")
 
     build_info_path = os.path.join(android_dir, "dist", "BUILD-INFO.json")
-    apk_path = os.path.join(android_dir, "dist", publish.get("releaseAsset", "tamaphony-1.3.0.apk"))
+    apk_path = os.path.join(android_dir, "dist", publish.get("releaseAsset", "tamaphony-1.4.0.apk"))
     check(os.path.isfile(build_info_path), "missing files/android/dist/BUILD-INFO.json")
     check(os.path.isfile(apk_path), f"missing Android APK: {os.path.relpath(apk_path, ROOT)}")
     if os.path.isfile(build_info_path) and os.path.isfile(apk_path):
@@ -1441,7 +1445,7 @@ def main():
               "android.html must show the APK SHA-256 from BUILD-INFO.json")
         check(f"{len(apk_bytes)} bytes" in android_html, "android.html must show the APK size in bytes")
         check(f"{len(apk_bytes) / 1048576:.2f}" in android_html, "android.html must show the APK size in MB")
-    for token in ("Tamaphony for Android", "Download Tamaphony 1.3.0 (APK)", publish.get("downloadUrl", ""),
+    for token in ("Tamaphony for Android", "Download Tamaphony 1.4.0 (APK)", publish.get("downloadUrl", ""),
                   publish.get("releaseUrl", ""), "Install steps", "Privacy note", "Google Play",
                   "Not on Google Play yet", "Play App Signing", "files/android/README.md", "Android 7.0 (API 24)",
                   "no internet permission", "no permissions"):
@@ -1470,7 +1474,7 @@ def main():
         for token in ('android:allowBackup="false"', 'android:name=".MainActivity"', 'android:exported="true"',
                       'android:usesCleartextTraffic="false"', 'android:label="@string/app_name"'):
             check(token in manifest_src, f"AndroidManifest.xml must contain: {token}")
-    for token in ('applicationId "com.treytomes.tamaphony"', "versionCode 4", 'versionName "1.3.0"',
+    for token in ('applicationId "com.treytomes.tamaphony"', "versionCode 5", 'versionName "1.4.0"',
                   "minSdk 24", "targetSdk 35", "compileSdk 35", "syncWebAssets",
                   'include "lcd-demo.html", "rules.js", "rules.json", "sfx.js", "manifest.webmanifest"',
                   'include "icons/**"', 'include "sprites/**"', 'exclude "sw.js"'):
@@ -1479,7 +1483,7 @@ def main():
     for token in ("assembleRelease", "publish_apk.py", "audit_rules.py", "upload-artifact", "v*"):
         check(token in android_workflow or token == "publish_apk.py", f"android.yml must contain: {token}")
 
-    for token in ("WebView shell", "Trusted Web Activity", "Google Play", "v1.3.0", "tamaphony-1.3.0.apk",
+    for token in ("WebView shell", "Trusted Web Activity", "Google Play", "v1.4.0", "tamaphony-1.4.0.apk",
                   "PRIVACY.md", "tamaphony-release.keystore", "Play App Signing", "assembleRelease",
                   "publish_apk.py", "com.treytomes.tamaphony", "No permissions", "offline", "full screen",
                   "API 30", "not completed", "files/tamaphony"):
@@ -1495,19 +1499,19 @@ def main():
                   "in-android-app", "tamaphony-1.3.0.apk", "v1.3.0", "android.html", "PRIVACY.md",
                   "tamaphony-release.keystore", "Google Play", "Play App Signing", "BUILD-INFO.json",
                   "136 assets", "126 sprites", "API 30", "PhoneWindow.getInsetsController()",
-                  "not completed", "Issue #14"):
+                  "not completed", "Issue #14", "tamaphony-1.4.0.apk", "v1.4.0", "R55-APP-SHELL"):
         check(token in rules_md, f"RULES.md must describe the Android app details: {token}")
     check("Independent Android app" in backlog and "[#14](https://github.com/treytomes/tamaphony/issues/14)" in backlog,
           "BACKLOG.md must record the Android app task with Issue #14")
     check("- [ ] **Independent Android app**" not in backlog,
           "BACKLOG.md must not keep the Android app in the open ideas")
-    for token in ("files/android/", "files/tamaphony/android.html", "files/android/dist/tamaphony-1.3.0.apk",
+    for token in ("files/android/", "files/tamaphony/android.html", "files/android/dist/tamaphony-1.4.0.apk",
                   "independent Android app", "WebView shell", "no INTERNET permission", "Google Play",
                   "Play App Signing", "PRIVACY.md", "tamaphony-release.keystore", "androidApp",
-                  "`R01` to `R54`", "tamaphony-1.3.0.apk", "v1.3.0"):
+                  "`R01` to `R55`", "tamaphony-1.4.0.apk", "v1.4.0"):
         check(token in readme, f"README is missing the Android app fact: {token!r}")
-    check('"./android.html"' in sw and "tamaphony-v39" in sw,
-          "sw.js must cache ./android.html under tamaphony-v39")
+    check('"./android.html"' in sw and "tamaphony-v40" in sw,
+          "sw.js must cache ./android.html under tamaphony-v40")
     for token in ('id="gameAndroidLink"', 'href="android.html"', ".in-android-app .game-android"):
         check(token in html, f"lcd-demo.html must contain: {token}")
 
@@ -2317,18 +2321,86 @@ def main():
                   "#b84141", "Sprite demo is unchanged", "126"):
         check(token in rules_md, f"RULES.md must describe the Play screen look details: {token}")
     for token in (".game-device .keys { display: none; }",
-                  "width: clamp(300px, min(50vw, 62vh), 620px);",
                   "background: none; border: 0; border-radius: 0; box-shadow: none;",
                   "border: 4px solid var(--ink); border-radius: 14px;",
                   "box-shadow: inset 0 4px 0 rgba(43, 47, 58, .16), inset 0 0 0 3px rgba(255, 255, 255, .3);",
                   ".game-lcd.sick { animation: alarm .5s steps(2, end) infinite; }",
                   "width: min(60%, 192px);",
-                  "width: clamp(240px, min(90vw, 40vh), 400px);",
                   "border: 4px solid var(--ink); border-radius: 12px;"):
         check(token in html, f"Play page must keep the v1.2.0 display rules: {token}")
     check("alarm-screen" not in html, "Play page must use the border alarm, not the removed alarm-screen blink")
     check("the pink toy shell and its keys are gone" in readme,
           "README must describe the v1.2.0 Play screen look")
+
+    # ---- Normal Android app shell (R55, Issue #26) --------------------------
+    app_shell = facts.get("appShell", {})
+    for key in ("issue", "topBarPx", "bottomBarPx", "tapTargetPx", "tabs", "menu", "portraitMaxPx", "wideMaxPx",
+                "play", "pet", "guide", "angelAction", "confirmBeforeClearingLivingPet", "spriteDemo", "clock",
+                "visualOnly", "tip", "note"):
+        check(key in app_shell, f"appShell fact is missing {key}")
+    check(app_shell.get("issue") == 26, "appShell must record Issue #26")
+    check(app_shell.get("tabs") == ["Play", "Pet", "Guide"], "appShell tabs must be Play, Pet and Guide")
+    check(app_shell.get("topBarPx") == 56 and app_shell.get("bottomBarPx") == 64 and app_shell.get("tapTargetPx") == 48,
+          "appShell bars must be 56 px and 64 px with 48 px tap targets")
+    check(app_shell.get("portraitMaxPx") == 560 and app_shell.get("wideMaxPx") == 960,
+          "appShell content widths must be 560 px portrait and 960 px wide")
+    check(app_shell.get("menu") == ["Sprite demo", "Download for Android"],
+          "appShell menu must hold Sprite demo and Download for Android")
+    r55 = next((r for r in rules["rules"] if r["id"] == "R55-APP-SHELL"), {})
+    check(r55.get("scope") == "both", "R55-APP-SHELL must have scope both")
+    r55_text = json.dumps(r55, ensure_ascii=False)
+    for token in ("appShell (Issue #26)", "56 px top bar", "64 px bottom bar", "3 tabs (Play, Pet, Guide)",
+                  "48 px tap targets", "560 px", "960 px", "in-android-app", "#menuBtn", "#appMenu",
+                  "Sprite demo", "Download for Android",
+                  "does not scroll at 360 x 640, 390 x 844, 412 x 915 or 640 x 360 landscape",
+                  "Start fresh", "New egg", "confirm", "Guide screen", "Hatch a new egg",
+                  "only Sprite demo pauses the clock", "leaving Play ends an active rhythm round", "126"):
+        check(token in r55_text, f"R55-APP-SHELL must state: {token}")
+    play_html = html.split('id="playView"')[1].split('id="petView"')[0]
+    guide_html = html.split('id="guideView"')[1].split('id="demoView"')[0]
+    for token in ('id="playView" class="view screen"', 'id="petView" class="view screen"',
+                  'id="guideView" class="view screen"', 'id="demoView" class="view screen"',
+                  'id="tabPlay"', 'id="tabPet"', 'id="tabGuide"', 'id="menuBtn"', 'id="appMenu"',
+                  'id="menuDemo"', 'id="gameAndroidLink"', 'href="android.html"', 'class="menu-item game-android"',
+                  'id="gameHatch"', 'id="newEggConfirm"', 'id="newEggCancel"', 'id="newEggOk"',
+                  'id="petMemories"', 'id="gameTraitBaby"', 'id="gameTraitChild"', 'id="gameTraitTeen"',
+                  'id="gameFresh"', 'data-game-egg="egg-dawn"', 'data-game-egg="egg-moss"', 'data-game-egg="egg-star"',
+                  'id="gameLesson"', 'id="gameMemory"', 'id="gameStageAvg"', 'id="petSummary"', 'id="petAge"',
+                  'id="petMemoriesEmpty"', 'id="gameStageAvg"', 'id="gameStatus"',
+                  'function fitStage()', '--device-w', 'function showView(name)', 'body.classList.toggle("in-demo"',
+                  'function renderMemories()', 'function askNewEgg(',
+                  "Use the Play, Pet and Guide tabs at the bottom; Sprite demo and the Android download are in the top menu."):
+        check(token in html, f"lcd-demo.html must contain: {token}")
+    for token in ('id="gameTip"', 'id="gameLesson"', 'id="gameMemory"', 'id="gameFresh"', 'class="game-egg',
+                  'class="menu-item game-android"', 'id="gameAndroidLink"'):
+        check(token not in play_html, f"Play view must not show: {token}")
+    check('id="gameTip"' in guide_html, "the Guide view must hold the full tip")
+    for token in ('class="guide-card"', 'id="gameTip"', "+ care over time, + a little joy", "+ joy, costs a little care"):
+        check(token in guide_html, f"Guide view must contain: {token}")
+    for token in (".in-android-app .game-android { display: none !important; }", "body.in-demo .bottombar { display: none; }",
+                  "height: var(--topbar-h);", "height: var(--bottombar-h);", "grid-auto-rows: max-content;"):
+        check(token in html, f"lcd-demo.html must keep the app shell style: {token}")
+    check("### Added in this pass (normal Android app shell)" in rules_md,
+          "RULES.md must record the normal Android app shell pass")
+    check("tamaphony-v40" in rules_md, "RULES.md must state the app shell cache version tamaphony-v40")
+    for token in ("R55-APP-SHELL", "appShell", "Issue #26", "56 px top bar", "64 px bottom bar",
+                  "Play, Pet and Guide", "Hatch a new egg", "#newEggConfirm", "tamaphony-v40"):
+        check(token in rules_md, f"RULES.md must describe the app shell details: {token}")
+    check("Redesign the app shell for a normal Android app look" in backlog and
+          "[#26](https://github.com/treytomes/tamaphony/issues/26)" in backlog,
+          "BACKLOG.md must record the app shell task with Issue #26")
+    for token in ("R55-APP-SHELL", "appShell", "Issue #26", "tamaphony-v40", "Play, Pet and Guide", "normal Android app"):
+        check(token in readme, f"README must describe the app shell: {token}")
+    for token in ("- App shell:", "Hatch a new egg", "chapter" if False else "Sprite demo opens only from the menu"):
+        check(token in readme, f"README must describe the app shell use: {token}")
+
+    # ---- Version 1.4.0 release (app shell) ---------------------------------
+    check("### Version 1.4.0 (release tag)" in rules_md,
+          "RULES.md must record the v1.4.0 release")
+    for token in ("Version bump for release v1.4.0", "versionCode` is 5", "TamaphonyAndroid/1.4.0",
+                  "tamaphony-1.4.0.apk", "v1.4.0", "tamaphony-v40", "app shell",
+                  "136 bundled assets"):
+        check(token in rules_md, f"RULES.md must describe the v1.4.0 release details: {token}")
 
     return report()
 
