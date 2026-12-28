@@ -37,6 +37,7 @@ HTML_ENTRIES = {
 WEB_FILES = (
     "rules.js",
     "rules.json",
+    "simulation.js",
     "sfx.js",
     "sw.js",
     "manifest.json",

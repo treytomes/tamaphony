@@ -17,6 +17,7 @@ const vm = require("vm");
 const HERE = __dirname;
 const HTML = fs.readFileSync(path.join(HERE, "lcd-demo.html"), "utf8");
 const RULES_SOURCE = fs.readFileSync(path.join(HERE, "rules.js"), "utf8");
+const SIM_SOURCE = fs.readFileSync(path.join(HERE, "simulation.js"), "utf8");
 const RULES = JSON.parse(fs.readFileSync(path.join(HERE, "rules.json"), "utf8"));
 const MANIFEST = JSON.parse(fs.readFileSync(path.join(HERE, "manifest.json"), "utf8"));
 const SAVE_KEY = RULES.facts.save.key;
@@ -335,6 +336,7 @@ function createGame(options) {
 
   const context = vm.createContext(sandbox);
   vm.runInContext(RULES_SOURCE, context, { filename: "rules.js" });
+  vm.runInContext(SIM_SOURCE, context, { filename: "simulation.js" });
   vm.runInContext(playScript(), context, { filename: "lcd-demo-play.js" });
 
   function start() {

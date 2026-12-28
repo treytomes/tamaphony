@@ -69,7 +69,7 @@ android {
 def webRoot = rootProject.file("../tamaphony")
 def syncWebAssets = tasks.register("syncWebAssets", Sync) {
     from(webRoot) {
-        include "lcd-demo.html", "rules.js", "rules.json", "sfx.js", "manifest.webmanifest"
+        include "lcd-demo.html", "rules.js", "rules.json", "simulation.js", "sfx.js", "manifest.webmanifest"
         include "icons/**"
         include "sprites/**"
         exclude "sw.js"

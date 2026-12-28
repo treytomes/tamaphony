@@ -1444,6 +1444,7 @@
 </nav>
 
 <script src="rules.js"></script>
+<script src="simulation.js"></script>
 <script src="sfx.js"></script>
 <script>
 (() => {
@@ -1855,7 +1856,9 @@
   const rhythmDots = $("gameRhythmDots");
   const lcd = $("gameLcd");
   const R = window.TamaphonyRules;
+  const Sim = window.TamaphonySimulation;
   if (!R) throw new Error("rules.js must load before Play");
+  if (!Sim) throw new Error("simulation.js must load before Play");
   const F = R.facts;
   const CARE = F.gauges.care;
   const JOY = F.gauges.joy;
@@ -1904,7 +1907,7 @@
   const GRADES = F.grades.scale;
   const GROWING_STAGES = F.progression.gradedStages;
   const ROUTE_LENGTH = F.progression.routeLengthByStage;
-  const gradeFor = (avg) => GRADES.find((g) => avg >= F.grades.minimumAverageCare[g]) || "poor";
+  const gradeFor = (avg) => Sim.gradeFor(avg, F);
   const LIN_LABEL = Object.fromEntries(Object.entries(F.lineages).map(([key, cfg]) => [key, cfg.label]));
   const STAGE_WORD = Object.fromEntries(Object.entries(F.stages).map(([key, stage]) => [key, stage.label]));
   const TRAIT_STAGE = Object.fromEntries(F.progression.traitStages.map((stage) => [stage, F.stages[stage].label]));
@@ -2007,13 +2010,7 @@
     return null;
   }
   function traitBonus(type) {
-    let total = 0;
-    for (const key of ["baby", "child", "teen"]) {
-      const grade = g && g.grades[key];
-      const effect = grade ? TRAITS[key][grade].effect : null;
-      if (effect && effect.type === type) total += effect.amount || 0;
-    }
-    return total;
+    return g ? Sim.traitBonus(g, F, type) : 0;
   }
 
   // R35: the pet's lineage has one favorite action (Feed or Play).
@@ -2559,59 +2556,19 @@
     if (opts.action) sfx(opts.action, true, g.sprite);
   }
 
-  function evolveGame() {
+  // UI side effects for growth. The state change comes from simulation.js.
+  function evolveGame(event) {
+    if (!event) return;
     cancelRhythm(); // R37: growing to a new stage ends an active rhythm round.
-    const s = g.stage;
-    if (s === "egg") {
-      g.stage = "baby";
-      g.sprite = GAME_EGGS[g.egg].baby;
-      g.timer = PLAY_TIME.baby;
-      g.grades = { baby: null, child: null, teen: null };
-      g.path = [];
-      g.careSum = 0;
-      g.careTime = 0;
-      g.zeroTime = 0; // R13: the egg has no sick clock, so a new baby starts at 0.
-      g.stuffyTimer = 0;
-      g.stagePlayed = false;
-      g.shyBonus = false;
-      g.giftTimer = 0;
-      g.memorial = null; // R39: the memory card shows on the egg only.
-      saveGame();
+    saveGame();
+    if (event.type === "hatch") {
       flashGame("Hatched!");
       popPet();
       sfx("hatch", false, g.sprite);
       return;
     }
-    if (s !== "baby" && s !== "child" && s !== "teen") return;
-    const avg = g.careTime > 0 ? g.careSum / g.careTime : care;
-    const grade = gradeFor(avg);
-    g.grades[s] = grade;
-    g.path.push(grade);
-    // R34: a trait with a one-time effect applies at learning (Shy Start adds +2 Care).
-    const learned = TRAITS[s][grade].effect;
-    if (learned.type === "careCushion") {
-      care = Math.min(CARE.max, care + learned.amount);
-      g.shyBonus = true;
-    }
-    if (s === "baby") {
-      g.stage = "child";
-      g.sprite = formId("child", g.lineage, g.path);
-    } else if (s === "child") {
-      g.stage = "teen";
-      g.sprite = formId("teen", g.lineage, g.path);
-    } else {
-      g.stage = "adult";
-      g.perfect = g.path.every((x) => x === "good");
-      g.sprite = g.perfect ? MONARCH_SPRITE : formId("adult", g.lineage, g.path);
-    }
-    g.timer = PLAY_TIME[g.stage] || 0;
-    g.careSum = 0;
-    g.careTime = 0;
-    // R13: the sick clock keeps counting across a stage change; growth does not reset it.
-    g.stagePlayed = false;
-    saveGame();
-    setLesson(s, grade, true);
-    flashGame("Learned: " + TRAITS[s][grade].name);
+    setLesson(event.from, event.grade, true);
+    flashGame("Learned: " + event.trait);
     popPet();
     sfx("evolve", false, g.sprite);
   }
@@ -2738,7 +2695,7 @@
     // R45: read-only live stage average reuses the Care hint line while a stage grows.
     const avgEl = $("gameStageAvg");
     if (LIVE_AVG.showsIn.includes(st)) {
-      const stageAvg = g.careTime > 0 ? g.careSum / g.careTime : care;
+      const stageAvg = Sim.stageAverage(g, care);
       const avgGrade = gradeFor(stageAvg);
       const avgText = LIVE_AVG.label + " " + Math.floor(stageAvg) + LIVE_AVG.separator + avgGrade;
       if (avgEl.textContent !== avgText) avgEl.textContent = avgText;
@@ -3135,52 +3092,18 @@
   }
 
   // One Play clock step. Used by the live clock and by R29 offline catch-up.
+  // R13 tick order: decay -> mess -> digest -> growth -> sick -> angel -> sleep -> call.
+  // simulation.js runs the phases through growth; this page runs the rest.
   function stepGame(dt) {
     if (g.stage === "angel") return;
-    if (g.stage === "egg") {
-      // R03/R04: the egg needs no care. It only waits to hatch.
-      g.age += dt; // R39: lifespan counts from the new egg.
-      // R47: the hatch timer pauses offline; an egg left closed stays an egg.
-      if (!offline || !OFFLINE.pauseGrowth) {
-        g.timer -= dt;
-        if (g.timer <= 0) evolveGame();
-      }
-      return;
-    }
+    const wasEgg = g.stage === "egg";
+    const tick = Sim.step({ pet: g, care, joy }, F, dt, { offline: offline });
+    g = tick.state.pet;
+    care = tick.state.care;
+    joy = tick.state.joy;
+    tick.events.forEach(evolveGame);
+    if (wasEgg) return;
     {
-        g.age += dt; // R39: lifespan counts every Play second from the new egg.
-        // R08/R27 decay runs before R06 care sampling and growth (R13); growth keeps the sick clock.
-        // R34: Wild Streak speeds awake Joy decay.
-        // R29: offline Care decays 10 times slower.
-        const decay = CARE_DECAY * (g.asleep ? SLEEP.careDecayMultiplier : 1) * (offline ? OFFLINE.careDecayMultiplier : 1);
-        if (care > 0) care = Math.max(CARE.min, care - decay * dt);
-        if (!g.asleep && joy > 0) joy = Math.max(JOY.min, joy - (JOY_DECAY + traitBonus("joyDecayDelta")) * dt);
-        // R20/R27: a dirty awake pet loses extra Joy before growth is checked.
-        if (!g.asleep && g.dirty && joy > 0) joy = Math.max(JOY.min, joy - MESS_JOY_DECAY * dt);
-        // R25 digest: fullness turns into Care over time, awake or asleep.
-        if (F.stages[g.stage].feedAllowed && g.fullness > 0) {
-          const digested = Math.min(g.fullness, STOMACH.digestPerSecond * dt);
-          g.fullness = Math.max(0, g.fullness - digested);
-          care = Math.min(CARE.max, care + digested);
-        }
-        // R36: the stuffy tummy passes after a short time, awake or asleep.
-        if (F.stages[g.stage].feedAllowed && g.stuffyTimer > 0) {
-          g.stuffyTimer = Math.max(0, g.stuffyTimer - dt);
-        }
-        // R42: the Play cooldown counts down while hatched, awake or asleep (and offline).
-        if (F.stages[g.stage].feedAllowed && g.playCooldown > 0) {
-          g.playCooldown = g.playCooldown - dt;
-          if (g.playCooldown < 1e-6) g.playCooldown = 0; // snap float noise so Play opens exactly at 0
-        }
-        if (GROWING_STAGES.includes(g.stage)) {
-          g.careSum += care * dt;
-          g.careTime += dt;
-          // R47: the stage timer pauses offline; the average still samples Care.
-          if (!offline || !OFFLINE.pauseGrowth) {
-            g.timer -= dt;
-            if (g.timer <= 0) evolveGame();
-          }
-        }
         if (care <= 0) {
           if (!sickWarned) {
             sickWarned = true;

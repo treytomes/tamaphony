@@ -406,6 +406,56 @@ scenario("growth at the 45 and 65 grade boundaries", () => {
   }
 });
 
+scenario("growth, sickness and sleep on the same tick", () => {
+  // Growth runs before sickness and angel. The new stage keeps the sick clock,
+  // so a baby that grows on the same tick as the 8 s sick line becomes an angel
+  // as a child, and its memory uses that new form's trait. A good grade is used
+  // here so Shy Start's +2 Care cushion does not clear the sick clock first.
+  const angel = gameFromSave({
+    stage: "baby",
+    timer: 0.1,
+    care: 0,
+    joy: 70,
+    careTime: 10,
+    careSum: 700,
+    zeroTime: FACTS.timers.sickToAngelSeconds - 0.05,
+    age: 20,
+  });
+  angel.advance(0.2);
+  let state = angel.flush();
+  assertEqual(state.stage, "angel", "growth before angel stage");
+  assertEqual(state.path.join("/"), "good", "grade is learned before the angel");
+  close(state.zeroTime, 7.95 + 0.1, 1e-6, "sick clock carries across growth and reaches the angel line");
+  const memories = JSON.parse(angel.storage.getItem(FACTS.memories.storageKey));
+  assertTrue(memories && memories.list.length === 1, "angel adds one memory after growth");
+  assertEqual(memories.list[0].traits[0], FACTS.traits.baby.good.name, "memory uses the new trait");
+  assertEqual(memories.list[0].lifespanSeconds, 20, "memory lifespan includes the growth tick");
+  assertEqual(angel.spriteId(), FACTS.states.angelSprite, "angel sprite");
+
+  // Growth runs before sleep. A baby that reaches its stage end and its sleepy
+  // line on one tick becomes a child first, then starts its nap as a child.
+  const sleepy = gameFromSave({
+    stage: "baby",
+    timer: 0.1,
+    care: 50,
+    joy: 70,
+    careTime: 10,
+    careSum: 500,
+    sleepiness: FACTS.sleep.sleepyAfterAwakeSeconds - 0.1,
+    age: 20,
+  });
+  sleepy.advance(0.2);
+  state = sleepy.flush();
+  assertEqual(state.stage, "child", "growth before sleep stage");
+  assertEqual(state.path.join("/"), "mixed", "growth before sleep grade");
+  assertEqual(state.asleep, true, "nap starts after growth");
+  assertEqual(state.sleepiness, 0, "sleepy clock resets when the nap starts");
+  assertTrue(state.sleepTimer > FACTS.sleep.sleepSeconds - 0.3, "child nap length starts after growth");
+  assertEqual(sleepy.text("gameLive"), "ASLEEP", "live pill after growth and sleep");
+  assertSpriteValid(sleepy, state, "growth then sleep");
+  assertBounds(state, "growth then sleep");
+});
+
 scenario("offline return and the #31 reload regression", () => {
   const now = DAY;
   const away = 300;

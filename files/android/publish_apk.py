@@ -132,7 +132,7 @@ def main():
         assets = sorted(n[len("assets/www/"):] for n in names if n.startswith("assets/www/"))
         bundled = {
             path: sha256_bytes(z.read("assets/www/" + path))
-            for path in ("lcd-demo.html", "rules.js", "rules.json", "sfx.js", "manifest.webmanifest")
+            for path in ("lcd-demo.html", "rules.js", "rules.json", "simulation.js", "sfx.js", "manifest.webmanifest")
             if "assets/www/" + path in names
         }
         sprites = [a for a in assets if a.startswith("sprites/") and a.endswith(".svg")]

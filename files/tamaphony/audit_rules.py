@@ -77,6 +77,7 @@ def main():
     rules_path = os.path.join(HERE, "rules.json")
     manifest_path = os.path.join(HERE, "manifest.json")
     rules_js_path = os.path.join(HERE, "rules.js")
+    sim_path = os.path.join(HERE, "simulation.js")
     html_path = os.path.join(HERE, "lcd-demo.html")
     chart_path = os.path.join(HERE, "evolution-chart.svg")
     sw_path = os.path.join(HERE, "sw.js")
@@ -94,7 +95,7 @@ def main():
     build_web_path = os.path.join(HERE, "build_web.py")
     test_web_path = os.path.join(HERE, "test_web_build.py")
 
-    for path in (rules_path, manifest_path, rules_js_path, html_path, chart_path, sw_path, sfx_path,
+    for path in (rules_path, manifest_path, rules_js_path, sim_path, html_path, chart_path, sw_path, sfx_path,
                  rules_md_path, backlog_path, readme_path, android_readme_path, android_privacy_path,
                  android_html_path, android_workflow_path, pages_workflow_path, web_workflow_path,
                  build_web_path, test_web_path):
@@ -112,6 +113,7 @@ def main():
     backlog = read(backlog_path)
     readme = read(readme_path)
     rules_js = read(rules_js_path)
+    sim_src = read(sim_path)
     android_md = read(android_readme_path)
     android_privacy = read(android_privacy_path)
     android_html = read(android_html_path)
@@ -926,13 +928,18 @@ def main():
 
     # ---- 7. page wiring and copy ------------------------------------------
     rules_tag = '<script src="rules.js"></script>'
+    sim_tag = '<script src="simulation.js"></script>'
     sfx_tag = '<script src="sfx.js"></script>'
     check(html.count(rules_tag) == 1, "lcd-demo.html must load rules.js once")
-    check(rules_tag in html and sfx_tag in html, "lcd-demo.html must load rules.js and sfx.js")
-    if rules_tag in html and sfx_tag in html:
+    check(html.count(sim_tag) == 1, "lcd-demo.html must load simulation.js once")
+    check(rules_tag in html and sim_tag in html and sfx_tag in html,
+          "lcd-demo.html must load rules.js, simulation.js and sfx.js")
+    if rules_tag in html and sim_tag in html and sfx_tag in html:
         first_inline = html.find("<script>")
-        check(html.find(rules_tag) < html.find(sfx_tag) < first_inline, "rules.js must load before sfx.js and game scripts")
+        check(html.find(rules_tag) < html.find(sim_tag) < html.find(sfx_tag) < first_inline,
+              "rules.js must load before simulation.js, sfx.js and the game scripts")
     check(html.count("window.TamaphonyRules") == 2, "both game scripts must read window.TamaphonyRules")
+    check(html.count("window.TamaphonySimulation") == 1, "the Play script must read window.TamaphonySimulation")
     for bad in ("const TRAITS = {", "const PLAY_TIME = {", "const STAGES = {", "avg >= 65",
                 "CARE_DECAY = 1", "ANGEL_AFTER = 8", "let care = 78", "let joy = 70"):
         check(bad not in html, f"lcd-demo.html still hardcodes a rule value: {bad}")
@@ -1071,6 +1078,16 @@ def main():
     check(html.count("R13") >= 2, "both clocks should point at the shared tick priority rule R13")
     check("F.demo.feed.careGain" in html and "paintRuleText" in html and "minimumAverageCare" in html,
           "page must derive actions and copy from rules.js facts")
+    # Issue #33 moved these decay, digest, cooldown and growth details into
+    # simulation.js. Accept the plain module's names for the moved checks.
+    sim_wiring = {
+        "STOMACH.digestPerSecond": "facts.stomach.digestPerSecond",
+        "SLEEP.careDecayMultiplier": "facts.sleep.careDecayMultiplier",
+        "OFFLINE.careDecayMultiplier": "facts.offline.careDecayMultiplier",
+        'traitBonus("joyDecayDelta")': 'traitBonus(pet, facts, "joyDecayDelta")',
+        "g.memorial = null": "pet.memorial = null",
+        "if (g.playCooldown < 1e-6) g.playCooldown = 0;": "if (pet.playCooldown < 1e-6) pet.playCooldown = 0;",
+    }
     for token in ("F.mess.feedsPerMess", "F.mess.joyDecayExtraPerSecond", "const CALL = F.attentionCall",
                   "CALL.answerJoyGain", "CALL.giveUpSeconds", "CALL.sulkJoyLoss", "CALL.cooldownSeconds",
                   'id="gameMess"', 'id="gameCall"', "function cleanMess", "function clearCallIfSatisfied",
@@ -1132,7 +1149,8 @@ def main():
                   "LIVE_AVG.label", "LIVE_AVG.separator", "LIVE_AVG.tip", "Math.floor(stageAvg)",
                   "stage-avg", ".stat-meta .stage-avg", 'id="gameStageAvg"', "LIVE_AVG.hiddenText",
                   "avgEl.textContent !== LIVE_AVG.hiddenText"):
-        check(token in html, f"lcd-demo.html is missing stomach, sleep, mess, call, offline, reaction, dream, trait, favorite or live average wiring: {token}")
+        check(token in html or (token in sim_wiring and sim_wiring[token] in sim_src),
+              f"lcd-demo.html or simulation.js is missing stomach, sleep, mess, call, offline, reaction, dream, trait, favorite or live average wiring: {token}")
     check('$("gamePlay").disabled = !F.stages[st].playAllowed || care <= 0 || g.asleep' not in html,
           "Play button must stay enabled under Care 30 so the refusal message can show (R31)")
     check('$("gamePlay").disabled = !F.stages[st].playAllowed || g.asleep' in html,
@@ -1151,7 +1169,9 @@ def main():
 
     # ---- 8. service worker and docs ---------------------------------------
     core_match = re.search(r"const CORE = \[(.*?)\];", sw, re.S)
-    check(bool(core_match) and '"./rules.js"' in core_match.group(1), "sw.js CORE must cache ./rules.js")
+    check(bool(core_match) and '"./rules.js"' in core_match.group(1) and
+          '"./simulation.js"' in core_match.group(1),
+          "sw.js CORE must cache ./rules.js and ./simulation.js")
     check(re.search(r'const CACHE = "tamaphony-v\d+"', sw) is not None, "sw.js must name its cache version")
     check("VOICE_STAGES" in sfx and "const STAGES = {" not in sfx,
           "sfx.js voice blocks must use VOICE_STAGES, not the growth-stage word STAGES")
@@ -1162,7 +1182,7 @@ def main():
     sleep_rate = round(play["careDecayPerSecond"] * sleep["careDecayMultiplier"], 3)
     sleep_pct = int(round(sleep["careDecayMultiplier"] * 100))
     readme_tokens = [
-        "rules.json", "rules.js", "RULES.md", "audit_rules.py",
+        "rules.json", "rules.js", "simulation.js", "test_simulation.js", "RULES.md", "audit_rules.py",
         "Play timers: egg " + time_long(stages["egg"]["playSeconds"]) +
         " · baby " + time_long(stages["baby"]["playSeconds"]) +
         " · child " + time_long(stages["child"]["playSeconds"]) +
@@ -1360,10 +1380,12 @@ def main():
           "README and RULES.md must not say that a new stage resets the sick clock")
     check("new stage resets the sick clock" not in html,
           "page copy must not say that a new stage resets the sick clock")
-    evolve_match = re.search(r"function evolveGame\(\) \{(.*?)\n  \}\n", html, re.S)
-    evolve_src = evolve_match.group(1) if evolve_match else ""
-    check(evolve_src.count("g.zeroTime = 0") == 1,
-          "evolveGame must reset the sick clock only at egg hatch, not at a stage change (R13)")
+    check("function evolveGame(event)" in html and "tick.events.forEach(evolveGame)" in html,
+          "growth state changes come from simulation.js and the page applies their UI effects")
+    check("const tick = Sim.step({ pet: g, care, joy }, F, dt, { offline: offline });" in html,
+          "the Play clock must use simulation.js for the growth slice")
+    check(sim_src.count("pet.zeroTime = 0") == 1,
+          "simulation.js must reset the sick clock only at egg hatch, not at a stage change (R13)")
     check("life.careTime = 0;\n    // R13: the sick clock keeps counting across a stage change; only the egg has no sick clock.\n    if (prevStage === \"egg\") life.zeroTime = 0;" in html,
           "demo evolve must keep the sick clock across a stage change and reset it only for the egg (R13)")
     check("R13: the sick clock keeps counting across a stage change" in html,
@@ -1479,8 +1501,8 @@ def main():
                   "DOM storage", "localStorage", "immersive", "pagehide", "allowBackup is false",
                   "in-android-app", "APK Signature Scheme v2", "publish_apk.py", "BUILD-INFO.json",
                   "direct APK download now", "Google Play later", "Play App Signing", "Play Console account",
-                  "tamaphony-v43", "store items", "aapt2", "apksigner", "126 sprites", "5 icons", "R01-R42",
-                  "version 2.0.0", "tamaphony-2.0.0.apk", "v2.0.0", "136 assets", "clean-key release",
+                  "tamaphony-v44", "store items", "aapt2", "apksigner", "126 sprites", "5 icons", "R01-R42",
+                  "version 2.0.0", "tamaphony-2.0.0.apk", "v2.0.0", "137 assets", "simulation.js", "clean-key release",
                   "no migration", "uninstalled", "outside the repository", "protected release environment",
                   "ANDROID_KEYSTORE_BASE64", "ANDROID_RELEASE_SIGNER_SHA256", "tamaphony-release-v2",
                   "compromised"):
@@ -1523,7 +1545,7 @@ def main():
             check(old_token not in site_android, f"site/public/android.html must not show the old download: {old_token}")
     site_sw_path = os.path.join(site_public, "sw.js")
     if os.path.isfile(site_sw_path):
-        check("tamaphony-v43" in read(site_sw_path), "site/public/sw.js must use tamaphony-v43")
+        check("tamaphony-v44" in read(site_sw_path), "site/public/sw.js must use tamaphony-v44")
     site_version_path = os.path.join(site_public, "version.json")
     if os.path.isfile(site_version_path):
         check(json.loads(read(site_version_path)).get("version") == "2.0.0",
@@ -1563,7 +1585,7 @@ def main():
                 check("AndroidManifest.xml" in names and "classes.dex" in names,
                       "the APK must hold AndroidManifest.xml and classes.dex")
                 assets = sorted(n[len("assets/www/"):] for n in names if n.startswith("assets/www/"))
-                check(len(assets) == 136, f"the APK must bundle 136 assets, found {len(assets)}")
+                check(len(assets) == 137, f"the APK must bundle 137 assets, found {len(assets)}")
                 check(len([a for a in assets if a.startswith("sprites/") and a.endswith(".svg")]) == 126,
                       "the APK must bundle 126 sprites")
                 check(len([a for a in assets if a.startswith("icons/") and a.endswith(".png")]) == 5,
@@ -1582,7 +1604,7 @@ def main():
                         check(repo_hash == apk_hash,
                               f"the bundled APK asset differs from files/tamaphony: {asset}; rebuild the APK")
                         compared += 1
-                check(compared == 136, f"the audit must compare all 136 bundled assets, compared {compared}")
+                check(compared == 137, f"the audit must compare all 137 bundled assets, compared {compared}")
                 check(z.read("assets/www/lcd-demo.html").decode("utf-8") == html,
                       "the APK page must match files/tamaphony/lcd-demo.html; rebuild the APK after page edits")
             check(build_info.get("sha256") in android_html,
@@ -1650,7 +1672,7 @@ def main():
             check(token in manifest_src, f"AndroidManifest.xml must contain: {token}")
     for token in ('applicationId "com.treytomes.tamaphony"', "versionCode 6", 'versionName "2.0.0"',
                   "minSdk 24", "targetSdk 35", "compileSdk 35", "syncWebAssets",
-                  'include "lcd-demo.html", "rules.js", "rules.json", "sfx.js", "manifest.webmanifest"',
+                  'include "lcd-demo.html", "rules.js", "rules.json", "simulation.js", "sfx.js", "manifest.webmanifest"',
                   'include "icons/**"', 'include "sprites/**"', 'exclude "sw.js"',
                   "TAMAPHONY_KEYSTORE", "TAMAPHONY_KEYSTORE_PASSWORD", "TAMAPHONY_KEY_ALIAS",
                   "TAMAPHONY_KEY_PASSWORD", "hasReleaseSigning", "if (hasReleaseSigning)"):
@@ -1701,7 +1723,7 @@ def main():
     check("Android app" in rules_md.split("## Audit findings")[0], "RULES.md must list Android app in the facts")
     for token in ("clean-key", "2.0.0", "versionCode 6", "outside the repository", "protected release environment",
                   "TAMAPHONY_KEYSTORE", "ANDROID_RELEASE_SIGNER_SHA256", "no migration", "uninstalled",
-                  "tamaphony-2.0.0.apk", "tamaphony-v43", "publish_apk.py", "apksigner",
+                  "tamaphony-2.0.0.apk", "tamaphony-v44", "publish_apk.py", "apksigner",
                   "old APK", "not built yet"):
         check(token in rules_md, f"RULES.md must describe the clean-key preparation: {token}")
     for token in ("R43-ANDROID-APP", "Issue #14", "PRIVACY.md", "136 assets", "126 sprites", "API 30",
@@ -1716,8 +1738,8 @@ def main():
                   "outside the repository", "androidApp", "`R01` to `R55`", "tamaphony-2.0.0.apk", "v2.0.0",
                   "build_web.py", "test_web_build.py", "web.yml", "--sync-site"):
         check(token in readme, f"README is missing the Android app fact: {token!r}")
-    check('"./android.html"' in sw and "tamaphony-v43" in sw,
-          "sw.js must cache ./android.html under tamaphony-v43")
+    check('"./android.html"' in sw and "tamaphony-v44" in sw,
+          "sw.js must cache ./android.html under tamaphony-v44")
     for token in ('id="gameAndroidLink"', 'href="android.html"', ".in-android-app .game-android"):
         check(token in html, f"lcd-demo.html must contain: {token}")
 
@@ -1938,8 +1960,9 @@ def main():
                   "still run offline", "angel at age 818 s", "1092 s offline", "Welcome back!",
                   "no sprite", "126", "Sprite demo"):
         check(token in r47_text, f"R47-OFFLINE-GROWTH must state: {token}")
-    check(html.count("if (!offline || !OFFLINE.pauseGrowth)") == 2 and "const OFFLINE = F.offline" in html,
-          "Play page must pause the egg and stage timers offline from OFFLINE.pauseGrowth (R47)")
+    check(sim_src.count("if (!offline || !facts.offline.pauseGrowth)") == 2 and
+          "const OFFLINE = F.offline" in html and "Sim.step({ pet: g, care, joy }, F, dt, { offline: offline })" in html,
+          "Play page and simulation.js must pause the egg and stage timers offline from OFFLINE.pauseGrowth (R47)")
     check("the pet stays in its stage and its growth timers pause" in html and
           "The egg and stage timers pause while the page is closed" in readme,
           "Play tip and README must say the growth timers pause offline (R47)")
@@ -2586,20 +2609,24 @@ def main():
     for token in (".in-android-app .game-android { display: none !important; }", "body.in-demo .bottombar { display: none; }",
                   "height: var(--topbar-h);", "height: var(--bottombar-h);", "grid-auto-rows: max-content;"):
         check(token in html, f"lcd-demo.html must keep the app shell style: {token}")
+    check("### Started in this pass (simulation slice, Issue #33)" in rules_md,
+          "RULES.md must record the simulation slice pass")
+    for token in ("simulation.js", "Sim.step", "Care sampling", "growth", "coincide"):
+        check(token in rules_md, f"RULES.md must describe the simulation slice: {token}")
     check("### Added in this pass (one web build, Issue #29)" in rules_md,
           "RULES.md must record the one web build pass")
-    for token in ("build_web.py", "--sync-site", "--check", "test_web_build.py", "web.yml", "tamaphony-v43"):
+    for token in ("build_web.py", "--sync-site", "--check", "test_web_build.py", "web.yml", "tamaphony-v44"):
         check(token in rules_md, f"RULES.md must describe the one web build details: {token}")
     check("### Added in this pass (normal Android app shell)" in rules_md,
           "RULES.md must record the normal Android app shell pass")
-    check("tamaphony-v43" in rules_md, "RULES.md must state the current cache version tamaphony-v43")
+    check("tamaphony-v44" in rules_md, "RULES.md must state the current cache version tamaphony-v44")
     for token in ("R55-APP-SHELL", "appShell", "Issue #26", "56 px top bar", "64 px bottom bar",
-                  "Play, Pet and Guide", "Hatch a new egg", "#newEggConfirm", "tamaphony-v43"):
+                  "Play, Pet and Guide", "Hatch a new egg", "#newEggConfirm", "tamaphony-v44"):
         check(token in rules_md, f"RULES.md must describe the app shell details: {token}")
     check("Redesign the app shell for a normal Android app look" in backlog and
           "[#26](https://github.com/treytomes/tamaphony/issues/26)" in backlog,
           "BACKLOG.md must record the app shell task with Issue #26")
-    for token in ("R55-APP-SHELL", "appShell", "Issue #26", "tamaphony-v43", "Play, Pet and Guide", "normal Android app"):
+    for token in ("R55-APP-SHELL", "appShell", "Issue #26", "tamaphony-v44", "Play, Pet and Guide", "normal Android app"):
         check(token in readme, f"README must describe the app shell: {token}")
     for token in ("- App shell:", "Hatch a new egg", "chapter" if False else "Sprite demo opens only from the menu"):
         check(token in readme, f"README must describe the app shell use: {token}")

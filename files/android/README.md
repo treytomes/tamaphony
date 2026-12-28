@@ -10,7 +10,7 @@ key is held privately by the owner outside the repository.
 
 - `MainActivity.java` is a full-screen WebView. At build time Gradle copies the
   published game files from `files/tamaphony` into `assets/www` (page,
-  `rules.js`, `rules.json`, `sfx.js`, `manifest.webmanifest`, 5 icons and 126
+  `rules.js`, `rules.json`, `simulation.js`, `sfx.js`, `manifest.webmanifest`, 5 icons and 126
   sprites). `sw.js` and `android.html` are left out.
 - The shell serves those files from the local HTTPS origin
   `https://appassets.androidplatform.net/` (entry `/lcd-demo.html`). No remote
@@ -99,7 +99,7 @@ cd files/android
 ```
 
 `.github/workflows/android.yml` runs this debug build, checks the package,
-version, no permissions and 136 assets, runs `audit_rules.py`, and uploads the
+version, no permissions and 137 assets, runs `audit_rules.py`, and uploads the
 debug APK. It has no release secrets.
 
 `assembleRelease` signs only when all four environment values are supplied
@@ -196,7 +196,7 @@ What to check for the fresh v2.0.0 release after the key is ready:
 - [ ] The protected release job builds with the new key and its signer matches
       `ANDROID_RELEASE_SIGNER_SHA256` (not the retired signer).
 - [ ] `apksigner verify` passes with APK Signature Scheme v2.
-- [ ] The APK asks for no permissions, holds 136 assets and matches
+- [ ] The APK asks for no permissions, holds 137 assets and matches
       `files/tamaphony`.
 - [ ] On a phone: uninstall the old app, install v2.0.0 fresh, hatch an egg,
       tap Feed, close and reopen the app, and confirm the pet is saved.

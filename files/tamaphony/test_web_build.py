@@ -32,7 +32,7 @@ class WebBuildTests(unittest.TestCase):
     def test_both_targets_include_entry_points_rules_sprites_and_offline_assets(self):
         files = build_web.expected_web_files(HERE)
         for name in ("index.html", "lcd-demo.html", "android.html", "rules.js", "rules.json",
-                     "sw.js", "manifest.json", "manifest.webmanifest", "sfx.js",
+                     "simulation.js", "sw.js", "manifest.json", "manifest.webmanifest", "sfx.js",
                      "evolution-chart.svg", "preview.png"):
             self.assertIn(name, files)
         self.assertEqual(files["index.html"], "lcd-demo.html")
