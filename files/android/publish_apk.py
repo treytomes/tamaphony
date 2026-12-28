@@ -61,10 +61,25 @@ def signer_sha256(apk_path):
     )
     if result.returncode != 0:
         raise RuntimeError("apksigner failed: " + (result.stderr.strip() or "unknown error"))
-    match = re.search(r"Signer #1 certificate SHA-256 digest:\s*([0-9A-Fa-f:]+)", result.stdout)
-    if not match:
+    # Build-tools 35 prints "Signer #1 certificate SHA-256 digest: <hash>".
+    # Build-tools 37 prints "V2 Signer: certificate SHA-256 digest: <hash>" (or V3.0/V3.1).
+    digests = set()
+    for line in result.stdout.splitlines():
+        match = re.match(r"^\s*(?P<label>.+?)\s+certificate SHA-256 digest:\s*(?P<digest>[0-9A-Fa-f:]+)\s*$", line)
+        if not match:
+            continue
+        label = match.group("label").lower()
+        if "signer" not in label or "source stamp" in label:
+            continue
+        digest = match.group("digest").replace(":", "").lower()
+        if not re.fullmatch(r"[0-9a-f]{64}", digest):
+            raise RuntimeError("apksigner reported an invalid SHA-256 signer certificate: " + line.strip())
+        digests.add(digest)
+    if not digests:
         raise RuntimeError("apksigner did not report a SHA-256 signer certificate")
-    return match.group(1).replace(":", "").lower()
+    if len(digests) > 1:
+        raise RuntimeError("apksigner reported multiple signer certificates: " + ", ".join(sorted(digests)))
+    return next(iter(digests))
 
 
 def set_hidden(html, element_id, hidden):

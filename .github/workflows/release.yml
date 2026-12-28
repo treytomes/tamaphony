@@ -194,7 +194,29 @@ jobs:
           APK="files/android/app/build/outputs/apk/release/tamaphony-${VERSION}.apk"
           "$BT/aapt2" dump badging "$APK" | grep -E "package: name='com.treytomes.tamaphony' versionCode='${VERSION_CODE}' versionName='${VERSION}'|minSdkVersion:'24'|targetSdkVersion:'35'"
           "$BT/apksigner" verify --verbose "$APK" | grep -E "Verifies|Verified using v2"
-          SIGNER=$("$BT/apksigner" verify --print-certs "$APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr -d ':' | tr 'A-F' 'a-f')
+          # Build-tools 35 prints "Signer #1 certificate SHA-256 digest: ...";
+          # build-tools 37 prints "V2 Signer: certificate SHA-256 digest: ...".
+          SIGNERS=$("$BT/apksigner" verify --print-certs "$APK" | awk '
+            {
+              line = tolower($0)
+              if (line !~ /certificate sha-256 digest:/) next
+              if (line !~ /signer/ || line ~ /source stamp/) next
+              sub(/^.*certificate sha-256 digest:[[:space:]]*/, "", line)
+              gsub(/[[:space:]:]/, "", line)
+              if (length(line) != 64 || line !~ /^[0-9a-f]+$/) { print "INVALID:" line; next }
+              print line
+            }' | sed '/^$/d' | sort -u)
+          if [ -z "$SIGNERS" ] || printf '%s\n' "$SIGNERS" | grep -q '^INVALID:'; then
+            echo "apksigner did not report a valid SHA-256 signer certificate"
+            printf '%s\n' "$SIGNERS"
+            exit 1
+          fi
+          if [ "$(printf '%s\n' "$SIGNERS" | grep -c .)" -ne 1 ]; then
+            echo "APK must have exactly one signer certificate"
+            printf '%s\n' "$SIGNERS"
+            exit 1
+          fi
+          SIGNER="$SIGNERS"
           EXPECTED=$(printf '%s' "$TAMAPHONY_EXPECTED_SIGNER_SHA256" | tr -d ':' | tr 'A-F' 'a-f')
           if [ "$SIGNER" != "$EXPECTED" ]; then
             echo "APK signer $SIGNER does not match expected $EXPECTED"
