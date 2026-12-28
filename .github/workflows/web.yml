@@ -32,6 +32,9 @@ jobs:
       - name: Test the plain JavaScript simulation slice
         run: node files/tamaphony/test_simulation.js
 
+      - name: Test snapshot injection and replay
+        run: node files/tamaphony/test_replay.js
+
       - name: Test gameplay in the real Play page
         run: node files/tamaphony/test_gameplay.js
 
