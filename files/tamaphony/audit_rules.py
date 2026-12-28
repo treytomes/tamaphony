@@ -1182,7 +1182,7 @@ def main():
     sleep_rate = round(play["careDecayPerSecond"] * sleep["careDecayMultiplier"], 3)
     sleep_pct = int(round(sleep["careDecayMultiplier"] * 100))
     readme_tokens = [
-        "rules.json", "rules.js", "simulation.js", "test_simulation.js", "replay_interface.js", "test_replay.js", "RULES.md", "audit_rules.py",
+        "rules.json", "rules.js", "simulation.js", "test_simulation.js", "replay_interface.js", "test_replay.js", "test_trace.js", "Sim.createTrace", "RULES.md", "audit_rules.py",
         "Play timers: egg " + time_long(stages["egg"]["playSeconds"]) +
         " · baby " + time_long(stages["baby"]["playSeconds"]) +
         " · child " + time_long(stages["child"]["playSeconds"]) +
@@ -1382,7 +1382,7 @@ def main():
           "page copy must not say that a new stage resets the sick clock")
     check("function evolveGame(event)" in html and "tick.events.forEach(evolveGame)" in html,
           "growth state changes come from simulation.js and the page applies their UI effects")
-    check("const tick = Sim.step({ pet: g, care, joy }, F, dt, { offline: offline });" in html,
+    check("const tick = Sim.step({ pet: g, care, joy }, F, dt, { offline: offline, trace: trace });" in html,
           "the Play clock must use simulation.js for the growth slice")
     check(sim_src.count("pet.zeroTime = 0") == 1,
           "simulation.js must reset the sick clock only at egg hatch, not at a stage change (R13)")
@@ -1501,7 +1501,7 @@ def main():
                   "DOM storage", "localStorage", "immersive", "pagehide", "allowBackup is false",
                   "in-android-app", "APK Signature Scheme v2", "publish_apk.py", "BUILD-INFO.json",
                   "direct APK download now", "Google Play later", "Play App Signing", "Play Console account",
-                  "tamaphony-v44", "store items", "aapt2", "apksigner", "126 sprites", "5 icons", "R01-R42",
+                  "tamaphony-v45", "store items", "aapt2", "apksigner", "126 sprites", "5 icons", "R01-R42",
                   "version 2.0.0", "tamaphony-2.0.0.apk", "v2.0.0", "137 assets", "simulation.js", "clean-key release",
                   "no migration", "uninstalled", "outside the repository", "protected release environment",
                   "ANDROID_KEYSTORE_BASE64", "ANDROID_RELEASE_SIGNER_SHA256", "tamaphony-release-v2",
@@ -1545,7 +1545,7 @@ def main():
             check(old_token not in site_android, f"site/public/android.html must not show the old download: {old_token}")
     site_sw_path = os.path.join(site_public, "sw.js")
     if os.path.isfile(site_sw_path):
-        check("tamaphony-v44" in read(site_sw_path), "site/public/sw.js must use tamaphony-v44")
+        check("tamaphony-v45" in read(site_sw_path), "site/public/sw.js must use tamaphony-v45")
     site_version_path = os.path.join(site_public, "version.json")
     if os.path.isfile(site_version_path):
         check(json.loads(read(site_version_path)).get("version") == "2.0.0",
@@ -1723,7 +1723,7 @@ def main():
     check("Android app" in rules_md.split("## Audit findings")[0], "RULES.md must list Android app in the facts")
     for token in ("clean-key", "2.0.0", "versionCode 6", "outside the repository", "protected release environment",
                   "TAMAPHONY_KEYSTORE", "ANDROID_RELEASE_SIGNER_SHA256", "no migration", "uninstalled",
-                  "tamaphony-2.0.0.apk", "tamaphony-v44", "publish_apk.py", "apksigner",
+                  "tamaphony-2.0.0.apk", "tamaphony-v45", "publish_apk.py", "apksigner",
                   "old APK", "not built yet"):
         check(token in rules_md, f"RULES.md must describe the clean-key preparation: {token}")
     for token in ("R43-ANDROID-APP", "Issue #14", "PRIVACY.md", "136 assets", "126 sprites", "API 30",
@@ -1738,8 +1738,8 @@ def main():
                   "outside the repository", "androidApp", "`R01` to `R55`", "tamaphony-2.0.0.apk", "v2.0.0",
                   "build_web.py", "test_web_build.py", "web.yml", "--sync-site"):
         check(token in readme, f"README is missing the Android app fact: {token!r}")
-    check('"./android.html"' in sw and "tamaphony-v44" in sw,
-          "sw.js must cache ./android.html under tamaphony-v44")
+    check('"./android.html"' in sw and "tamaphony-v45" in sw,
+          "sw.js must cache ./android.html under tamaphony-v45")
     for token in ('id="gameAndroidLink"', 'href="android.html"', ".in-android-app .game-android"):
         check(token in html, f"lcd-demo.html must contain: {token}")
 
@@ -1961,7 +1961,7 @@ def main():
                   "no sprite", "126", "Sprite demo"):
         check(token in r47_text, f"R47-OFFLINE-GROWTH must state: {token}")
     check(sim_src.count("if (!offline || !facts.offline.pauseGrowth)") == 2 and
-          "const OFFLINE = F.offline" in html and "Sim.step({ pet: g, care, joy }, F, dt, { offline: offline })" in html,
+          "const OFFLINE = F.offline" in html and "Sim.step({ pet: g, care, joy }, F, dt, { offline: offline, trace: trace })" in html,
           "Play page and simulation.js must pause the egg and stage timers offline from OFFLINE.pauseGrowth (R47)")
     check("the pet stays in its stage and its growth timers pause" in html and
           "The egg and stage timers pause while the page is closed" in readme,
@@ -2609,24 +2609,28 @@ def main():
     for token in (".in-android-app .game-android { display: none !important; }", "body.in-demo .bottombar { display: none; }",
                   "height: var(--topbar-h);", "height: var(--bottombar-h);", "grid-auto-rows: max-content;"):
         check(token in html, f"lcd-demo.html must keep the app shell style: {token}")
+    check("### Started in this pass (optional decision trace, Issue #35)" in rules_md,
+          "RULES.md must record the optional decision trace pass")
+    for token in ("Sim.createTrace", "context.trace", "test_trace.js", "descriptive", "evaluated"):
+        check(token in rules_md, f"RULES.md must describe the decision trace: {token}")
     check("### Started in this pass (simulation slice, Issue #33)" in rules_md,
           "RULES.md must record the simulation slice pass")
     for token in ("simulation.js", "Sim.step", "Care sampling", "growth", "coincide"):
         check(token in rules_md, f"RULES.md must describe the simulation slice: {token}")
     check("### Added in this pass (one web build, Issue #29)" in rules_md,
           "RULES.md must record the one web build pass")
-    for token in ("build_web.py", "--sync-site", "--check", "test_web_build.py", "web.yml", "tamaphony-v44"):
+    for token in ("build_web.py", "--sync-site", "--check", "test_web_build.py", "web.yml", "tamaphony-v45"):
         check(token in rules_md, f"RULES.md must describe the one web build details: {token}")
     check("### Added in this pass (normal Android app shell)" in rules_md,
           "RULES.md must record the normal Android app shell pass")
-    check("tamaphony-v44" in rules_md, "RULES.md must state the current cache version tamaphony-v44")
+    check("tamaphony-v45" in rules_md, "RULES.md must state the current cache version tamaphony-v45")
     for token in ("R55-APP-SHELL", "appShell", "Issue #26", "56 px top bar", "64 px bottom bar",
-                  "Play, Pet and Guide", "Hatch a new egg", "#newEggConfirm", "tamaphony-v44"):
+                  "Play, Pet and Guide", "Hatch a new egg", "#newEggConfirm", "tamaphony-v45"):
         check(token in rules_md, f"RULES.md must describe the app shell details: {token}")
     check("Redesign the app shell for a normal Android app look" in backlog and
           "[#26](https://github.com/treytomes/tamaphony/issues/26)" in backlog,
           "BACKLOG.md must record the app shell task with Issue #26")
-    for token in ("R55-APP-SHELL", "appShell", "Issue #26", "tamaphony-v44", "Play, Pet and Guide", "normal Android app"):
+    for token in ("R55-APP-SHELL", "appShell", "Issue #26", "tamaphony-v45", "Play, Pet and Guide", "normal Android app"):
         check(token in readme, f"README must describe the app shell: {token}")
     for token in ("- App shell:", "Hatch a new egg", "chapter" if False else "Sprite demo opens only from the menu"):
         check(token in readme, f"README must describe the app shell use: {token}")

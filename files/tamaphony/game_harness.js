@@ -22,6 +22,7 @@ const RULES = JSON.parse(fs.readFileSync(path.join(HERE, "rules.json"), "utf8"))
 const MANIFEST = JSON.parse(fs.readFileSync(path.join(HERE, "manifest.json"), "utf8"));
 const SAVE_KEY = RULES.facts.save.key;
 const { prepareSnapshot } = require("./replay_interface.js");
+const SIM_HOST = require("./simulation.js");
 
 function playScript() {
   const marker = "(() => {\n  const $ = (id) => document.getElementById(id);";
@@ -36,7 +37,9 @@ function playScript() {
 // lcd-demo.html has no test bridge. Snapshot starts install a prepared session
 // before the normal loader runs; readSnapshot() reads state without saving.
 const TEST_HOOK = `
+  if (window.__tamaTestTrace) trace = window.__tamaTestTrace;
   window.__tamaTestApi = {
+    setTrace: function (next) { trace = next; },
     installSnapshot: function (session) {
       if (rhythm) cancelRhythm();
       g = session.pet;
@@ -374,6 +377,11 @@ function createGame(options) {
   };
   sandbox.Math.random = random;
   if (snapshotSession) sandbox.__tamaTestSession = snapshotSession;
+  let activeTrace = null;
+  if (options.trace) {
+    activeTrace = options.trace === true ? SIM_HOST.createTrace(options.traceOptions) : options.trace;
+    sandbox.__tamaTestTrace = activeTrace;
+  }
   sandbox.window = sandbox;
   sandbox.window.matchMedia = () => ({ matches: false, addEventListener() {} });
   sandbox.window.addEventListener = function addEventListener(type, fn) {
@@ -451,6 +459,23 @@ function createGame(options) {
     return value === null ? null : JSON.parse(JSON.stringify(value));
   }
 
+  function startTrace(traceOptions) {
+    const api = sandbox.__tamaTestApi;
+    if (!api || typeof api.setTrace !== "function") {
+      throw new Error("the Play trace test hook is not available");
+    }
+    const next = SIM_HOST.createTrace(traceOptions);
+    api.setTrace(next);
+    activeTrace = next;
+    return next;
+  }
+
+  function stopTrace() {
+    const api = sandbox.__tamaTestApi;
+    if (api && typeof api.setTrace === "function") api.setTrace(null);
+    activeTrace = null;
+  }
+
   return {
     clock,
     storage,
@@ -477,6 +502,11 @@ function createGame(options) {
       sandbox.window.dispatch("pagehide");
     },
     snapshot,
+    startTrace,
+    stopTrace,
+    trace() {
+      return activeTrace;
+    },
     flush() {
       sandbox.window.dispatch("pagehide");
       return save();

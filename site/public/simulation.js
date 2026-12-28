@@ -11,11 +11,104 @@
 // changes the state or facts passed in. context.offline is true during catch-up.
 // context.random is reserved for transitions that use random numbers; this
 // slice makes no random draws.
+//
+// An opt-in trace is passed as context.trace. It is off by default. A trace can
+// be a sink function, an array, or an object from createTrace(). Entries mark
+// rule references as descriptive labels, separate from the fact data that was
+// actually read in the evaluated list.
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.TamaphonySimulation = factory();
 })(typeof window !== "undefined" ? window : globalThis, function () {
   "use strict";
+
+  function cloneEntry(value) {
+    return JSON.parse(JSON.stringify(value));
+  }
+
+  // Bounded in-memory trace with an optional stream to a caller. No console,
+  // telemetry or storage is used. The default cap is 5000 entries.
+  function createTrace(options) {
+    const opts = options || {};
+    const limit = opts.limit === undefined ? 5000 : opts.limit;
+    if (typeof limit !== "number" || !Number.isFinite(limit) || limit < 0) {
+      throw new TypeError("trace limit must be a non-negative finite number");
+    }
+    if (opts.sink !== undefined && typeof opts.sink !== "function") {
+      throw new TypeError("trace sink must be a function when supplied");
+    }
+    const max = Math.floor(limit);
+    const sink = opts.sink || null;
+    const entries = [];
+    let time = 0;
+    let nextSeq = 1;
+    let dropped = 0;
+
+    function add(entry) {
+      const seq = nextSeq++;
+      if (entries.length >= max) {
+        dropped += 1;
+        return;
+      }
+      const record = cloneEntry(entry || {});
+      record.seq = seq;
+      entries.push(record);
+      if (sink) sink(record);
+    }
+
+    function advance(seconds) {
+      if (!Number.isFinite(seconds) || seconds < 0) {
+        throw new TypeError("trace time step must be a non-negative finite number");
+      }
+      time += seconds;
+    }
+
+    return {
+      entries: entries,
+      limit: max,
+      get dropped() { return dropped; },
+      now() { return time; },
+      advance: advance,
+      add: add,
+    };
+  }
+
+  function addTrace(trace, entry) {
+    if (!trace) return;
+    if (typeof trace === "function") {
+      trace(entry);
+    } else if (Array.isArray(trace)) {
+      trace.push(entry);
+    } else if (typeof trace.add === "function") {
+      trace.add(entry);
+    } else {
+      throw new TypeError("trace must be a function, array, or an object with add()");
+    }
+  }
+
+  function makeStepTrace(trace, elapsed, mode, context) {
+    if (!trace) return null;
+    if (typeof trace !== "function" && !Array.isArray(trace) &&
+        !(trace && typeof trace.add === "function")) {
+      throw new TypeError("trace must be a function, array, or an object with add()");
+    }
+    let time;
+    if (trace && typeof trace.advance === "function") {
+      trace.advance(elapsed);
+      time = typeof trace.now === "function" ? trace.now() : elapsed;
+    } else {
+      const base = context && Number.isFinite(context.time) ? context.time : 0;
+      time = base + elapsed;
+    }
+    return function record(entry) {
+      addTrace(trace, Object.assign({
+        time: time,
+        elapsed: elapsed,
+        mode: mode,
+        ruleRef: "descriptive",
+      }, entry));
+    };
+  }
 
   function clonePet(pet) {
     const next = Object.assign({}, pet);
@@ -68,7 +161,7 @@
     return total;
   }
 
-  function hatch(state, facts, events) {
+  function hatch(state, facts, events, trace, timerBeforeHatch) {
     const pet = state.pet;
     const key = lineageKey(pet, facts);
     const lineage = facts.lineages[key];
@@ -88,19 +181,46 @@
     pet.memorial = null; // R39: the memory card shows on the egg only.
     pet.perfect = false;
     events.push({ type: "hatch", stage: pet.stage, sprite: pet.sprite });
+    if (trace) {
+      trace({
+        rule: "R04-EGG-HATCH",
+        phase: "hatch",
+        inputs: { stage: "egg", timerBefore: timerBeforeHatch, age: pet.age },
+        evaluated: [
+          { path: "facts.lineages." + key + ".baby", value: lineage.baby },
+          { path: "facts.stages.baby.playSeconds", value: facts.stages.baby.playSeconds },
+        ],
+        decision: "hatch timer <= 0: egg becomes baby",
+        changes: {
+          stage: pet.stage,
+          sprite: pet.sprite,
+          timer: pet.timer,
+          path: pet.path.slice(),
+          grades: Object.assign({}, pet.grades),
+          memorial: pet.memorial,
+        },
+      });
+    }
   }
 
-  function evolve(state, facts, fromStage, events) {
+  function evolve(state, facts, fromStage, events, trace) {
     const pet = state.pet;
     const lineage = lineageKey(pet, facts);
     pet.lineage = lineage;
+    const careSumUsed = pet.careSum;
+    const careTimeUsed = pet.careTime;
+    const careBeforeCushion = state.care;
     const average = stageAverage(pet, state.care);
     const grade = gradeFor(average, facts);
+    const trait = facts.traits[fromStage][grade];
+    const learned = trait.effect;
+    const threshold = Object.prototype.hasOwnProperty.call(facts.grades.minimumAverageCare, grade)
+      ? facts.grades.minimumAverageCare[grade]
+      : null;
     pet.grades[fromStage] = grade;
     pet.path.push(grade);
 
     // R34: Shy Start adds its one-time Care cushion when the trait is learned.
-    const learned = facts.traits[fromStage][grade].effect;
     if (learned.type === "careCushion") {
       state.care = Math.min(facts.gauges.care.max, state.care + learned.amount);
       pet.shyBonus = true;
@@ -127,10 +247,48 @@
       from: fromStage,
       stage: pet.stage,
       grade: grade,
-      trait: facts.traits[fromStage][grade].name,
+      trait: trait.name,
       sprite: pet.sprite,
       perfect: !!pet.perfect,
     });
+    if (trace) {
+      trace({
+        rule: "R05-GROW-STAGE",
+        phase: "growth",
+        inputs: {
+          stage: fromStage,
+          careSum: careSumUsed,
+          careTime: careTimeUsed,
+          average: average,
+          threshold: threshold,
+          thresholds: Object.assign({}, facts.grades.minimumAverageCare),
+          careBeforeCushion: careBeforeCushion,
+        },
+        evaluated: [
+          { path: "facts.grades.minimumAverageCare", value: Object.assign({}, facts.grades.minimumAverageCare) },
+          { path: "facts.grades.scale", value: facts.grades.scale.slice() },
+          { path: "facts.traits." + fromStage + "." + grade, value: { name: trait.name, effect: Object.assign({}, learned) } },
+          { path: "facts.stages." + pet.stage + ".playSeconds", value: pet.timer },
+        ],
+        decision: "average care " + average + " meets threshold " + threshold +
+          " -> grade " + grade + "; learned trait " + trait.name + " (" + learned.type + ")",
+        changes: {
+          grade: grade,
+          learnedTrait: trait.name,
+          traitEffect: Object.assign({}, learned),
+          stage: pet.stage,
+          sprite: pet.sprite,
+          path: pet.path.slice(),
+          timer: pet.timer,
+          careSum: pet.careSum,
+          careTime: pet.careTime,
+          care: state.care,
+          careDelta: state.care - careBeforeCushion,
+          shyBonus: pet.shyBonus,
+          perfect: !!pet.perfect,
+        },
+      });
+    }
   }
 
   // Advance one Play tick through the phases that feed and finish growth:
@@ -144,6 +302,7 @@
     }
     const ctx = context || {};
     const offline = ctx.offline === true;
+    const mode = offline ? "offline" : "live";
     const next = cloneState(state);
     const pet = next.pet;
     const events = [];
@@ -152,58 +311,227 @@
       throw new TypeError("simulation state needs finite care and joy");
     }
     if (!facts.stages[pet.stage]) throw new Error("unknown stage " + pet.stage);
+    const traceRecord = ctx.trace ? makeStepTrace(ctx.trace, elapsed, mode, ctx) : null;
 
     if (pet.stage === "egg") {
       // R03/R04: the egg needs no care. It only waits to hatch.
+      const timerBefore = pet.timer;
+      const ageBefore = pet.age;
       pet.age += elapsed;
+      const paused = offline && facts.offline.pauseGrowth;
       // R47: the hatch timer pauses offline; an egg left closed stays an egg.
-      if (!offline || !facts.offline.pauseGrowth) {
-        pet.timer -= elapsed;
-        if (pet.timer <= 0) hatch(next, facts, events);
+      if (!offline || !facts.offline.pauseGrowth) pet.timer -= elapsed;
+      const hatchNow = !paused && pet.timer <= 0;
+      if (traceRecord) {
+        traceRecord({
+          rule: "R03-EGG-QUIET",
+          phase: "egg",
+          inputs: { stage: "egg", timerBefore: timerBefore, ageBefore: ageBefore, elapsed: elapsed },
+          evaluated: [
+            { path: "facts.offline.pauseGrowth", value: facts.offline.pauseGrowth },
+            { path: "facts.stages.egg.playSeconds", value: facts.stages.egg.playSeconds },
+          ],
+          decision: hatchNow
+            ? "hatch timer reached 0; hatch follows R04"
+            : paused ? "offline growth paused: egg waits" : "egg waits for hatch timer",
+          changes: { age: pet.age, timer: pet.timer, hatched: hatchNow },
+        });
       }
+      if (hatchNow) hatch(next, facts, events, traceRecord, timerBefore);
       return { state: next, events };
     }
 
     const stageFacts = facts.stages[pet.stage];
     const asleep = pet.asleep === true;
+    const ageBefore = pet.age;
+    const careBefore = next.care;
+    const joyBefore = next.joy;
     pet.age += elapsed; // R39: lifespan counts every Play second from the new egg.
 
     // R08/R27 decay runs before R06 care sampling and growth (R13).
     const decay = facts.play.careDecayPerSecond *
       (asleep ? facts.sleep.careDecayMultiplier : 1) *
       (offline ? facts.offline.careDecayMultiplier : 1);
+    let joyDecayRate = 0;
+    let joyTraitDelta = 0;
     if (next.care > 0) next.care = Math.max(facts.gauges.care.min, next.care - decay * elapsed);
     if (!asleep && next.joy > 0) {
-      const joyDecay = facts.play.joyDecayPerSecond + traitBonus(pet, facts, "joyDecayDelta");
-      next.joy = Math.max(facts.gauges.joy.min, next.joy - joyDecay * elapsed);
+      joyTraitDelta = traitBonus(pet, facts, "joyDecayDelta");
+      joyDecayRate = facts.play.joyDecayPerSecond + joyTraitDelta;
+      next.joy = Math.max(facts.gauges.joy.min, next.joy - joyDecayRate * elapsed);
     }
+    if (traceRecord) {
+      traceRecord({
+        rule: "R08-DECAY",
+        phase: "decay",
+        inputs: {
+          careBefore: careBefore,
+          joyBefore: joyBefore,
+          asleep: asleep,
+          offline: offline,
+          elapsed: elapsed,
+          traitJoyDecayDelta: joyTraitDelta,
+        },
+        evaluated: [
+          { path: "facts.play.careDecayPerSecond", value: facts.play.careDecayPerSecond },
+          { path: "facts.sleep.careDecayMultiplier", value: facts.sleep.careDecayMultiplier },
+          { path: "facts.offline.careDecayMultiplier", value: facts.offline.careDecayMultiplier },
+          { path: "facts.play.joyDecayPerSecond", value: facts.play.joyDecayPerSecond },
+          { path: "traitBonus(facts, 'joyDecayDelta')", value: joyTraitDelta },
+        ],
+        decision: asleep
+          ? "asleep: Care decays; Joy decay paused"
+          : "decay runs before sampling: Care and Joy decay",
+        changes: {
+          age: pet.age,
+          care: next.care,
+          careDelta: next.care - careBefore,
+          joy: next.joy,
+          joyDelta: next.joy - joyBefore,
+          careDecayPerSecond: decay,
+          joyDecayPerSecond: joyDecayRate,
+        },
+      });
+    }
+
     // R20/R27: a dirty awake pet loses extra Joy before growth is checked.
     if (!asleep && pet.dirty && next.joy > 0) {
+      const joyBeforeMess = next.joy;
       next.joy = Math.max(facts.gauges.joy.min, next.joy - facts.mess.joyDecayExtraPerSecond * elapsed);
+      if (traceRecord) {
+        traceRecord({
+          rule: "R20-MESS-DRAIN",
+          phase: "mess",
+          inputs: { dirty: true, asleep: false, joyBefore: joyBeforeMess, elapsed: elapsed },
+          evaluated: [
+            { path: "facts.mess.joyDecayExtraPerSecond", value: facts.mess.joyDecayExtraPerSecond },
+          ],
+          decision: "dirty awake pet: extra Joy drain applied",
+          changes: { joy: next.joy, joyDelta: next.joy - joyBeforeMess },
+        });
+      }
+    } else if (traceRecord && pet.dirty) {
+      traceRecord({
+        rule: "R20-MESS-DRAIN",
+        phase: "mess",
+        inputs: { dirty: true, asleep: asleep, joyBefore: next.joy, elapsed: elapsed },
+        evaluated: [
+          { path: "facts.mess.joyDecayExtraPerSecond", value: facts.mess.joyDecayExtraPerSecond },
+        ],
+        decision: asleep ? "dirty pet asleep: no mess Joy drain" : "dirty pet at Joy minimum: no extra drain",
+        changes: { joy: next.joy, joyDelta: 0 },
+      });
     }
+
     // R25 digest: fullness turns into Care over time, awake or asleep.
     if (stageFacts.feedAllowed && pet.fullness > 0) {
+      const fullnessBefore = pet.fullness;
+      const careBeforeDigest = next.care;
       const digested = Math.min(pet.fullness, facts.stomach.digestPerSecond * elapsed);
       pet.fullness = Math.max(0, pet.fullness - digested);
       next.care = Math.min(facts.gauges.care.max, next.care + digested);
+      if (traceRecord) {
+        traceRecord({
+          rule: "R25-DIGEST",
+          phase: "digest",
+          inputs: { fullnessBefore: fullnessBefore, careBefore: careBeforeDigest, elapsed: elapsed },
+          evaluated: [
+            { path: "facts.stomach.digestPerSecond", value: facts.stomach.digestPerSecond },
+            { path: "facts.gauges.care.max", value: facts.gauges.care.max },
+          ],
+          decision: "fullness " + fullnessBefore + " -> Care +" + digested,
+          changes: {
+            fullness: pet.fullness,
+            care: next.care,
+            careDelta: next.care - careBeforeDigest,
+          },
+        });
+      }
     }
+
     // R36: the stuffy tummy passes after a short time, awake or asleep.
     if (stageFacts.feedAllowed && pet.stuffyTimer > 0) {
+      const stuffyBefore = pet.stuffyTimer;
       pet.stuffyTimer = Math.max(0, pet.stuffyTimer - elapsed);
+      if (traceRecord) {
+        traceRecord({
+          rule: "R36-STUFFY-TUMMY",
+          phase: "stuffy",
+          inputs: { stuffyTimerBefore: stuffyBefore, elapsed: elapsed },
+          evaluated: [{ path: "facts.stuffy.seconds", value: facts.stuffy.seconds }],
+          decision: "stuffy timer counts down",
+          changes: { stuffyTimer: pet.stuffyTimer },
+        });
+      }
     }
+
     // R42: the Play cooldown counts down while hatched, awake or asleep (and offline).
     if (stageFacts.feedAllowed && pet.playCooldown > 0) {
+      const cooldownBefore = pet.playCooldown;
       pet.playCooldown = pet.playCooldown - elapsed;
       if (pet.playCooldown < 1e-6) pet.playCooldown = 0; // snap float noise so Play opens exactly at 0
+      if (traceRecord) {
+        traceRecord({
+          rule: "R42-PLAY-COOLDOWN",
+          phase: "cooldown",
+          inputs: { playCooldownBefore: cooldownBefore, elapsed: elapsed },
+          evaluated: [
+            { path: "facts.playLimit.cooldownSeconds", value: facts.playLimit.cooldownSeconds },
+          ],
+          decision: "Play cooldown counts down",
+          changes: { playCooldown: pet.playCooldown },
+        });
+      }
     }
+
     if (facts.progression.gradedStages.includes(pet.stage)) {
+      const careSumBefore = pet.careSum;
+      const careTimeBefore = pet.careTime;
+      const timerBeforeSample = pet.timer;
       pet.careSum += next.care * elapsed;
       pet.careTime += elapsed;
+      if (traceRecord) {
+        traceRecord({
+          rule: "R06-AVERAGE-CARE-GRADE",
+          phase: "sample",
+          inputs: {
+            stage: pet.stage,
+            care: next.care,
+            elapsed: elapsed,
+            careSumBefore: careSumBefore,
+            careTimeBefore: careTimeBefore,
+            timerBefore: timerBeforeSample,
+            offline: offline,
+          },
+          evaluated: [
+            { path: "facts.progression.gradedStages", value: facts.progression.gradedStages.slice() },
+            { path: "facts.offline.pauseGrowth", value: facts.offline.pauseGrowth },
+          ],
+          decision: offline && facts.offline.pauseGrowth
+            ? "offline: Care sample continues; growth timer paused"
+            : "Care sample added before growth check",
+          changes: {
+            careSum: pet.careSum,
+            careTime: pet.careTime,
+            average: stageAverage(pet, next.care),
+            timer: pet.timer,
+          },
+        });
+      }
       // R47: the stage timer pauses offline; the average still samples Care.
       if (!offline || !facts.offline.pauseGrowth) {
         const fromStage = pet.stage;
         pet.timer -= elapsed;
-        if (pet.timer <= 0) evolve(next, facts, fromStage, events);
+        if (pet.timer <= 0) evolve(next, facts, fromStage, events, traceRecord);
+      } else if (traceRecord && pet.timer <= 0) {
+        traceRecord({
+          rule: "R47-OFFLINE-GROWTH",
+          phase: "growth",
+          inputs: { stage: pet.stage, timer: pet.timer, offline: true },
+          evaluated: [{ path: "facts.offline.pauseGrowth", value: true }],
+          decision: "offline growth paused: no evolution",
+          changes: { stage: pet.stage, timer: pet.timer },
+        });
       }
     }
     return { state: next, events };
@@ -214,5 +542,6 @@
     gradeFor: gradeFor,
     stageAverage: stageAverage,
     traitBonus: traitBonus,
+    createTrace: createTrace,
   };
 });

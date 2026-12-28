@@ -1937,6 +1937,7 @@
   let sickWarned = false;       // true after the sick sound has played
   let offline = false;          // true during R29 offline catch-up (no sounds, flashes or saves)
   let faceTimer = 0;            // R32 sleepy face hide timer
+  let trace = null;              // opt-in local decision trace; null by default
   let happyTimer = 0;           // R30 happy bounce class timer
   let dreamTimer = 0;           // R33 dream bubble hide timer
   let rhythm = null;            // R37 active rhythm round (not saved)
@@ -3091,18 +3092,39 @@
     return seconds - Math.max(0, left);
   }
 
+  function recordPageTrace(rule, phase, elapsed, inputs, decision, changes, evaluated) {
+    if (!trace) return;
+    const entry = {
+      time: typeof trace.now === "function" ? trace.now() : 0,
+      elapsed: elapsed,
+      mode: offline ? "offline" : "live",
+      rule: rule,
+      ruleRef: "descriptive",
+      phase: phase,
+      inputs: inputs,
+      decision: decision,
+      changes: changes,
+      evaluated: evaluated || [],
+    };
+    if (typeof trace === "function") trace(entry);
+    else if (trace && typeof trace.add === "function") trace.add(entry);
+    else if (Array.isArray(trace)) trace.push(entry);
+  }
+
   // One Play clock step. Used by the live clock and by R29 offline catch-up.
   // R13 tick order: decay -> mess -> digest -> growth -> sick -> angel -> sleep -> call.
   // simulation.js runs the phases through growth; this page runs the rest.
   function stepGame(dt) {
     if (g.stage === "angel") return;
     const wasEgg = g.stage === "egg";
-    const tick = Sim.step({ pet: g, care, joy }, F, dt, { offline: offline });
+    const careBeforeStep = care;
+    const tick = Sim.step({ pet: g, care, joy }, F, dt, { offline: offline, trace: trace });
     g = tick.state.pet;
     care = tick.state.care;
     joy = tick.state.joy;
     tick.events.forEach(evolveGame);
     if (wasEgg) return;
+    const zeroTimeBefore = g.zeroTime;
     {
         if (care <= 0) {
           if (!sickWarned) {
@@ -3112,7 +3134,16 @@
           // R29: the sick clock pauses during offline catch-up only when offline.pauseSickClock is true; it is false, so the pet can become an angel offline.
           const sickClockRuns = !offline || !OFFLINE.pauseSickClock;
           if (sickClockRuns) g.zeroTime += dt;
+          if (trace) {
+            recordPageTrace("R11-SICK", "sickness", dt,
+              { care: care, zeroTimeBefore: zeroTimeBefore, offline: offline, sickClockRuns: sickClockRuns },
+              "Care <= 0: " + (sickClockRuns ? "sick clock continues" : "sick clock paused offline"),
+              { zeroTime: g.zeroTime, sickWarned: sickWarned },
+              [{ path: "facts.timers.sickToAngelSeconds", value: ANGEL_AFTER },
+               { path: "facts.offline.pauseSickClock", value: OFFLINE.pauseSickClock }]);
+          }
           if (sickClockRuns && g.zeroTime >= ANGEL_AFTER) {
+            const stageBeforeAngel = g.stage;
             g.stage = "angel";
             g.timer = 0;
             g.dirty = false;
@@ -3131,6 +3162,13 @@
             g.giftTimer = 0;
             cancelRhythm(); // R37: the angel state ends any rhythm round.
             recordMemory(); // R39: keep a short memory of this angel.
+            if (trace) {
+              recordPageTrace("R12-ANGEL", "angel", dt,
+                { stageBefore: stageBeforeAngel, zeroTimeBefore: zeroTimeBefore, zeroTimeAfter: g.zeroTime },
+                "sick clock reached " + ANGEL_AFTER + " s: stage becomes angel",
+                { stage: g.stage, timer: g.timer, sprite: ANGEL_SPRITE, zeroTime: g.zeroTime },
+                [{ path: "facts.timers.sickToAngelSeconds", value: ANGEL_AFTER }]);
+            }
             flashGame("Oh no...");
             saveGame();
             sfx("angel", false, ANGEL_SPRITE);
@@ -3138,6 +3176,13 @@
         } else {
           g.zeroTime = 0;
           sickWarned = false;
+          if (trace && (zeroTimeBefore > 0 || careBeforeStep <= 0)) {
+            recordPageTrace("R11-SICK", "sickness", dt,
+              { care: care, careBeforeStep: careBeforeStep, zeroTimeBefore: zeroTimeBefore },
+              "Care > 0: sick clock cleared",
+              { zeroTime: 0, sickWarned: false },
+              [{ path: "facts.timers.sickToAngelSeconds", value: ANGEL_AFTER }]);
+          }
         }
         // R26-R28: sleep runs after growth, sickness and angel.
         if (g.asleep && (!F.stages[g.stage].feedAllowed || care <= 0)) {
