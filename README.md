@@ -83,15 +83,16 @@ python3 files/tamaphony/build_sprites.py
 python3 files/tamaphony/audit_rules.py
 ```
 
-Run the JavaScript gameplay regression tests:
+Run the JavaScript tests:
 
 ```sh
 node files/tamaphony/test_care_history.js
 node files/tamaphony/test_simulation.js
+node files/tamaphony/test_replay.js
 node files/tamaphony/test_gameplay.js
 ```
 
-These tests use only Node built-ins. `test_simulation.js` loads `simulation.js` directly and checks the Care sampling and growth slice: pure input and output, decay before sampling, the 45/65 grade lines, egg hatch, paused offline growth with continued sampling, sleep and trait effects, digestion timers, the Shy Start Care cushion, deterministic replay, and the same result as the real Play page. The other tests run offline against the real Play script from `lcd-demo.html` with isolated in-memory saves, a controlled clock and seeded randomness. `test_gameplay.js` covers hatch, feed, mess and clean, Play cooldown, sleep and wake, sick recovery and angel, the 45/65 grade boundaries, growth with sickness and sleep on one tick, offline return (including the Issue #31 reload regression), save/restore equivalence, a full egg-to-adult path, and sprite and grade path checks. The harness is `files/tamaphony/game_harness.js`. The rules audit stays a separate check.
+These tests use only Node built-ins. `test_simulation.js` loads `simulation.js` directly and checks the Care sampling and growth slice: pure input and output, decay before sampling, the 45/65 grade lines, egg hatch, paused offline growth with continued sampling, sleep and trait effects, digestion timers, the Shy Start Care cushion, deterministic replay, and the same result as the real Play page. `test_replay.js` uses the test-only `replay_interface.js` module to validate explicit persisted snapshots and start the real Play page at time zero with a controlled clock and random inputs, with no save migration, offline catch-up or initial storage write. It checks the persisted, derived and transient field classes, clear errors for invalid fixtures, and two independent identical replays for the Issue #31 Care history case, a sleeping pet and a sick pet, without changing a player save. The other tests run offline against the real Play script from `lcd-demo.html` with isolated in-memory saves, a controlled clock and seeded randomness. `test_gameplay.js` covers hatch, feed, mess and clean, Play cooldown, sleep and wake, sick recovery and angel, the 45/65 grade boundaries, growth with sickness and sleep on one tick, offline return (including the Issue #31 reload regression), save/restore equivalence, a full egg-to-adult path, and sprite and grade path checks. The harness is `files/tamaphony/game_harness.js`; its snapshot start is test-only and production `lcd-demo.html` has no test bridge. The rules audit stays a separate check.
 
 The small browser smoke test checks the main controls and visible outcomes in a real browser. Serve `files/tamaphony` and open `http://localhost:8000/smoke_test.html`. It loads the real Play page in an iframe with a temporary save and puts any existing save back afterwards.
 

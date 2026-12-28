@@ -1182,7 +1182,7 @@ def main():
     sleep_rate = round(play["careDecayPerSecond"] * sleep["careDecayMultiplier"], 3)
     sleep_pct = int(round(sleep["careDecayMultiplier"] * 100))
     readme_tokens = [
-        "rules.json", "rules.js", "simulation.js", "test_simulation.js", "RULES.md", "audit_rules.py",
+        "rules.json", "rules.js", "simulation.js", "test_simulation.js", "replay_interface.js", "test_replay.js", "RULES.md", "audit_rules.py",
         "Play timers: egg " + time_long(stages["egg"]["playSeconds"]) +
         " · baby " + time_long(stages["baby"]["playSeconds"]) +
         " · child " + time_long(stages["child"]["playSeconds"]) +

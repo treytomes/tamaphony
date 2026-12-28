@@ -21,6 +21,7 @@ const SIM_SOURCE = fs.readFileSync(path.join(HERE, "simulation.js"), "utf8");
 const RULES = JSON.parse(fs.readFileSync(path.join(HERE, "rules.json"), "utf8"));
 const MANIFEST = JSON.parse(fs.readFileSync(path.join(HERE, "manifest.json"), "utf8"));
 const SAVE_KEY = RULES.facts.save.key;
+const { prepareSnapshot } = require("./replay_interface.js");
 
 function playScript() {
   const marker = "(() => {\n  const $ = (id) => document.getElementById(id);";
@@ -29,6 +30,59 @@ function playScript() {
   const end = HTML.indexOf("</script>", start);
   if (end < 0) throw new Error("could not find the end of the Play script");
   return HTML.slice(start, end);
+}
+
+// Test-only hook injected into the in-memory copy of the Play script. Production
+// lcd-demo.html has no test bridge. Snapshot starts install a prepared session
+// before the normal loader runs; readSnapshot() reads state without saving.
+const TEST_HOOK = `
+  window.__tamaTestApi = {
+    installSnapshot: function (session) {
+      if (rhythm) cancelRhythm();
+      g = session.pet;
+      care = session.care;
+      joy = session.joy;
+      sickWarned = care <= 0;
+      gLast = performance.now();
+      lastSave = gLast;
+      shown = null;
+      lessonShown = "";
+      offline = false;
+      faceTimer = 0;
+      happyTimer = 0;
+      dreamTimer = 0;
+      hopTimer = 0;
+      bowlTimer = 0;
+      move = { timer: 0, spot: 0, wander: null, wanderIndex: -1, step: 0 };
+      faceEl.hidden = true;
+      dreamEl.hidden = true;
+      petWrap.classList.remove("happy");
+      document.querySelectorAll(".game-egg").forEach((b) =>
+        b.classList.toggle("active", b.dataset.gameEgg === g.egg)
+      );
+      renderGame();
+    },
+    readSnapshot: function () {
+      if (!g) return null;
+      return JSON.parse(JSON.stringify(Object.assign({}, g, { care: care, joy: joy })));
+    },
+  };
+  window.__tamaTestStart = function () {
+    if (!window.__tamaTestSession) return false;
+    window.__tamaTestApi.installSnapshot(window.__tamaTestSession);
+    return true;
+  };
+`;
+
+function instrumentPlayScript(source) {
+  const startLine = 'if (!loadGame()) startGame("egg-dawn");';
+  const start = source.indexOf(startLine);
+  if (start < 0) {
+    throw new Error("could not find the Play startup line in lcd-demo.html");
+  }
+  const replacement = TEST_HOOK +
+    "  if (!window.__tamaTestStart || !window.__tamaTestStart()) { " + startLine + " }";
+  return source.slice(0, start) + replacement + source.slice(start + startLine.length);
 }
 
 class FakeClassList {
@@ -256,9 +310,13 @@ function makeFakeDom() {
 
 function createGame(options) {
   options = options || {};
+  const snapshotSession = options.snapshot === undefined
+    ? null
+    : prepareSnapshot(options.snapshot, RULES.facts);
   const clock = options.clock || { ms: 1700000000000 };
   const storage = options.storage || makeStorage();
   const seed = options.seed === undefined ? 12345 : options.seed;
+  const random = typeof options.random === "function" ? options.random : makeRandom(seed);
   const dom = makeFakeDom();
   const { document } = dom;
   let rafCallback = null;
@@ -314,7 +372,8 @@ function createGame(options) {
     },
     Math: Object.create(Math),
   };
-  sandbox.Math.random = makeRandom(seed);
+  sandbox.Math.random = random;
+  if (snapshotSession) sandbox.__tamaTestSession = snapshotSession;
   sandbox.window = sandbox;
   sandbox.window.matchMedia = () => ({ matches: false, addEventListener() {} });
   sandbox.window.addEventListener = function addEventListener(type, fn) {
@@ -337,7 +396,7 @@ function createGame(options) {
   const context = vm.createContext(sandbox);
   vm.runInContext(RULES_SOURCE, context, { filename: "rules.js" });
   vm.runInContext(SIM_SOURCE, context, { filename: "simulation.js" });
-  vm.runInContext(playScript(), context, { filename: "lcd-demo-play.js" });
+  vm.runInContext(instrumentPlayScript(playScript()), context, { filename: "lcd-demo-play.js" });
 
   function start() {
     if (!rafCallback) throw new Error("the Play clock did not start");
@@ -383,6 +442,15 @@ function createGame(options) {
     return match ? match[1] : null;
   }
 
+  function snapshot() {
+    const api = sandbox.__tamaTestApi;
+    if (!api || typeof api.readSnapshot !== "function") {
+      throw new Error("the Play snapshot test hook is not available");
+    }
+    const value = api.readSnapshot();
+    return value === null ? null : JSON.parse(JSON.stringify(value));
+  }
+
   return {
     clock,
     storage,
@@ -408,6 +476,7 @@ function createGame(options) {
     pageHide() {
       sandbox.window.dispatch("pagehide");
     },
+    snapshot,
     flush() {
       sandbox.window.dispatch("pagehide");
       return save();
@@ -418,8 +487,13 @@ function createGame(options) {
   };
 }
 
+function createGameFromSnapshot(snapshotData, options) {
+  return createGame(Object.assign({}, options || {}, { snapshot: snapshotData }));
+}
+
 module.exports = {
   createGame,
+  createGameFromSnapshot,
   makeStorage,
   makeRandom,
   RULES,
