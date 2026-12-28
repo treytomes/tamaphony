@@ -82,6 +82,17 @@ python3 files/tamaphony/build_sprites.py
 python3 files/tamaphony/audit_rules.py
 ```
 
+Run the JavaScript gameplay regression tests:
+
+```sh
+node files/tamaphony/test_care_history.js
+node files/tamaphony/test_gameplay.js
+```
+
+These tests use only Node built-ins. They run offline against the real Play script from `lcd-demo.html` with isolated in-memory saves, a controlled clock and seeded randomness. `test_gameplay.js` covers hatch, feed, mess and clean, Play cooldown, sleep and wake, sick recovery and angel, the 45/65 grade boundaries, offline return (including the Issue #31 reload regression), save/restore equivalence, a full egg-to-adult path, and sprite and grade path checks. The harness is `files/tamaphony/game_harness.js`. The rules audit stays a separate check.
+
+The small browser smoke test checks the main controls and visible outcomes in a real browser. Serve `files/tamaphony` and open `http://localhost:8000/smoke_test.html`. It loads the real Play page in an iframe with a temporary save and puts any existing save back afterwards.
+
 Build the Android APK (needs JDK 17 and the Android SDK; see `files/android/README.md`):
 
 ```sh

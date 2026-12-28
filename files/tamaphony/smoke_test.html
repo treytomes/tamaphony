@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tamaphony browser smoke test</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 16px; color: #2b2f3a; background: #f6f2e8; }
+  h1 { font-size: 1.2rem; margin: 0 0 8px; }
+  p { margin: 0 0 12px; max-width: 70ch; }
+  #summary { font-weight: 700; margin: 12px 0; }
+  #results { padding-left: 20px; margin: 0 0 16px; }
+  #results li.pass { color: #2f7a3a; }
+  #results li.fail { color: #b3261e; }
+  iframe { width: 390px; height: 740px; max-width: 100%; border: 1px solid #c9c2b2; border-radius: 12px; background: #fff; }
+</style>
+</head>
+<body>
+<h1>Tamaphony browser smoke test</h1>
+<p>This page drives the real Play page in an iframe with a temporary baby save. It checks the main controls and what a player can see on screen. It runs offline and uses no dependencies. Serve this folder with a local web server and open <code>smoke_test.html</code>.</p>
+<div id="summary">Running…</div>
+<ul id="results"></ul>
+<iframe id="gameFrame" title="Tamaphony Play page"></iframe>
+<script>
+(async () => {
+  "use strict";
+  const SAVE_KEY = "tamaphony-pet-v1";
+  const MEMORY_KEY = "tamaphony-angels-v1";
+  const summary = document.getElementById("summary");
+  const results = document.getElementById("results");
+  const frame = document.getElementById("gameFrame");
+  const oldSave = localStorage.getItem(SAVE_KEY);
+  const oldMemories = localStorage.getItem(MEMORY_KEY);
+  let passed = 0;
+  let failed = 0;
+
+  function record(name, ok, detail) {
+    const li = document.createElement("li");
+    li.className = ok ? "pass" : "fail";
+    li.textContent = (ok ? "PASS " : "FAIL ") + name + (ok || !detail ? "" : ": " + detail);
+    results.appendChild(li);
+    if (ok) passed += 1;
+    else failed += 1;
+    return ok;
+  }
+  function check(name, condition, detail) {
+    return record(name, !!condition, detail);
+  }
+  function wait(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+  async function waitFor(name, fn, timeoutMs) {
+    const start = Date.now();
+    while (Date.now() - start < timeoutMs) {
+      try {
+        if (fn()) return true;
+      } catch (error) { /* keep waiting */ }
+      await wait(25);
+    }
+    return false;
+  }
+  function loadFrame() {
+    return new Promise((resolve) => {
+      frame.addEventListener("load", () => resolve(), { once: true });
+      frame.src = "lcd-demo.html";
+    });
+  }
+  function save(doc) {
+    return JSON.parse(doc.defaultView.localStorage.getItem(SAVE_KEY));
+  }
+  function text(doc, id) {
+    const el = doc.getElementById(id);
+    return el ? el.textContent.trim() : "";
+  }
+
+  try {
+    // Seed a baby so the smoke test checks controls quickly, not the 10 s egg wait.
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      v: 1, egg: "egg-dawn", stage: "baby", timer: 30, path: [],
+      care: 70, joy: 50, careSum: 0, careTime: 0, zeroTime: 0, age: 10,
+    }));
+    await loadFrame();
+    const doc = frame.contentDocument;
+    const win = frame.contentWindow;
+
+    const ready = await waitFor("Play page is ready", () => doc.getElementById("gameFeed") && text(doc, "gameStageLabel").includes("BABY"), 3000);
+    check("Play page shows the seeded baby", ready, "stage label: " + text(doc, "gameStageLabel"));
+    check("visible sprite is the baby sprite", /sprites\/baby-ember\.svg$/.test(doc.getElementById("gamePet").src), doc.getElementById("gamePet").src);
+    check("Care and Joy show numbers", /^\d+$/.test(text(doc, "gameCareOut")) && /^\d+$/.test(text(doc, "gameJoyOut")), text(doc, "gameCareOut") + "/" + text(doc, "gameJoyOut"));
+
+    // Feed: visible flash and real save change.
+    doc.getElementById("gameFeed").click();
+    await wait(80);
+    const afterFeed = save(doc);
+    check("Feed shows the first Feed flash", text(doc, "gameMsg") === "First Feed! ★", text(doc, "gameMsg"));
+    check("Feed fills the stomach in the save", afterFeed && afterFeed.fullness > 0, afterFeed && afterFeed.fullness);
+
+    // Two more Feeds make a mess, then tapping the pile cleans it.
+    doc.getElementById("gameFeed").click();
+    doc.getElementById("gameFeed").click();
+    await wait(80);
+    check("three Feeds show the mess pile", doc.getElementById("gameMess").hidden === false, "mess hidden: " + doc.getElementById("gameMess").hidden);
+    check("three Feeds save a mess", save(doc).dirty === true, save(doc).dirty);
+    doc.getElementById("gameMess").click();
+    await wait(80);
+    check("tapping the mess pile cleans it", doc.getElementById("gameMess").hidden === true && save(doc).dirty === false, text(doc, "gameMsg"));
+    check("clean shows the first clean flash", text(doc, "gameMsg") === "First Clean! ★", text(doc, "gameMsg"));
+
+    // Play: visible rhythm round and saved cooldown.
+    const beforePlay = save(doc);
+    doc.getElementById("gamePlay").click();
+    await wait(80);
+    const afterPlay = save(doc);
+    check("Play opens the rhythm round", doc.getElementById("gameRhythm").hidden === false && text(doc, "gameRhythmPrompt") === "Tap when the pet hops!", text(doc, "gameRhythmPrompt"));
+    check("Play starts the saved cooldown", afterPlay && afterPlay.playCooldown > 7, afterPlay && afterPlay.playCooldown);
+    check("Play costs Care", afterPlay && beforePlay && afterPlay.care < beforePlay.care, beforePlay && beforePlay.care + " -> " + (afterPlay && afterPlay.care));
+
+    // Pet tap while the rhythm round is active is a beat tap; it must not break the screen.
+    doc.getElementById("gamePetWrap").click();
+    await wait(60);
+    check("pet tap works during Play", !!doc.getElementById("gamePetWrap") && doc.getElementById("gamePet").src.length > 0, "pet element missing");
+
+    // Tabs switch visible screens.
+    doc.getElementById("tabPet").click();
+    await wait(60);
+    check("Pet tab opens the Pet screen", doc.getElementById("petView").hidden === false && doc.getElementById("playView").hidden === true, text(doc, "petSummary"));
+    doc.getElementById("tabGuide").click();
+    await wait(60);
+    check("Guide tab opens the Guide screen", doc.getElementById("guideView").hidden === false && doc.getElementById("petView").hidden === true, "");
+    doc.getElementById("tabPlay").click();
+    await wait(60);
+    check("Play tab returns to Play", doc.getElementById("playView").hidden === false && doc.getElementById("guideView").hidden === true, "");
+
+    // Bounds stay valid in the saved state.
+    const finalSave = save(doc);
+    check("saved Care and Joy stay in bounds", finalSave.care >= 0 && finalSave.care <= 100 && finalSave.joy >= 0 && finalSave.joy <= 100,
+      finalSave.care + "/" + finalSave.joy);
+  } catch (error) {
+    record("smoke test completed without a script error", false, error && error.message ? error.message : String(error));
+  } finally {
+    frame.src = "about:blank";
+    await wait(30);
+    if (oldSave === null) localStorage.removeItem(SAVE_KEY);
+    else localStorage.setItem(SAVE_KEY, oldSave);
+    if (oldMemories === null) localStorage.removeItem(MEMORY_KEY);
+    else localStorage.setItem(MEMORY_KEY, oldMemories);
+  }
+
+  summary.textContent = failed === 0
+    ? `PASS — ${passed} checks passed.`
+    : `FAIL — ${failed} of ${passed + failed} checks failed.`;
+  summary.style.color = failed === 0 ? "#2f7a3a" : "#b3261e";
+  window.__smokeDone = { passed, failed };
+})();
+</script>
+</body>
+</html>

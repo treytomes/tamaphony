@@ -29,6 +29,9 @@ jobs:
       - name: Test Care history across reloads
         run: node files/tamaphony/test_care_history.js
 
+      - name: Test gameplay in the real Play page
+        run: node files/tamaphony/test_gameplay.js
+
       - name: Audit rules, web sources and site/public
         run: python3 files/tamaphony/audit_rules.py
 
