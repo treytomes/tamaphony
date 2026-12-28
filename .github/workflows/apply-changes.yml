@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   apply:
+    if: hashFiles('.github/workflows/apply-changes.yml') != ''
     runs-on: ubuntu-latest
     steps:
       - name: Check out the branch
@@ -32,6 +33,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -- .github/workflows/pages.yml .github/workflows/release.yml
+          rm -f .github/workflows/web.yml
           git rm .github/workflows/apply-changes.yml
           rm -rf files/tamaphony/__pycache__
           git add -A
