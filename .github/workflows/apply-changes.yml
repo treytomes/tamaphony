@@ -10,7 +10,6 @@ permissions:
 
 jobs:
   apply:
-    if: hashFiles('.github/workflows/apply-changes.yml') != ''
     runs-on: ubuntu-latest
     steps:
       - name: Check out the branch
