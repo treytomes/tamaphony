@@ -35,6 +35,5 @@ jobs:
           git rm .github/workflows/apply-changes.yml
           rm -rf files/tamaphony/__pycache__
           git add -A
-          git commit -m "Format the Guide and build both web copies from one source" -m "Rework the Guide into short expandable cards, add one canonical web build with a site/public drift check, and bump the service worker cache to tamaphony-v42." -m "Generated with Freebuff
-Co-Authored-By: Freebuff <noreply@freebuff.com>"
+          git commit -m "Format the Guide and build both web copies from one source" -m "Rework the Guide into short expandable cards and add one canonical web build with a site/public drift check. Service worker cache is tamaphony-v42."
           git push
