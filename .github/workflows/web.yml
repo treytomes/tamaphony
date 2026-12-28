@@ -26,6 +26,9 @@ jobs:
       - name: Test the web build and drift guard
         run: python3 files/tamaphony/test_web_build.py
 
+      - name: Test Care history across reloads
+        run: node files/tamaphony/test_care_history.js
+
       - name: Audit rules, web sources and site/public
         run: python3 files/tamaphony/audit_rules.py
 
