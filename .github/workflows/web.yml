@@ -35,6 +35,9 @@ jobs:
       - name: Test snapshot injection and replay
         run: node files/tamaphony/test_replay.js
 
+      - name: Test the optional decision trace
+        run: node files/tamaphony/test_trace.js
+
       - name: Test gameplay in the real Play page
         run: node files/tamaphony/test_gameplay.js
 
