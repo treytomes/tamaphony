@@ -2,6 +2,8 @@ name: Apply pending changes
 
 on:
   workflow_dispatch:
+  push:
+    branches: [fix/web-build-guide]
 
 permissions:
   contents: write
