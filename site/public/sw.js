@@ -1,6 +1,6 @@
 // Service worker for Tamaphony. It caches the app shell, icons and all sprites
 // so the game can open and grow while offline.
-const CACHE = "tamaphony-v42";
+const CACHE = "tamaphony-v43";
 const CORE = [
   "./",
   "./lcd-demo.html",

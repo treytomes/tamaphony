@@ -1479,7 +1479,7 @@ def main():
                   "DOM storage", "localStorage", "immersive", "pagehide", "allowBackup is false",
                   "in-android-app", "APK Signature Scheme v2", "publish_apk.py", "BUILD-INFO.json",
                   "direct APK download now", "Google Play later", "Play App Signing", "Play Console account",
-                  "tamaphony-v42", "store items", "aapt2", "apksigner", "126 sprites", "5 icons", "R01-R42",
+                  "tamaphony-v43", "store items", "aapt2", "apksigner", "126 sprites", "5 icons", "R01-R42",
                   "version 2.0.0", "tamaphony-2.0.0.apk", "v2.0.0", "136 assets", "clean-key release",
                   "no migration", "uninstalled", "outside the repository", "protected release environment",
                   "ANDROID_KEYSTORE_BASE64", "ANDROID_RELEASE_SIGNER_SHA256", "tamaphony-release-v2",
@@ -1523,7 +1523,7 @@ def main():
             check(old_token not in site_android, f"site/public/android.html must not show the old download: {old_token}")
     site_sw_path = os.path.join(site_public, "sw.js")
     if os.path.isfile(site_sw_path):
-        check("tamaphony-v42" in read(site_sw_path), "site/public/sw.js must use tamaphony-v42")
+        check("tamaphony-v43" in read(site_sw_path), "site/public/sw.js must use tamaphony-v43")
     site_version_path = os.path.join(site_public, "version.json")
     if os.path.isfile(site_version_path):
         check(json.loads(read(site_version_path)).get("version") == "2.0.0",
@@ -1701,7 +1701,7 @@ def main():
     check("Android app" in rules_md.split("## Audit findings")[0], "RULES.md must list Android app in the facts")
     for token in ("clean-key", "2.0.0", "versionCode 6", "outside the repository", "protected release environment",
                   "TAMAPHONY_KEYSTORE", "ANDROID_RELEASE_SIGNER_SHA256", "no migration", "uninstalled",
-                  "tamaphony-2.0.0.apk", "tamaphony-v42", "publish_apk.py", "apksigner",
+                  "tamaphony-2.0.0.apk", "tamaphony-v43", "publish_apk.py", "apksigner",
                   "old APK", "not built yet"):
         check(token in rules_md, f"RULES.md must describe the clean-key preparation: {token}")
     for token in ("R43-ANDROID-APP", "Issue #14", "PRIVACY.md", "136 assets", "126 sprites", "API 30",
@@ -1716,8 +1716,8 @@ def main():
                   "outside the repository", "androidApp", "`R01` to `R55`", "tamaphony-2.0.0.apk", "v2.0.0",
                   "build_web.py", "test_web_build.py", "web.yml", "--sync-site"):
         check(token in readme, f"README is missing the Android app fact: {token!r}")
-    check('"./android.html"' in sw and "tamaphony-v42" in sw,
-          "sw.js must cache ./android.html under tamaphony-v42")
+    check('"./android.html"' in sw and "tamaphony-v43" in sw,
+          "sw.js must cache ./android.html under tamaphony-v43")
     for token in ('id="gameAndroidLink"', 'href="android.html"', ".in-android-app .game-android"):
         check(token in html, f"lcd-demo.html must contain: {token}")
 
@@ -2588,18 +2588,18 @@ def main():
         check(token in html, f"lcd-demo.html must keep the app shell style: {token}")
     check("### Added in this pass (one web build, Issue #29)" in rules_md,
           "RULES.md must record the one web build pass")
-    for token in ("build_web.py", "--sync-site", "--check", "test_web_build.py", "web.yml", "tamaphony-v42"):
+    for token in ("build_web.py", "--sync-site", "--check", "test_web_build.py", "web.yml", "tamaphony-v43"):
         check(token in rules_md, f"RULES.md must describe the one web build details: {token}")
     check("### Added in this pass (normal Android app shell)" in rules_md,
           "RULES.md must record the normal Android app shell pass")
-    check("tamaphony-v42" in rules_md, "RULES.md must state the current cache version tamaphony-v42")
+    check("tamaphony-v43" in rules_md, "RULES.md must state the current cache version tamaphony-v43")
     for token in ("R55-APP-SHELL", "appShell", "Issue #26", "56 px top bar", "64 px bottom bar",
-                  "Play, Pet and Guide", "Hatch a new egg", "#newEggConfirm", "tamaphony-v42"):
+                  "Play, Pet and Guide", "Hatch a new egg", "#newEggConfirm", "tamaphony-v43"):
         check(token in rules_md, f"RULES.md must describe the app shell details: {token}")
     check("Redesign the app shell for a normal Android app look" in backlog and
           "[#26](https://github.com/treytomes/tamaphony/issues/26)" in backlog,
           "BACKLOG.md must record the app shell task with Issue #26")
-    for token in ("R55-APP-SHELL", "appShell", "Issue #26", "tamaphony-v42", "Play, Pet and Guide", "normal Android app"):
+    for token in ("R55-APP-SHELL", "appShell", "Issue #26", "tamaphony-v43", "Play, Pet and Guide", "normal Android app"):
         check(token in readme, f"README must describe the app shell: {token}")
     for token in ("- App shell:", "Hatch a new egg", "chapter" if False else "Sprite demo opens only from the menu"):
         check(token in readme, f"README must describe the app shell use: {token}")

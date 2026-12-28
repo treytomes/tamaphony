@@ -1966,6 +1966,16 @@
   const clampNumber = (v, lo, hi, fallback) =>
     typeof v === "number" && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : fallback;
 
+  // Issue #31: keep the full stage Care history across reloads. Offline catch-up keeps
+  // sampling Care while growth is paused, so careTime can be larger than the stage timer.
+  // Bound it like age, not like the stage timer, so a reload keeps the same weighting.
+  function loadCareHistory(s, isGrowing) {
+    if (!isGrowing) return { careTime: 0, careSum: 0 };
+    const careTime = clampNumber(s.careTime, 0, 86400, 0);
+    const careSum = clampNumber(s.careSum, 0, CARE.max * careTime, 0);
+    return { careTime, careSum };
+  }
+
   function formatWait(sec) {
     const total = Math.max(0, Math.ceil(sec));
     return Math.floor(total / 60) + ":" + String(total % 60).padStart(2, "0");
@@ -2240,11 +2250,9 @@
       if (asleep && (sleepTimer <= 0 || savedCare <= 0)) asleep = false;
       if (!asleep) sleepTimer = 0;
       if (asleep) sleepiness = 0;
-      let careTime = 0, careSum = 0;
-      if (isGrowing) {
-        careTime = clampNumber(s.careTime, 0, timerMax, 0);
-        careSum = clampNumber(s.careSum, 0, CARE.max * careTime, 0);
-      }
+      const careHistory = loadCareHistory(s, isGrowing);
+      const careTime = careHistory.careTime;
+      const careSum = careHistory.careSum;
 
       let sprite, perfect = false;
       if (s.stage === "egg") {
