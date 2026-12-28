@@ -1091,50 +1091,148 @@ def build_demo_options():
         if care_warn == joy_warn else
         f"Care under {care_warn} or Joy under {joy_warn} → the pet calls; tap the pet to answer."
     )
-    tip = (
-        "New pets start as an egg. Egg: " + time_short(stages["egg"]["playSeconds"]) +
-        " · Baby: " + time_short(stages["baby"]["playSeconds"]) +
-        " · Child: " + time_short(stages["child"]["playSeconds"]) +
-        " · Teen: " + time_short(stages["teen"]["playSeconds"]) +
-        ". A full egg-to-adult run takes " + time_short(
-            stages["egg"]["playSeconds"] + stages["baby"]["playSeconds"] +
-            stages["child"]["playSeconds"] + stages["teen"]["playSeconds"]) +
-        ". Play starts a " + str(rhythm["beats"]) + "-hop rhythm toy: tap the pet or Play when it hops. " +
-        "A good hit gives +" + str(rhythm["goodJoyGain"]) + " Joy; a miss gives +" + str(rhythm["missJoyGain"]) + " Joy. " +
-        "Play has an " + str(play_limit["cooldownSeconds"]) + " s cooldown from the start of each round: " +
-        "Play is refused with \"" + play_limit["message"] + "\" until it ends. " +
-        "Feed fills the stomach; digestion adds Care over time. Three quick Feeds make a " +
-        str(stuffy["seconds"]) + " s tummy ache: Feed gives +" + str(stuffy["feedJoyGain"]) +
-        " Joy instead of +" + str(play_feed_joy) + " until it passes. Feed " +
-        str(mess["feedsPerMess"]) + " times → mess; tap the mess to clean it. " +
-        call_text +
-        f" After {sleep['sleepyAfterAwakeSeconds']} s awake, a {sleep['sleepSeconds']} s nap: "
-        "Care drains slower, Joy refills; tap to wake." +
-        " Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ " +
-        str(g["good"]) + ", mixed ≥ " + str(g["mixed"]) +
-        ", poor &lt; " + str(g["mixed"]) + ". All three good → secret Monarch." +
-        " Each trait also changes one small number." +
-        " " + live_average["tip"] +
-        " Each lineage has a favorite: " + ", ".join(
-            cfg["label"] + " loves " + favorites["byLineage"][lin]["label"] +
-            " (" + ("Feed" if favorites["byLineage"][lin]["action"] == "feed" else "Play") + ")"
-            for lin, cfg in lineages.items()) +
-        ". A favorite gives +" + str(favorites["joyBonus"]) + " Joy and a happy bounce." +
-        " " + checkpoints["tip"] +
-        " " + memories["tip"] +
-        " " + FACTS["appShell"]["tip"] +
-        " If the page is closed, the pet stays in its stage and its growth timers pause (up to " +
+    def esc(text):
+        return str(text).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+    total_seconds = sum(
+        stages[key]["playSeconds"] for key in FACTS["progression"]["order"]
+        if isinstance(stages[key].get("playSeconds"), int)
+    )
+    stage_pills = "".join(
+        '<span class="guide-stage"><b>' + esc(stages[key]["label"]) + '</b>' +
+        (f'<small>{esc(time_short(stages[key]["playSeconds"]))}</small>'
+         if isinstance(stages[key].get("playSeconds"), int) else '') +
+        '</span>'
+        for key in FACTS["progression"]["order"]
+    )
+    favorite_text = ", ".join(
+        cfg["label"] + " loves " + favorites["byLineage"][lin]["label"] +
+        " (" + ("Feed" if favorites["byLineage"][lin]["action"] == "feed" else "Play") + ")"
+        for lin, cfg in lineages.items()
+    )
+    offline_text = (
+        "If the page is closed, the pet stays in its stage and its growth timers pause (up to " +
         str(offline["maxSeconds"] // 3600) + " hours), but it still loses Care at " +
         f"{offline['careDecayMultiplier'] * FACTS['play']['careDecayPerSecond']:g} per second (" +
         f"{round(1 / offline['careDecayMultiplier'])} times slower) and can become an angel while you are away."
     )
+
+    def guide_points(items):
+        return '<ul class="guide-points">' + "".join("<li>" + esc(item) + "</li>" for item in items) + "</ul>"
+
+    def guide_groups(groups):
+        out = []
+        for group in groups:
+            out.append(
+                '<section class="guide-section">' +
+                (f'<h3 class="guide-heading">{esc(group["heading"])}</h3>' if group.get("heading") else '') +
+                group.get("html", "") +
+                (guide_points(group["points"]) if group.get("points") else '') +
+                '</section>'
+            )
+        return "".join(out)
+
+    def guide_card(title, *, groups=None, points=None, sub=None, kind=None, open_card=False):
+        attrs = ' open' if open_card else ''
+        if kind:
+            attrs += f' data-kind="{kind}"'
+        body = ''
+        if sub:
+            body += f'<p class="guide-sub">{esc(sub)}</p>'
+        if groups:
+            body += guide_groups(groups)
+        if points:
+            body += guide_points(points)
+        return (
+            f'<details class="guide-card"{attrs}>'
+            f'<summary>{esc(title)}</summary>'
+            f'<div class="guide-body">{body}</div>'
+            f'</details>'
+        )
+
+    guide_cards = [
+        guide_card(
+            "How to play",
+            open_card=True,
+            groups=[
+                {
+                    "heading": "Growth",
+                    "html": (
+                        '<p class="guide-lead">New pets start as an egg. A full egg-to-adult run takes ' +
+                        esc(time_short(total_seconds)) + '.</p>' +
+                        '<div class="guide-stages" aria-label="Growth stages">' + stage_pills + '</div>'
+                    ),
+                },
+                {
+                    "heading": "Getting around",
+                    "points": [
+                        FACTS["appShell"]["tip"],
+                        "Open the cards below for Feed, Play, growth, sleep, offline time and the room.",
+                    ],
+                },
+            ],
+        ),
+        guide_card(
+            "Feed",
+            kind="feed",
+            sub="+ care over time, + a little joy",
+            points=[
+                "Feed fills the stomach; digestion adds Care over time.",
+                f"Three quick Feeds make a {stuffy['seconds']} s tummy ache: Feed gives +{stuffy['feedJoyGain']} Joy instead of +{play_feed_joy} until it passes.",
+                f"Feed {mess['feedsPerMess']} times → mess; tap the mess to clean it.",
+            ],
+        ),
+        guide_card(
+            "Play",
+            kind="play",
+            sub="+ joy, costs a little care",
+            points=[
+                f"Play starts a {rhythm['beats']}-hop rhythm toy: tap the pet or Play when it hops.",
+                f"A good hit gives +{rhythm['goodJoyGain']} Joy; a miss gives +{rhythm['missJoyGain']} Joy.",
+                f"Play has an {play_limit['cooldownSeconds']} s cooldown from the start of each round: Play is refused with \"{play_limit['message']}\" until it ends.",
+            ],
+        ),
+        guide_card(
+            "Growth, traits and memories",
+            points=[
+                f"Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ {g['good']}, mixed ≥ {g['mixed']}, poor < {g['mixed']}.",
+                "All three good → secret Monarch.",
+                "Each trait also changes one small number.",
+                live_average["tip"],
+                f"Each lineage has a favorite: {favorite_text}.",
+                f"A favorite gives +{favorites['joyBonus']} Joy and a happy bounce.",
+                checkpoints["tip"],
+                memories["tip"],
+            ],
+        ),
+        guide_card(
+            "Calls, sleep and offline time",
+            points=[
+                call_text,
+                f"After {sleep['sleepyAfterAwakeSeconds']} s awake, a {sleep['sleepSeconds']} s nap: Care drains slower, Joy refills; tap to wake.",
+                FACTS["sleepDim"]["tip"],
+                offline_text,
+            ],
+        ),
+        guide_card(
+            "The room",
+            points=[
+                FACTS["roomProps"]["tip"],
+                FACTS["petMovement"]["tip"],
+                FACTS["messRoom"]["tip"],
+                FACTS["lineHome"]["tip"],
+                FACTS["floor"]["tip"],
+                FACTS["grid"]["tip"],
+            ],
+        ),
+    ]
+    guide = "<!-- GUIDE_START -->\n" + "\n".join(guide_cards) + "\n<!-- GUIDE_END -->"
+    html = re.sub(r'<!-- GUIDE_START -->.*?<!-- GUIDE_END -->', lambda _m: guide, html, count=1, flags=re.S)
     note = (
         "Stage grade from time-weighted average care: good ≥ " + str(g["good"]) +
         " · mixed ≥ " + str(g["mixed"]) + " · poor &lt; " + str(g["mixed"]) +
         ". Route shows baby → child → teen care grades. Perfect care (all three good) → Monarch."
     )
-    html = re.sub(r'(<p class="game-tip" id="gameTip">).*?(</p>)',
-                  lambda m: m.group(1) + tip + m.group(2), html, count=1, flags=re.S)
     html = re.sub(r'(<div class="jnote" id="gradesNote">).*?(</div>)',
                   lambda m: m.group(1) + note + m.group(2), html, count=1, flags=re.S)
     with open(path, "w") as f:

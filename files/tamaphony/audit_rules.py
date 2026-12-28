@@ -15,6 +15,9 @@ from collections import Counter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+import build_web
 
 ERRORS = []
 
@@ -86,10 +89,15 @@ def main():
     android_privacy_path = os.path.join(android_dir, "PRIVACY.md")
     android_html_path = os.path.join(HERE, "android.html")
     android_workflow_path = os.path.join(ROOT, ".github", "workflows", "android.yml")
+    pages_workflow_path = os.path.join(ROOT, ".github", "workflows", "pages.yml")
+    web_workflow_path = os.path.join(ROOT, ".github", "workflows", "web.yml")
+    build_web_path = os.path.join(HERE, "build_web.py")
+    test_web_path = os.path.join(HERE, "test_web_build.py")
 
     for path in (rules_path, manifest_path, rules_js_path, html_path, chart_path, sw_path, sfx_path,
                  rules_md_path, backlog_path, readme_path, android_readme_path, android_privacy_path,
-                 android_html_path, android_workflow_path):
+                 android_html_path, android_workflow_path, pages_workflow_path, web_workflow_path,
+                 build_web_path, test_web_path):
         check(os.path.isfile(path), f"missing file: {os.path.relpath(path, ROOT)}")
     if ERRORS:
         return report()
@@ -108,6 +116,8 @@ def main():
     android_privacy = read(android_privacy_path)
     android_html = read(android_html_path)
     android_workflow = read(android_workflow_path)
+    pages_workflow = read(pages_workflow_path)
+    web_workflow = read(web_workflow_path)
 
     facts = rules["facts"]
     stages = facts["stages"]
@@ -935,43 +945,105 @@ def main():
         if care_warn == joy_warn else
         f"Care under {care_warn} or Joy under {joy_warn} → the pet calls; tap the pet to answer."
     )
-    expected_tip = (
-        "New pets start as an egg. Egg: " + time_short(stages["egg"]["playSeconds"]) +
-        " · Baby: " + time_short(stages["baby"]["playSeconds"]) +
-        " · Child: " + time_short(stages["child"]["playSeconds"]) +
-        " · Teen: " + time_short(stages["teen"]["playSeconds"]) +
-        ". A full egg-to-adult run takes " + time_short(
-            stages["egg"]["playSeconds"] + stages["baby"]["playSeconds"] +
-            stages["child"]["playSeconds"] + stages["teen"]["playSeconds"]) +
-        ". Play starts a " + str(rhythm["beats"]) + "-hop rhythm toy: tap the pet or Play when it hops. " +
-        "A good hit gives +" + str(rhythm["goodJoyGain"]) + " Joy; a miss gives +" + str(rhythm["missJoyGain"]) + " Joy. " +
-        "Play has an " + str(play_limit["cooldownSeconds"]) + " s cooldown from the start of each round: " +
-        "Play is refused with \"" + play_limit["message"] + "\" until it ends. " +
-        "Feed fills the stomach; digestion adds Care over time. Three quick Feeds make a " +
-        str(stuffy["seconds"]) + " s tummy ache: Feed gives +" + str(stuffy["feedJoyGain"]) +
-        " Joy instead of +" + str(play["feed"]["joyGain"]) + " until it passes. Feed " +
-        str(mess["feedsPerMess"]) + " times → mess; tap the mess to clean it. " +
-        call_text +
-        f" After {sleep['sleepyAfterAwakeSeconds']} s awake, a {sleep['sleepSeconds']} s nap: "
-        "Care drains slower, Joy refills; tap to wake." +
-        " Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ " +
-        str(g["good"]) + ", mixed ≥ " + str(g["mixed"]) +
-        ", poor < " + str(g["mixed"]) + ". All three good → secret Monarch." +
-        " Each trait also changes one small number." +
-        " " + facts["liveAverage"]["tip"] +
-        " Each lineage has a favorite: " + ", ".join(
-            cfg["label"] + " loves " + favorites["byLineage"][lin]["label"] +
-            " (" + ("Feed" if favorites["byLineage"][lin]["action"] == "feed" else "Play") + ")"
-            for lin, cfg in lineages.items()) +
-        f". A favorite gives +{favorites['joyBonus']} Joy and a happy bounce." +
-        " " + checkpoints["tip"] +
-        " " + memories["tip"] +
-        " " + facts["appShell"]["tip"] +
-        " If the page is closed, the pet stays in its stage and its growth timers pause (up to " +
+    def guide_norm(text):
+        return re.sub(r"\s+", " ", html_lib.unescape(re.sub(r"<[^>]+>", " ", text))).strip()
+
+    guide_view = html.split('id="guideView"')[1].split('id="demoView"')[0]
+    guide_text = guide_norm(guide_view)
+    stage_order_text = " ".join(
+        stages[key]["label"] + (
+            " " + time_short(stages[key]["playSeconds"])
+            if isinstance(stages[key].get("playSeconds"), int) else ""
+        )
+        for key in facts["progression"]["order"]
+    )
+    favorite_text = ", ".join(
+        cfg["label"] + " loves " + favorites["byLineage"][lin]["label"] +
+        " (" + ("Feed" if favorites["byLineage"][lin]["action"] == "feed" else "Play") + ")"
+        for lin, cfg in lineages.items()
+    )
+    total_seconds = sum(
+        stages[key]["playSeconds"] for key in facts["progression"]["order"]
+        if isinstance(stages[key].get("playSeconds"), int)
+    )
+    offline_text = (
+        "If the page is closed, the pet stays in its stage and its growth timers pause (up to " +
         str(offline["maxSeconds"] // 3600) + " hours), but it still loses Care at " +
         f"{offline['careDecayMultiplier'] * play['careDecayPerSecond']:g} per second (" +
         f"{round(1 / offline['careDecayMultiplier'])} times slower) and can become an angel while you are away."
     )
+    expected_guide_phrases = [
+        "New pets start as an egg. A full egg-to-adult run takes " + time_short(total_seconds) + ".",
+        stage_order_text,
+        facts["appShell"]["tip"],
+        "Open the cards below for Feed, Play, growth, sleep, offline time and the room.",
+        "Feed fills the stomach; digestion adds Care over time.",
+        "Three quick Feeds make a " + str(stuffy["seconds"]) + " s tummy ache: Feed gives +" +
+        str(stuffy["feedJoyGain"]) + " Joy instead of +" + str(play["feed"]["joyGain"]) + " until it passes.",
+        "Feed " + str(mess["feedsPerMess"]) + " times → mess; tap the mess to clean it.",
+        "Play starts a " + str(rhythm["beats"]) + "-hop rhythm toy: tap the pet or Play when it hops.",
+        "A good hit gives +" + str(rhythm["goodJoyGain"]) + " Joy; a miss gives +" + str(rhythm["missJoyGain"]) + " Joy.",
+        "Play has an " + str(play_limit["cooldownSeconds"]) + " s cooldown from the start of each round: Play is refused with \"" +
+        play_limit["message"] + "\" until it ends.",
+        "Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ " +
+        str(g["good"]) + ", mixed ≥ " + str(g["mixed"]) + ", poor < " + str(g["mixed"]) + ".",
+        "All three good → secret Monarch.",
+        "Each trait also changes one small number.",
+        facts["liveAverage"]["tip"],
+        "Each lineage has a favorite: " + favorite_text + ".",
+        "A favorite gives +" + str(favorites["joyBonus"]) + " Joy and a happy bounce.",
+        checkpoints["tip"],
+        memories["tip"],
+        call_text,
+        f"After {sleep['sleepyAfterAwakeSeconds']} s awake, a {sleep['sleepSeconds']} s nap: Care drains slower, Joy refills; tap to wake.",
+        facts["sleepDim"]["tip"],
+        offline_text,
+        facts["roomProps"]["tip"],
+        facts["petMovement"]["tip"],
+        facts["messRoom"]["tip"],
+        facts["lineHome"]["tip"],
+        facts["floor"]["tip"],
+        facts["grid"]["tip"],
+    ]
+    for phrase in expected_guide_phrases:
+        check(guide_norm(phrase) in guide_text, f"Guide copy is missing or stale: {phrase[:80]}")
+    for token in (
+        'class="guide-list" id="gameTip"',
+        '<details class="guide-card" open>',
+        'class="guide-stages"',
+        'class="guide-points"',
+        'class="guide-section"',
+        'class="guide-heading"',
+        '<summary>How to play</summary>',
+        '<summary>Feed</summary>',
+        '<summary>Play</summary>',
+        '<summary>Growth, traits and memories</summary>',
+        '<summary>Calls, sleep and offline time</summary>',
+        '<summary>The room</summary>',
+        '+ care over time, + a little joy',
+        '+ joy, costs a little care',
+    ):
+        check(token in guide_view, f"Guide view must contain: {token}")
+    check(guide_view.count('<details class="guide-card"') == 6, "Guide must have 6 expandable cards")
+    check(guide_view.count('<details class="guide-card" open>') == 1, "Guide must open only How to play by default")
+    for token in (
+        '$("gameTip").innerHTML',
+        'class="guide-points"',
+        'class="guide-stages"',
+        'LIVE_AVG.tip',
+        'CHECKPOINTS.tip',
+        'MEMORIES.tip',
+        'APP_SHELL.tip',
+        'ROOM_PROPS.tip',
+        'MOVE.tip',
+        'MESS_ROOM.tip',
+        'HOME.tip',
+        'FLOOR.tip',
+        'GRID.tip',
+        'SLEEP_DIM.tip',
+    ):
+        check(token in html, f"Guide renderer must contain: {token}")
+
     expected_hint = (
         "Pick an egg. Each baby, child and teen has 3 next forms, picked by the time-weighted "
         "average care grade: good, mixed or poor. One egg grows into 3 children, 9 teens and 27 "
@@ -983,7 +1055,6 @@ def main():
         " · mixed ≥ " + str(g["mixed"]) + " · poor < " + str(g["mixed"]) +
         ". Route shows baby → child → teen care grades. Perfect care (all three good) → Monarch."
     )
-    check(element_text(html, "gameTip") == expected_tip, "Play tip copy is stale; match rules.json")
     check(element_text(html, "demoHint") == expected_hint, "demo hint copy is stale; match rules.json")
     check(element_text(html, "gradesNote") == expected_note, "demo grade note copy is stale; match rules.json")
     check(element_text(html, "feed") == "Feed +" + str(demo["feed"]["careGain"]),
@@ -1408,7 +1479,7 @@ def main():
                   "DOM storage", "localStorage", "immersive", "pagehide", "allowBackup is false",
                   "in-android-app", "APK Signature Scheme v2", "publish_apk.py", "BUILD-INFO.json",
                   "direct APK download now", "Google Play later", "Play App Signing", "Play Console account",
-                  "tamaphony-v41", "store items", "aapt2", "apksigner", "126 sprites", "5 icons", "R01-R42",
+                  "tamaphony-v42", "store items", "aapt2", "apksigner", "126 sprites", "5 icons", "R01-R42",
                   "version 2.0.0", "tamaphony-2.0.0.apk", "v2.0.0", "136 assets", "clean-key release",
                   "no migration", "uninstalled", "outside the repository", "protected release environment",
                   "ANDROID_KEYSTORE_BASE64", "ANDROID_RELEASE_SIGNER_SHA256", "tamaphony-release-v2",
@@ -1441,6 +1512,8 @@ def main():
                     stray_apks.append(rel)
     check(not stray_apks, "old or stray APKs must not be in the repository: " + ", ".join(sorted(stray_apks)))
     site_public = os.path.join(ROOT, "site", "public")
+    for drift_error in build_web.site_drift_errors(ROOT, site_public):
+        check(False, drift_error)
     check(not os.path.exists(os.path.join(site_public, "BUILD-INFO.json")),
           "site/public must not keep an old release BUILD-INFO.json")
     site_android_path = os.path.join(site_public, "android.html")
@@ -1450,7 +1523,7 @@ def main():
             check(old_token not in site_android, f"site/public/android.html must not show the old download: {old_token}")
     site_sw_path = os.path.join(site_public, "sw.js")
     if os.path.isfile(site_sw_path):
-        check("tamaphony-v41" in read(site_sw_path), "site/public/sw.js must use tamaphony-v41")
+        check("tamaphony-v42" in read(site_sw_path), "site/public/sw.js must use tamaphony-v42")
     site_version_path = os.path.join(site_public, "version.json")
     if os.path.isfile(site_version_path):
         check(json.loads(read(site_version_path)).get("version") == "2.0.0",
@@ -1593,11 +1666,18 @@ def main():
     for token in ("assembleDebug", "outputs/apk/debug", "versionCode='6'", "versionName='2.0.0'",
                   "apksigner", "audit_rules.py", "upload-artifact"):
         check(token in android_workflow, f"android.yml must contain: {token}")
+    for token in ("build_sprites.py", "test_web_build.py", "audit_rules.py",
+                  "build_web.py --out _site"):
+        check(token in pages_workflow, f"pages.yml must contain: {token}")
+    for token in ("build_sprites.py", "test_web_build.py", "audit_rules.py",
+                  "build_web.py --out _site"):
+        check(token in web_workflow, f"web.yml must contain: {token}")
     for token in ("environment: release", "secrets.ANDROID_KEYSTORE_BASE64",
                   "secrets.ANDROID_KEYSTORE_PASSWORD", "secrets.ANDROID_KEY_PASSWORD",
                   "vars.ANDROID_KEY_ALIAS", "vars.ANDROID_RELEASE_SIGNER_SHA256",
                   "OLD_SIGNER_SHA256", old_signer, "assembleRelease", "--print-certs",
-                  "publish_apk.py", "audit_rules.py", "if: always()"):
+                  "publish_apk.py", "audit_rules.py", "if: always()",
+                  "build_sprites.py", "test_web_build.py", "build_web.py --out _site"):
         check(token in release_workflow, f"release.yml must contain: {token}")
     publish_src = read(os.path.join(android_dir, "publish_apk.py"))
     for token in ("OLD_SIGNER_SHA256", old_signer, "apksigner", "--print-certs",
@@ -1621,7 +1701,7 @@ def main():
     check("Android app" in rules_md.split("## Audit findings")[0], "RULES.md must list Android app in the facts")
     for token in ("clean-key", "2.0.0", "versionCode 6", "outside the repository", "protected release environment",
                   "TAMAPHONY_KEYSTORE", "ANDROID_RELEASE_SIGNER_SHA256", "no migration", "uninstalled",
-                  "tamaphony-2.0.0.apk", "tamaphony-v41", "publish_apk.py", "apksigner",
+                  "tamaphony-2.0.0.apk", "tamaphony-v42", "publish_apk.py", "apksigner",
                   "old APK", "not built yet"):
         check(token in rules_md, f"RULES.md must describe the clean-key preparation: {token}")
     for token in ("R43-ANDROID-APP", "Issue #14", "PRIVACY.md", "136 assets", "126 sprites", "API 30",
@@ -1633,10 +1713,11 @@ def main():
           "BACKLOG.md must not keep the Android app in the open ideas")
     for token in ("files/android/", "files/tamaphony/android.html", "independent Android app", "WebView shell",
                   "no INTERNET permission", "Google Play", "Play App Signing", "PRIVACY.md",
-                  "outside the repository", "androidApp", "`R01` to `R55`", "tamaphony-2.0.0.apk", "v2.0.0"):
+                  "outside the repository", "androidApp", "`R01` to `R55`", "tamaphony-2.0.0.apk", "v2.0.0",
+                  "build_web.py", "test_web_build.py", "web.yml", "--sync-site"):
         check(token in readme, f"README is missing the Android app fact: {token!r}")
-    check('"./android.html"' in sw and "tamaphony-v41" in sw,
-          "sw.js must cache ./android.html under tamaphony-v41")
+    check('"./android.html"' in sw and "tamaphony-v42" in sw,
+          "sw.js must cache ./android.html under tamaphony-v42")
     for token in ('id="gameAndroidLink"', 'href="android.html"', ".in-android-app .game-android"):
         check(token in html, f"lcd-demo.html must contain: {token}")
 
@@ -1977,7 +2058,7 @@ def main():
                   "function setPetSpot(index)", "function resetMovement()", "function startHappyWander()",
                   "function movementStep(dt)", "startHappyWander(); // R49: a happy pet takes a short wander.",
                   "resetMovement(); // R49: a new egg starts at the center.",
-                  "if (!offline) movementStep(dt);", "const MOVE = F.petMovement;", "\" \" + MOVE.tip +"):
+                  "if (!offline) movementStep(dt);", "const MOVE = F.petMovement;", "MOVE.tip,"):
         check(token in html, f"Play page must implement the pet movement wiring: {token}")
     check("### Added in this pass (pet movement)" in rules_md,
           "RULES.md must record the pet movement pass")
@@ -2040,7 +2121,7 @@ def main():
                   'class="g-mess" id="gameMess" aria-label="Clean the mess"',
                   'const MESS_ROOM = F.messRoom;',
                   '// R50: the mess pile on the floor shows while the pet is dirty (same rule as before).',
-                  '" " + MESS_ROOM.tip +'):
+                  'MESS_ROOM.tip,'):
         check(token in html, f"Play page must implement the mess room wiring: {token}")
     check(html.count('class="g-mess" id="gameMess"') == 1, "the mess button must appear once in the page")
     check('class="g-mess" id="gameMess"' in html and 'id="gamePetWrap"' in html and
@@ -2107,7 +2188,7 @@ def main():
                   "const HOME = F.lineHome;",
                   'const homeLine = HOME.byLineage[g.lineage] ? g.lineage : "dawn";',
                   "if (lcd.dataset.lineage !== homeLine) lcd.dataset.lineage = homeLine;",
-                  '" " + HOME.tip +'):
+                  'HOME.tip,'):
         check(token in html, f"Play page must implement the line home wiring: {token}")
     check(html.count('class="game-home" id="gameHome"') == 1, "the room layer must appear once in the page")
     check('class="game-home" id="gameHome"' in html and 'id="gameProps"' in html and
@@ -2207,7 +2288,7 @@ def main():
                   "bowlTimer = 0; // R52: a new egg starts with no floor item.",
                   "// R52: the food bowl timer runs online only and is not saved.",
                   "if (!offline && bowlTimer > 0) bowlTimer = Math.max(0, bowlTimer - dt);",
-                  '" " + FLOOR.tip +'):
+                  'FLOOR.tip,'):
         check(token in html, f"Play page must implement the floor room wiring: {token}")
     check(html.count('class="game-floor" id="gameFloor"') == 1, "the floor layer must appear once in the page")
     check('class="game-floor" id="gameFloor"' in html and 'id="gameHome"' in html and 'id="gameProps"' in html and
@@ -2312,7 +2393,7 @@ def main():
                   "layoutGrid(); // R53: size the screen grid to the pet's pixels.",
                   'window.addEventListener("resize", layoutGrid);',
                   "if (window.ResizeObserver) new ResizeObserver(layoutGrid).observe(lcd);",
-                  '" " + GRID.tip +'):
+                  'GRID.tip,'):
         check(token in html, f"Play page must implement the align grid wiring: {token}")
     check(html.count("function layoutGrid()") == 1, "layoutGrid() must appear once in the page")
     check(html.find("function layoutGrid()") < html.find("function renderGame()"),
@@ -2405,7 +2486,7 @@ def main():
                   "// R54: the display dims while the pet sleeps (visual only; a sick, egg or angel pet is never dimmed).",
                   'const asleepNow = asleep ? "1" : "0";',
                   "lcd.dataset.asleep = asleepNow;",
-                  '" " + SLEEP_DIM.tip +'):
+                  'SLEEP_DIM.tip,'):
         check(token in html, f"Play page must implement the sleep dim wiring: {token}")
     check(html.count("const SLEEP_DIM = F.sleepDim;") == 1, "SLEEP_DIM must be read once from the facts")
     check(html.find("const asleepNow = asleep") > html.find("const asleep = g.asleep") and
@@ -2505,16 +2586,20 @@ def main():
     for token in (".in-android-app .game-android { display: none !important; }", "body.in-demo .bottombar { display: none; }",
                   "height: var(--topbar-h);", "height: var(--bottombar-h);", "grid-auto-rows: max-content;"):
         check(token in html, f"lcd-demo.html must keep the app shell style: {token}")
+    check("### Added in this pass (one web build, Issue #29)" in rules_md,
+          "RULES.md must record the one web build pass")
+    for token in ("build_web.py", "--sync-site", "--check", "test_web_build.py", "web.yml", "tamaphony-v42"):
+        check(token in rules_md, f"RULES.md must describe the one web build details: {token}")
     check("### Added in this pass (normal Android app shell)" in rules_md,
           "RULES.md must record the normal Android app shell pass")
-    check("tamaphony-v41" in rules_md, "RULES.md must state the current cache version tamaphony-v41")
+    check("tamaphony-v42" in rules_md, "RULES.md must state the current cache version tamaphony-v42")
     for token in ("R55-APP-SHELL", "appShell", "Issue #26", "56 px top bar", "64 px bottom bar",
-                  "Play, Pet and Guide", "Hatch a new egg", "#newEggConfirm", "tamaphony-v41"):
+                  "Play, Pet and Guide", "Hatch a new egg", "#newEggConfirm", "tamaphony-v42"):
         check(token in rules_md, f"RULES.md must describe the app shell details: {token}")
     check("Redesign the app shell for a normal Android app look" in backlog and
           "[#26](https://github.com/treytomes/tamaphony/issues/26)" in backlog,
           "BACKLOG.md must record the app shell task with Issue #26")
-    for token in ("R55-APP-SHELL", "appShell", "Issue #26", "tamaphony-v41", "Play, Pet and Guide", "normal Android app"):
+    for token in ("R55-APP-SHELL", "appShell", "Issue #26", "tamaphony-v42", "Play, Pet and Guide", "normal Android app"):
         check(token in readme, f"README must describe the app shell: {token}")
     for token in ("- App shell:", "Hatch a new egg", "chapter" if False else "Sprite demo opens only from the menu"):
         check(token in readme, f"README must describe the app shell use: {token}")
