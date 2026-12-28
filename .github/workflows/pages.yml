@@ -38,37 +38,16 @@ jobs:
       - name: Rebuild generated files from rules.json
         run: python3 files/tamaphony/build_sprites.py
 
-      - name: Audit rules and copy
+      - name: Test the web build and drift guard
+        run: python3 files/tamaphony/test_web_build.py
+
+      - name: Audit rules, web sources and site/public
         run: python3 files/tamaphony/audit_rules.py
 
-      - name: Assemble the static site
-        run: |
-          mkdir -p _site
-          cp files/tamaphony/lcd-demo.html _site/index.html
-          cp files/tamaphony/lcd-demo.html _site/lcd-demo.html
-          cp files/tamaphony/android.html _site/android.html
-          cp -r files/tamaphony/sprites files/tamaphony/icons _site/
-          cp files/tamaphony/rules.js files/tamaphony/rules.json files/tamaphony/sfx.js \
-             files/tamaphony/sw.js files/tamaphony/manifest.json files/tamaphony/manifest.webmanifest \
-             files/tamaphony/evolution-chart.svg files/tamaphony/preview.png _site/
-          COMMIT=$(git rev-parse HEAD)
-          export COMMIT
-          python3 - <<'EOF'
-          import json, os, time
-          rules = json.load(open("files/tamaphony/rules.json", encoding="utf-8"))
-          version = rules["facts"]["androidApp"]["versionName"]
-          tag = os.environ.get("RELEASE_TAG") or "v" + version
-          info = {
-              "name": "Tamaphony",
-              "version": version,
-              "tag": tag,
-              "commit": os.environ.get("COMMIT", ""),
-              "builtAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-          }
-          with open("_site/version.json", "w", encoding="utf-8") as f:
-              json.dump(info, f, indent=2)
-              f.write("\n")
-          EOF
+      - name: Build the static site
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: python3 files/tamaphony/build_web.py --out _site
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
