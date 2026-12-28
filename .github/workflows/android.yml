@@ -73,8 +73,9 @@ jobs:
           z = zipfile.ZipFile(os.environ["APK"])
           names = z.namelist()
           assets = [n for n in names if n.startswith("assets/www/")]
-          assert len(assets) == 136, len(assets)
+          assert len(assets) == 137, len(assets)
           assert "assets/www/lcd-demo.html" in names and "assets/www/rules.json" in names
+          assert "assets/www/simulation.js" in names
           for excluded in ("assets/www/sw.js", "assets/www/android.html"):
               assert excluded not in names, excluded
           print("APK assets OK:", len(assets))
