@@ -1,1 +1,33 @@
-$(base64 -w0 .github/workflows/web.yml)
+name: Web build check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Rebuild generated files from rules.json
+        run: python3 files/tamaphony/build_sprites.py
+
+      - name: Test the web build and drift guard
+        run: python3 files/tamaphony/test_web_build.py
+
+      - name: Audit rules, web sources and site/public
+        run: python3 files/tamaphony/audit_rules.py
+
+      - name: Build the static site
+        run: python3 files/tamaphony/build_web.py --out _site
