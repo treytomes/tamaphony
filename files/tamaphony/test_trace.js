@@ -139,7 +139,11 @@ scenario("trace is disabled by default, bounded and streamed to a caller", () =>
   const allowed = ["seq", "time", "elapsed", "mode", "rule", "ruleRef", "phase", "inputs", "decision", "changes", "evaluated"];
   for (const entry of trace.entries) {
     assert.deepStrictEqual(Object.keys(entry).sort(), allowed.slice().sort(), "entry has the local trace fields");
-    assert.equal(entry.ruleRef, "descriptive", "rule IDs are marked as descriptive references");
+    if (entry.rule === "R20-MESS-DRAIN") {
+      assert.equal(entry.ruleRef, "executable", "the structured R20 rule is marked as executable");
+    } else {
+      assert.equal(entry.ruleRef, "descriptive", "other rule IDs are marked as descriptive references");
+    }
     assert.ok(entry.time >= 0, "entry has simulation time");
     assert.equal(entry.elapsed, 0.1, "entry records the step elapsed time");
     assert.equal(entry.mode, "live", "entry records the mode");

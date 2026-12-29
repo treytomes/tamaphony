@@ -209,6 +209,28 @@ window.TamaphonyRules = {
       "joyDecayExtraPerSecond": 1,
       "cleanGesture": "tap the mess pile on the floor of the display"
     },
+    "rulePilot": {
+      "issue": 36,
+      "rule": "R20-MESS-DRAIN",
+      "definition": "simulation.js",
+      "phase": "mess",
+      "order": [
+        "decay",
+        "mess",
+        "digest"
+      ],
+      "canonicalRate": "mess.joyDecayExtraPerSecond",
+      "operations": [
+        "isTrue",
+        "isFalse",
+        "oneOf",
+        "gt",
+        "subtractClamped"
+      ],
+      "traceRuleRef": "executable",
+      "outcome": "clearer and easier to test: conditions, phase and effect are data, the evaluator uses a fixed set of small JavaScript operations, and the trace shows the failed condition or the applied canonical rate; keep remaining rules in JavaScript until a more complex rule shows the same benefit",
+      "note": "Issue #36. R20-MESS-DRAIN is the only executable rule. simulation.js defines it with conditions (dirty, awake, hatched stage, Joy above minimum), phase mess after decay and before digest, and a subtractClamped Joy effect referencing facts.mess.joyDecayExtraPerSecond and facts.gauges.joy.min. The evaluator has no prose parsing, eval, new Function, external engine or new dependency. The page has no second mess drain. R20 trace entries use ruleRef executable and list the evaluated rate and floor; other trace entries stay descriptive. describeRule() cross-checks the generated R20 description against the R20 rule text. Clean/dirty, awake/asleep, egg/angel, near-zero Joy, live/offline and several step sizes give the same results as before; Care and grades do not change."
+    },
     "attentionCall": {
       "answerJoyGain": 6,
       "giveUpSeconds": 10,
@@ -1988,19 +2010,23 @@ window.TamaphonyRules = {
     {
       "id": "R20-MESS-DRAIN",
       "scope": "play",
+      "phase": "mess",
+      "executable": "simulation.js",
       "when": [
-        "the pet is dirty and awake",
-        "stage is baby, child, teen or adult",
+        "the pet is dirty and awake: pet.dirty is true; pet.asleep is false",
+        "stage is baby, child, teen or adult: pet.stage is one of baby, child, teen, adult",
+        "joy > facts.gauges.joy.min (0)",
         "Play view is open"
       ],
       "then": [
         "Joy decays at play.joyDecayPerSecond + mess.joyDecayExtraPerSecond (1.3 + 1 = 2.3) per second, floor 0",
+        "phase mess: joy -= facts.mess.joyDecayExtraPerSecond (1) * elapsed, clamped at facts.gauges.joy.min (0), after decay and before digest",
         "this runs in the mess step after decay and before digestion",
         "Care decay, grades, sickness, angel and growth do not change",
         "Joy 0 from a mess is only a mood warning; it never causes sickness, angel or a lower grade",
         "while asleep, Joy does not drain from a mess and instead refills by R27"
       ],
-      "source": "gameTick(), renderGame()"
+      "source": "simulation.js (structured rule R20-MESS-DRAIN), renderGame()"
     },
     {
       "id": "R21-CLEAN-MESS",
@@ -2451,8 +2477,8 @@ window.TamaphonyRules = {
         "publish decision: direct APK download now from GitHub release v2.0.0 (asset tamaphony-2.0.0.apk), linked from android.html and the game page; old releases signed with the retired key are not current downloads; Google Play later: it needs the owner's Play Console account, a one-time fee, a store listing, screenshots, a privacy note and Play App Signing",
         "store items: app name Tamaphony; icon files/tamaphony/icons/icon-512.png and launcher mipmaps from the maskable icon; screenshots in files/tamaphony; privacy note in files/android/PRIVACY.md and on android.html; signing key held privately by the owner outside the repository (alias tamaphony-release-v2)",
         "the fresh release build is checked: gradle assembleRelease builds with release-only credentials; aapt2 badging shows package com.treytomes.tamaphony, versionName 2.0.0, versionCode 6, minSdk 24, targetSdk 35 and no permissions; apksigner verifies the v2 signature and the expected new signer; the APK holds 126 sprites, 5 icons, lcd-demo.html, rules.js, rules.json, simulation.js, sfx.js and manifest.webmanifest, and the bundled bytes match files/tamaphony; audit_rules.py checks BUILD-INFO.json, the APK and android.html and rejects old keys and committed key files",
-        "the web page service worker cache is tamaphony-v45 and caches android.html; the Android shell does not use the service worker",
-        "version 2.0.0 (versionCode 6) is the fresh clean-key release: no gameplay, save, sound or sprite change, the APK still bundles 137 assets (126 sprites, 5 icons) and the page cache is tamaphony-v45"
+        "the web page service worker cache is tamaphony-v46 and caches android.html; the Android shell does not use the service worker",
+        "version 2.0.0 (versionCode 6) is the fresh clean-key release: no gameplay, save, sound or sprite change, the APK still bundles 137 assets (126 sprites, 5 icons) and the page cache is tamaphony-v46"
       ],
       "source": "MainActivity.java (serveBundledAsset, enterImmersive, onPause, onPageFinished), files/android/app/build.gradle (syncWebAssets), files/android/publish_apk.py, files/tamaphony/android.html"
     },

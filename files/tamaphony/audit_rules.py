@@ -1084,6 +1084,7 @@ def main():
         "STOMACH.digestPerSecond": "facts.stomach.digestPerSecond",
         "SLEEP.careDecayMultiplier": "facts.sleep.careDecayMultiplier",
         "OFFLINE.careDecayMultiplier": "facts.offline.careDecayMultiplier",
+        "F.mess.joyDecayExtraPerSecond": "facts.mess.joyDecayExtraPerSecond",
         'traitBonus("joyDecayDelta")': 'traitBonus(pet, facts, "joyDecayDelta")',
         "g.memorial = null": "pet.memorial = null",
         "if (g.playCooldown < 1e-6) g.playCooldown = 0;": "if (pet.playCooldown < 1e-6) pet.playCooldown = 0;",
@@ -1182,7 +1183,7 @@ def main():
     sleep_rate = round(play["careDecayPerSecond"] * sleep["careDecayMultiplier"], 3)
     sleep_pct = int(round(sleep["careDecayMultiplier"] * 100))
     readme_tokens = [
-        "rules.json", "rules.js", "simulation.js", "test_simulation.js", "replay_interface.js", "test_replay.js", "test_trace.js", "Sim.createTrace", "RULES.md", "audit_rules.py",
+        "rules.json", "rules.js", "simulation.js", "test_simulation.js", "replay_interface.js", "test_replay.js", "test_trace.js", "test_r20_rule.js", "Sim.createTrace", "RULES.md", "audit_rules.py",
         "Play timers: egg " + time_long(stages["egg"]["playSeconds"]) +
         " · baby " + time_long(stages["baby"]["playSeconds"]) +
         " · child " + time_long(stages["child"]["playSeconds"]) +
@@ -1266,7 +1267,7 @@ def main():
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
         "`R01` to `R55`", "BACKLOG.md",
-        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, petMovement, messRoom, lineHome, floor, grid, sleepDim, appShell, grades",
+        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, petMovement, messRoom, lineHome, floor, grid, sleepDim, appShell, rulePilot, grades",
         "The `gradeLine` fact block records the Feed-only grade line change (Issue #15), the re-graded playtest runs and the 230-second simulation rerun.",
         "The `liveAverage` fact block records the live stage average display (Issue #16).",
         "The `adultStatus` fact block records the adult warning status order (Issue #17).",
@@ -1501,7 +1502,7 @@ def main():
                   "DOM storage", "localStorage", "immersive", "pagehide", "allowBackup is false",
                   "in-android-app", "APK Signature Scheme v2", "publish_apk.py", "BUILD-INFO.json",
                   "direct APK download now", "Google Play later", "Play App Signing", "Play Console account",
-                  "tamaphony-v45", "store items", "aapt2", "apksigner", "126 sprites", "5 icons", "R01-R42",
+                  "tamaphony-v46", "store items", "aapt2", "apksigner", "126 sprites", "5 icons", "R01-R42",
                   "version 2.0.0", "tamaphony-2.0.0.apk", "v2.0.0", "137 assets", "simulation.js", "clean-key release",
                   "no migration", "uninstalled", "outside the repository", "protected release environment",
                   "ANDROID_KEYSTORE_BASE64", "ANDROID_RELEASE_SIGNER_SHA256", "tamaphony-release-v2",
@@ -1545,7 +1546,7 @@ def main():
             check(old_token not in site_android, f"site/public/android.html must not show the old download: {old_token}")
     site_sw_path = os.path.join(site_public, "sw.js")
     if os.path.isfile(site_sw_path):
-        check("tamaphony-v45" in read(site_sw_path), "site/public/sw.js must use tamaphony-v45")
+        check("tamaphony-v46" in read(site_sw_path), "site/public/sw.js must use tamaphony-v46")
     site_version_path = os.path.join(site_public, "version.json")
     if os.path.isfile(site_version_path):
         check(json.loads(read(site_version_path)).get("version") == "2.0.0",
@@ -1723,7 +1724,7 @@ def main():
     check("Android app" in rules_md.split("## Audit findings")[0], "RULES.md must list Android app in the facts")
     for token in ("clean-key", "2.0.0", "versionCode 6", "outside the repository", "protected release environment",
                   "TAMAPHONY_KEYSTORE", "ANDROID_RELEASE_SIGNER_SHA256", "no migration", "uninstalled",
-                  "tamaphony-2.0.0.apk", "tamaphony-v45", "publish_apk.py", "apksigner",
+                  "tamaphony-2.0.0.apk", "tamaphony-v46", "publish_apk.py", "apksigner",
                   "old APK", "not built yet"):
         check(token in rules_md, f"RULES.md must describe the clean-key preparation: {token}")
     for token in ("R43-ANDROID-APP", "Issue #14", "PRIVACY.md", "136 assets", "126 sprites", "API 30",
@@ -1738,8 +1739,8 @@ def main():
                   "outside the repository", "androidApp", "`R01` to `R55`", "tamaphony-2.0.0.apk", "v2.0.0",
                   "build_web.py", "test_web_build.py", "web.yml", "--sync-site"):
         check(token in readme, f"README is missing the Android app fact: {token!r}")
-    check('"./android.html"' in sw and "tamaphony-v45" in sw,
-          "sw.js must cache ./android.html under tamaphony-v45")
+    check('"./android.html"' in sw and "tamaphony-v46" in sw,
+          "sw.js must cache ./android.html under tamaphony-v46")
     for token in ('id="gameAndroidLink"', 'href="android.html"', ".in-android-app .game-android"):
         check(token in html, f"lcd-demo.html must contain: {token}")
 
@@ -2619,21 +2620,70 @@ def main():
         check(token in rules_md, f"RULES.md must describe the simulation slice: {token}")
     check("### Added in this pass (one web build, Issue #29)" in rules_md,
           "RULES.md must record the one web build pass")
-    for token in ("build_web.py", "--sync-site", "--check", "test_web_build.py", "web.yml", "tamaphony-v45"):
+    for token in ("build_web.py", "--sync-site", "--check", "test_web_build.py", "web.yml", "tamaphony-v46"):
         check(token in rules_md, f"RULES.md must describe the one web build details: {token}")
     check("### Added in this pass (normal Android app shell)" in rules_md,
           "RULES.md must record the normal Android app shell pass")
-    check("tamaphony-v45" in rules_md, "RULES.md must state the current cache version tamaphony-v45")
+    check("tamaphony-v46" in rules_md, "RULES.md must state the current cache version tamaphony-v46")
     for token in ("R55-APP-SHELL", "appShell", "Issue #26", "56 px top bar", "64 px bottom bar",
-                  "Play, Pet and Guide", "Hatch a new egg", "#newEggConfirm", "tamaphony-v45"):
+                  "Play, Pet and Guide", "Hatch a new egg", "#newEggConfirm", "tamaphony-v46"):
         check(token in rules_md, f"RULES.md must describe the app shell details: {token}")
     check("Redesign the app shell for a normal Android app look" in backlog and
           "[#26](https://github.com/treytomes/tamaphony/issues/26)" in backlog,
           "BACKLOG.md must record the app shell task with Issue #26")
-    for token in ("R55-APP-SHELL", "appShell", "Issue #26", "tamaphony-v45", "Play, Pet and Guide", "normal Android app"):
+    for token in ("R55-APP-SHELL", "appShell", "Issue #26", "tamaphony-v46", "Play, Pet and Guide", "normal Android app"):
         check(token in readme, f"README must describe the app shell: {token}")
     for token in ("- App shell:", "Hatch a new egg", "chapter" if False else "Sprite demo opens only from the menu"):
         check(token in readme, f"README must describe the app shell use: {token}")
+
+    # ---- Executable rule pilot (R20, Issue #36) ----------------------------
+    pilot = facts.get("rulePilot", {})
+    for key in ("issue", "rule", "definition", "phase", "order", "canonicalRate",
+                "operations", "traceRuleRef", "outcome", "note"):
+        check(key in pilot, f"rulePilot fact is missing {key}")
+    check(pilot.get("issue") == 36, "rulePilot must record Issue #36")
+    check(pilot.get("rule") == "R20-MESS-DRAIN", "rulePilot must name R20-MESS-DRAIN")
+    check(pilot.get("definition") == "simulation.js", "rulePilot definition must be simulation.js")
+    check(pilot.get("phase") == "mess", "rulePilot phase must be mess")
+    check(pilot.get("order") == ["decay", "mess", "digest"],
+          "rulePilot order must be decay, mess and digest")
+    check(pilot.get("canonicalRate") == "mess.joyDecayExtraPerSecond",
+          "rulePilot canonicalRate must be mess.joyDecayExtraPerSecond")
+    check(pilot.get("operations") == ["isTrue", "isFalse", "oneOf", "gt", "subtractClamped"],
+          "rulePilot operations must be the fixed small operation set")
+    check(pilot.get("traceRuleRef") == "executable", "rulePilot traceRuleRef must be executable")
+    check("clearer and easier to test" in pilot.get("outcome", ""),
+          "rulePilot.outcome must record that the pilot is clearer and easier to test")
+    r20 = next((r for r in rules["rules"] if r["id"] == "R20-MESS-DRAIN"), {})
+    r20_text = json.dumps(r20, ensure_ascii=False)
+    check(r20.get("phase") == "mess" and r20.get("executable") == "simulation.js",
+          "R20-MESS-DRAIN must record its mess phase and simulation.js executable definition")
+    for token in ("pet.dirty is true", "pet.asleep is false",
+                  "pet.stage is one of baby, child, teen, adult",
+                  "joy > facts.gauges.joy.min (0)",
+                  "phase mess: joy -= facts.mess.joyDecayExtraPerSecond (1) * elapsed, clamped at facts.gauges.joy.min (0), after decay and before digest",
+                  "simulation.js (structured rule R20-MESS-DRAIN)"):
+        check(token in r20_text, f"R20-MESS-DRAIN must state the structured rule detail: {token}")
+    for token in ('"R20-MESS-DRAIN"', 'phase: "mess"', 'after: "decay"', 'before: "digest"',
+                  'rate: "facts.mess.joyDecayExtraPerSecond"', 'floor: "facts.gauges.joy.min"',
+                  'op: "subtractClamped"', 'ruleRef: "executable"', "function evaluateRule",
+                  "function applyRuleEffect", "function describeRule"):
+        check(token in sim_src, f"simulation.js must define the executable R20 rule detail: {token}")
+    check("new Function" not in sim_src and "eval(" not in sim_src and "require(" not in sim_src,
+          "simulation.js must not use eval, new Function or a new dependency")
+    check("MESS_JOY_DECAY" not in html,
+          "the Play page must not keep a second mess drain implementation")
+    check("### Started in this pass (executable rule pilot, Issue #36)" in rules_md,
+          "RULES.md must record the executable rule pilot pass")
+    for token in ("R20-MESS-DRAIN", "RULE_DEFINITIONS", "evaluateRule", "describeRule",
+                  'ruleRef: "executable"', "Clearer and easier to test", "test_r20_rule.js",
+                  "MESS_JOY_DECAY", "tamaphony-v46"):
+        check(token in rules_md, f"RULES.md must describe the executable rule pilot: {token}")
+    check("Pilot one executable JavaScript rule using the existing dirty-pet Joy penalty" in backlog and
+          "[#36](https://github.com/treytomes/tamaphony/issues/36)" in backlog,
+          "BACKLOG.md must record the executable rule pilot task with Issue #36")
+    for token in ("test_r20_rule.js", "rulePilot", "Issue #36", "structured executable rule", "tamaphony-v46"):
+        check(token in readme, f"README must describe the executable rule pilot: {token}")
 
     # ---- Version 1.4.0 release (app shell) ---------------------------------
     check("### Version 1.4.0 (release tag)" in rules_md,

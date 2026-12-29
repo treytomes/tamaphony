@@ -161,6 +161,115 @@
     return total;
   }
 
+  // Issue #36: first executable rule pilot. Only R20-MESS-DRAIN is represented
+  // here. The definition is plain data and the evaluator uses a small, fixed
+  // set of JavaScript operations. It never parses prose or evaluates code.
+  const RULE_DEFINITIONS = {
+    "R20-MESS-DRAIN": {
+      id: "R20-MESS-DRAIN",
+      phase: "mess",
+      after: "decay",
+      before: "digest",
+      conditions: [
+        { op: "isTrue", path: "pet.dirty" },
+        { op: "isFalse", path: "pet.asleep" },
+        { op: "oneOf", path: "pet.stage", values: ["baby", "child", "teen", "adult"] },
+        { op: "gt", left: "joy", right: "facts.gauges.joy.min" },
+      ],
+      effect: {
+        op: "subtractClamped",
+        target: "joy",
+        rate: "facts.mess.joyDecayExtraPerSecond",
+        floor: "facts.gauges.joy.min",
+      },
+    },
+  };
+
+  function readPath(source, path) {
+    const parts = path.split(".");
+    let value = source;
+    for (let i = 0; i < parts.length; i += 1) {
+      if (value === null || value === undefined) return undefined;
+      value = value[parts[i]];
+    }
+    return value;
+  }
+
+  function conditionText(condition, env) {
+    switch (condition.op) {
+      case "isTrue": return condition.path + " is true";
+      case "isFalse": return condition.path + " is false";
+      case "oneOf": return condition.path + " is one of " + condition.values.join(", ");
+      case "gt": return condition.left + " > " + condition.right +
+        " (" + readPath(env, condition.right) + ")";
+      default: throw new Error("unknown rule condition op " + condition.op);
+    }
+  }
+
+  function checkCondition(condition, env) {
+    switch (condition.op) {
+      case "isTrue": return readPath(env, condition.path) === true;
+      case "isFalse": return readPath(env, condition.path) === false;
+      case "oneOf": return condition.values.indexOf(readPath(env, condition.path)) >= 0;
+      case "gt": return readPath(env, condition.left) > readPath(env, condition.right);
+      default: throw new Error("unknown rule condition op " + condition.op);
+    }
+  }
+
+  function evaluateRule(definition, env) {
+    const conditions = definition.conditions.map((condition) => {
+      const text = conditionText(condition, env);
+      return { text: text, passed: checkCondition(condition, env) };
+    });
+    const failed = conditions.find((item) => !item.passed) || null;
+    return {
+      id: definition.id,
+      phase: definition.phase,
+      matched: !failed,
+      failed: failed ? failed.text : null,
+      conditions: conditions.map((item) => ({ condition: item.text, passed: item.passed })),
+    };
+  }
+
+  function applyRuleEffect(effect, env, elapsed) {
+    if (effect.op !== "subtractClamped") {
+      throw new Error("unknown rule effect op " + effect.op);
+    }
+    const before = readPath(env, effect.target);
+    const rate = readPath(env, effect.rate);
+    const floor = readPath(env, effect.floor);
+    const after = Math.max(floor, before - rate * elapsed);
+    return {
+      target: effect.target,
+      before: before,
+      after: after,
+      delta: after - before,
+      rate: rate,
+      floor: floor,
+    };
+  }
+
+  function describeRule(id, facts) {
+    const definition = RULE_DEFINITIONS[id];
+    if (!definition) throw new Error("unknown executable rule " + id);
+    const env = { facts: facts };
+    const effect = definition.effect;
+    if (effect.op !== "subtractClamped") {
+      throw new Error("unknown rule effect op " + effect.op);
+    }
+    return {
+      id: definition.id,
+      phase: definition.phase,
+      when: definition.conditions.map((condition) => conditionText(condition, env)),
+      then: [
+        "phase " + definition.phase + ": " + effect.target + " -= " + effect.rate +
+          " (" + readPath(env, effect.rate) + ") * elapsed, clamped at " + effect.floor +
+          " (" + readPath(env, effect.floor) + "), after " + definition.after +
+          " and before " + definition.before,
+      ],
+    };
+  }
+
   function hatch(state, facts, events, trace, timerBeforeHatch) {
     const pet = state.pet;
     const key = lineageKey(pet, facts);
@@ -394,32 +503,44 @@
       });
     }
 
-    // R20/R27: a dirty awake pet loses extra Joy before growth is checked.
-    if (!asleep && pet.dirty && next.joy > 0) {
-      const joyBeforeMess = next.joy;
-      next.joy = Math.max(facts.gauges.joy.min, next.joy - facts.mess.joyDecayExtraPerSecond * elapsed);
-      if (traceRecord) {
-        traceRecord({
-          rule: "R20-MESS-DRAIN",
-          phase: "mess",
-          inputs: { dirty: true, asleep: false, joyBefore: joyBeforeMess, elapsed: elapsed },
-          evaluated: [
-            { path: "facts.mess.joyDecayExtraPerSecond", value: facts.mess.joyDecayExtraPerSecond },
-          ],
-          decision: "dirty awake pet: extra Joy drain applied",
-          changes: { joy: next.joy, joyDelta: next.joy - joyBeforeMess },
-        });
-      }
-    } else if (traceRecord && pet.dirty) {
+    // R20 (Issue #36): the structured rule is evaluated once per hatched tick
+    // and its effect is applied once. The old inline drain is gone.
+    const r20 = RULE_DEFINITIONS["R20-MESS-DRAIN"];
+    const joyBeforeMess = next.joy;
+    const ruleEnv = {
+      pet: { dirty: !!pet.dirty, asleep: asleep, stage: pet.stage },
+      joy: joyBeforeMess,
+      facts: facts,
+    };
+    const evaluation = evaluateRule(r20, ruleEnv);
+    if (evaluation.matched) {
+      const outcome = applyRuleEffect(r20.effect, ruleEnv, elapsed);
+      next.joy = outcome.after;
+    }
+    if (traceRecord) {
+      const messRate = facts.mess.joyDecayExtraPerSecond;
+      const messFloor = facts.gauges.joy.min;
       traceRecord({
-        rule: "R20-MESS-DRAIN",
-        phase: "mess",
-        inputs: { dirty: true, asleep: asleep, joyBefore: next.joy, elapsed: elapsed },
+        rule: r20.id,
+        ruleRef: "executable",
+        phase: r20.phase,
+        inputs: {
+          dirty: !!pet.dirty,
+          asleep: asleep,
+          stage: pet.stage,
+          joyBefore: joyBeforeMess,
+          elapsed: elapsed,
+          offline: offline,
+        },
         evaluated: [
-          { path: "facts.mess.joyDecayExtraPerSecond", value: facts.mess.joyDecayExtraPerSecond },
+          { path: r20.effect.rate, value: messRate },
+          { path: r20.effect.floor, value: messFloor },
         ],
-        decision: asleep ? "dirty pet asleep: no mess Joy drain" : "dirty pet at Joy minimum: no extra drain",
-        changes: { joy: next.joy, joyDelta: 0 },
+        decision: evaluation.matched
+          ? "dirty awake stage " + pet.stage + ": extra Joy drain " + messRate +
+            "/s applies (floor " + messFloor + ")"
+          : "no extra Joy drain: " + evaluation.failed + " failed",
+        changes: { joy: next.joy, joyDelta: next.joy - joyBeforeMess },
       });
     }
 
@@ -543,5 +664,9 @@
     stageAverage: stageAverage,
     traitBonus: traitBonus,
     createTrace: createTrace,
+    RULE_DEFINITIONS: RULE_DEFINITIONS,
+    evaluateRule: evaluateRule,
+    applyRuleEffect: applyRuleEffect,
+    describeRule: describeRule,
   };
 });
