@@ -415,7 +415,7 @@
 
   // Advance one Play tick in R13 order: R08 decay, R20 mess Joy, R25 digest,
   // R36 stuffy, R42 cooldown, R06 Care sample, R05 growth, then R11 sickness,
-  // R12 angel, R26-R28 sleep, R34 gift and R22-R24 attention calls. The page
+  // R12 angel, R26-R28 sleep, R34 gift and R22-R24/R56 attention and mess calls. The page
   // applies the returned events as UI, save and sound side effects.
   function step(state, facts, elapsed, context) {
     if (!state || !state.pet) throw new TypeError("simulation state needs a pet");
@@ -429,11 +429,15 @@
     const next = cloneState(state);
     const pet = next.pet;
     const events = [];
+    // R56: dirty awake time is optional in older states and capped at the threshold.
+    if (!Number.isFinite(pet.messAwakeTime)) pet.messAwakeTime = 0;
+    pet.messAwakeTime = Math.max(0, Math.min(facts.mess.callAfterAwakeSeconds || 0, pet.messAwakeTime));
     if (elapsed === 0 || pet.stage === "angel") return { state: next, events };
     if (!Number.isFinite(next.care) || !Number.isFinite(next.joy)) {
       throw new TypeError("simulation state needs finite care and joy");
     }
     if (!facts.stages[pet.stage]) throw new Error("unknown stage " + pet.stage);
+    if (!facts.stages[pet.stage].feedAllowed) pet.messAwakeTime = 0;
     const traceRecord = ctx.trace ? makeStepTrace(ctx.trace, elapsed, mode, ctx) : null;
 
     if (pet.stage === "egg") {
@@ -697,6 +701,7 @@
         pet.timer = 0;
         pet.dirty = false;
         pet.feedCount = 0;
+        pet.messAwakeTime = 0;
         pet.callReason = "";
         pet.callTime = 0;
         pet.callCooldown = 0;
@@ -828,20 +833,74 @@
       }
     }
 
-    // R22-R24: attention call runs after growth, sickness, angel and sleep.
+    // R56: dirty awake time builds toward the persistent mess call.
+    if (liveStageFacts.feedAllowed && pet.dirty && next.care > 0 && !pet.asleep) {
+      pet.messAwakeTime = Math.min(facts.mess.callAfterAwakeSeconds, pet.messAwakeTime + elapsed);
+    } else if (!pet.dirty || !liveStageFacts.feedAllowed) {
+      pet.messAwakeTime = 0;
+    }
+
+    // R22-R24 and R56: attention and mess calls run after growth, sickness, angel and sleep.
     if (liveStageFacts.feedAllowed && next.care > 0 && pet.callCooldown > 0) {
       pet.callCooldown = Math.max(0, pet.callCooldown - elapsed);
     }
     if (liveStageFacts.feedAllowed && next.care > 0 && !pet.asleep) {
-      if (pet.callReason === "hungry" && next.care >= facts.gauges.care.warnBelow) {
+      const hungryNow = next.care < facts.gauges.care.warnBelow;
+      const boredNow = next.joy < facts.gauges.joy.warnBelow;
+      const messReady = pet.dirty && pet.messAwakeTime >= facts.mess.callAfterAwakeSeconds;
+      if (pet.callReason === "hungry" && !hungryNow) {
         pet.callReason = "";
         pet.callTime = 0;
       }
-      if (pet.callReason === "bored" && next.joy >= facts.gauges.joy.warnBelow) {
+      if (pet.callReason === "bored" && !boredNow) {
         pet.callReason = "";
         pet.callTime = 0;
       }
-      if (pet.callReason) {
+      if (pet.callReason === "mess" && !pet.dirty) {
+        pet.callReason = "";
+        pet.callTime = 0;
+      }
+      // R56 priority: hungry > mess > bored. A replacement emits a fresh call event.
+      if ((pet.callReason === "bored" || pet.callReason === "mess") && hungryNow) {
+        const before = pet.callReason;
+        pet.callReason = "hungry";
+        pet.callTime = 0;
+        events.push({ type: "call", reason: "hungry" });
+        if (traceRecord) {
+          traceRecord({
+            rule: "R22-ATTENTION-CALL",
+            phase: "call",
+            inputs: { care: next.care, joy: next.joy, callReasonBefore: before, messAwakeTime: pet.messAwakeTime },
+            evaluated: [
+              { path: "facts.gauges.care.warnBelow", value: facts.gauges.care.warnBelow },
+              { path: "facts.mess.callAfterAwakeSeconds", value: facts.mess.callAfterAwakeSeconds },
+            ],
+            decision: "hungry call replaces the " + before + " call (priority hungry > mess > bored)",
+            changes: { callReason: "hungry", callTime: 0 },
+          });
+        }
+      } else if (pet.callReason === "bored" && messReady) {
+        pet.callReason = "mess";
+        pet.callTime = 0;
+        events.push({ type: "call", reason: "mess" });
+        if (traceRecord) {
+          traceRecord({
+            rule: "R56-MESS-CALL",
+            phase: "call",
+            inputs: { dirty: pet.dirty, asleep: pet.asleep, messAwakeTime: pet.messAwakeTime, care: next.care, joy: next.joy, callReasonBefore: "bored" },
+            evaluated: [
+              { path: "facts.mess.callAfterAwakeSeconds", value: facts.mess.callAfterAwakeSeconds },
+              { path: "facts.gauges.joy.warnBelow", value: facts.gauges.joy.warnBelow },
+            ],
+            decision: "mess call replaces the bored call without a sulk (priority mess > bored)",
+            changes: { callReason: "mess", callTime: 0, messAwakeTime: pet.messAwakeTime },
+          });
+        }
+      }
+      if (pet.callReason === "mess") {
+        // R56: the mess call persists and never sulks or times out.
+        pet.callTime = 0;
+      } else if (pet.callReason) {
         pet.callTime += elapsed;
         if (pet.callTime >= facts.attentionCall.giveUpSeconds + traitBonus(pet, facts, "callGiveUpDelta")) {
           const joyBeforeSulk = next.joy;
@@ -867,26 +926,46 @@
             });
           }
         }
-      } else if (pet.callCooldown <= 0) {
-        const reason = next.care < facts.gauges.care.warnBelow
-          ? "hungry"
-          : next.joy < facts.gauges.joy.warnBelow ? "bored" : "";
+      } else {
+        let reason = "";
+        if (hungryNow) {
+          if (pet.callCooldown <= 0) reason = "hungry";
+        } else if (messReady) {
+          reason = "mess";
+        } else if (boredNow && pet.callCooldown <= 0) {
+          reason = "bored";
+        }
         if (reason) {
           pet.callReason = reason;
           pet.callTime = 0;
           events.push({ type: "call", reason: reason });
           if (traceRecord) {
-            traceRecord({
-              rule: "R22-ATTENTION-CALL",
-              phase: "call",
-              inputs: { care: next.care, joy: next.joy, callCooldown: pet.callCooldown },
-              evaluated: [
-                { path: "facts.gauges.care.warnBelow", value: facts.gauges.care.warnBelow },
-                { path: "facts.gauges.joy.warnBelow", value: facts.gauges.joy.warnBelow },
-              ],
-              decision: reason + " call starts",
-              changes: { callReason: reason, callTime: 0 },
-            });
+            if (reason === "mess") {
+              traceRecord({
+                rule: "R56-MESS-CALL",
+                phase: "call",
+                inputs: { dirty: pet.dirty, asleep: pet.asleep, messAwakeTime: pet.messAwakeTime, care: next.care, joy: next.joy, callCooldown: pet.callCooldown },
+                evaluated: [
+                  { path: "facts.mess.callAfterAwakeSeconds", value: facts.mess.callAfterAwakeSeconds },
+                  { path: "facts.gauges.care.warnBelow", value: facts.gauges.care.warnBelow },
+                  { path: "facts.gauges.joy.warnBelow", value: facts.gauges.joy.warnBelow },
+                ],
+                decision: "dirty awake time reached " + facts.mess.callAfterAwakeSeconds + " s: persistent mess call starts",
+                changes: { callReason: "mess", callTime: 0, messAwakeTime: pet.messAwakeTime },
+              });
+            } else {
+              traceRecord({
+                rule: "R22-ATTENTION-CALL",
+                phase: "call",
+                inputs: { care: next.care, joy: next.joy, callCooldown: pet.callCooldown },
+                evaluated: [
+                  { path: "facts.gauges.care.warnBelow", value: facts.gauges.care.warnBelow },
+                  { path: "facts.gauges.joy.warnBelow", value: facts.gauges.joy.warnBelow },
+                ],
+                decision: reason + " call starts",
+                changes: { callReason: reason, callTime: 0 },
+              });
+            }
           }
         }
       }

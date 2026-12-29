@@ -129,6 +129,7 @@ function baseSave(overrides) {
       zeroTime: 0,
       dirty: false,
       feedCount: 0,
+      messAwakeTime: 0,
       callReason: "",
       callTime: 0,
       callCooldown: 0,
@@ -216,6 +217,7 @@ scenario("hatch -> feed -> mess -> clean", () => {
   state = game.save();
   assertEqual(state.dirty, true, "mess after 3 feeds");
   assertEqual(state.feedCount, 0, "feed count resets on mess");
+  assertEqual(state.messAwakeTime, 0, "a new mess starts mess awake time at 0");
   assertEqual(state.fullness, FACTS.stomach.capacity, "fullness after 3 feeds");
   assertEqual(game.el("gameMess").hidden, false, "mess pile visible");
   assertEqual(game.el("gameMsg").textContent, "Yum! Uh oh...", "mess flash");
@@ -227,6 +229,7 @@ scenario("hatch -> feed -> mess -> clean", () => {
   state = game.flush();
   assertEqual(state.dirty, false, "clean clears mess");
   assertEqual(state.feedCount, 0, "clean resets feed count");
+  assertEqual(state.messAwakeTime, 0, "clean resets mess awake time");
   assertEqual(game.el("gameMess").hidden, true, "mess pile hidden after clean");
   assertEqual(game.el("gameMsg").textContent, FACTS.checkpoints.messages.clean, "first clean flash");
   close(state.care, beforeClean.care, 1e-9, "clean must not change care");
@@ -240,6 +243,56 @@ scenario("hatch -> feed -> mess -> clean", () => {
   assertTrue(state.care <= FACTS.gauges.care.max, "care never exceeds cap");
   assertBounds(state, "after digestion");
   assertSpriteValid(game, state, "after digestion");
+});
+
+scenario("persistent mess call on the real Play page", () => {
+  const game = gameFromSave({
+    stage: "baby", timer: 20, age: 15, dirty: true, feedCount: 0,
+    messAwakeTime: 99.9, care: 80, joy: 70, zeroTime: 0,
+  });
+  assertEqual(game.flush().callReason, "", "no mess call before 100 dirty awake seconds");
+  game.advance(0.1);
+  let state = game.flush();
+  close(state.messAwakeTime, 100, 1e-9, "mess awake time reaches 100");
+  assertEqual(state.callReason, "mess", "mess call starts at 100 dirty awake seconds");
+  assertEqual(state.callTime, 0, "mess call clock starts at 0");
+  assertEqual(game.el("gameCall").hidden, false, "call bubble shows for the mess call");
+  assertTrue(game.text("gameStatus").includes("Clean the mess!"), "status shows the mess note");
+  assertTrue(!game.text("gameStatus").includes("Tap the pet to answer."), "mess call has no tap-to-answer note");
+
+  game.advance(12);
+  state = game.flush();
+  assertEqual(state.callReason, "mess", "mess call persists past the 10 s give-up time");
+  assertEqual(state.callTime, 0, "mess call clock stays 0 after 12 s");
+  assertEqual(state.callCooldown, 0, "mess call never sets the call cooldown");
+  assertTrue(game.el("gameMsg").textContent !== "Hmph.", "mess call never sulks");
+  const joyBeforeTap = game.snapshot().joy;
+  game.tapPet();
+  assertEqual(game.snapshot().callReason, "mess", "tapping the pet does not end a mess call");
+  assertEqual(game.snapshot().callCooldown, 0, "tapping during a mess call sets no cooldown");
+  close(game.snapshot().joy, joyBeforeTap, 1e-9, "tapping during a mess call adds no Joy");
+  assertEqual(game.el("gameCall").hidden, false, "call bubble still shows after a tap");
+
+  game.tapMess();
+  state = game.flush();
+  assertEqual(state.dirty, false, "clean clears the mess");
+  assertEqual(state.messAwakeTime, 0, "clean resets mess awake time");
+  assertEqual(state.callReason, "", "clean ends the mess call");
+  assertEqual(state.callTime, 0, "clean resets the mess call clock");
+  assertEqual(state.callCooldown, 0, "clean changes no call cooldown");
+  assertEqual(game.el("gameCall").hidden, true, "call bubble hides after clean");
+  assertTrue(!game.text("gameStatus").includes("Clean the mess!"), "clean removes the mess note");
+
+  const persisted = gameFromSave({
+    stage: "baby", timer: 20, age: 15, dirty: true, messAwakeTime: 100,
+    callReason: "mess", callTime: 0, care: 80, joy: 70,
+  });
+  assertEqual(persisted.flush().callReason, "mess", "a saved mess call loads");
+  assertEqual(persisted.flush().messAwakeTime, 100, "a saved mess awake time loads");
+  assertEqual(persisted.el("gameCall").hidden, false, "a loaded mess call shows its bubble");
+  const older = baseSave({ stage: "baby", timer: 20, age: 15, dirty: true, feedCount: 2 });
+  delete older.messAwakeTime;
+  assertEqual(gameFromSave(older).flush().messAwakeTime, 0, "older saves load mess awake time 0");
 });
 
 scenario("Play cooldown and rhythm round", () => {

@@ -42,6 +42,7 @@ function basePet(overrides) {
       zeroTime: 0,
       dirty: false,
       feedCount: 0,
+      messAwakeTime: 0,
       callReason: "",
       callTime: 0,
       callCooldown: 0,
@@ -84,6 +85,7 @@ function baseSnapshot(overrides) {
       zeroTime: 0,
       dirty: false,
       feedCount: 0,
+      messAwakeTime: 0,
       callReason: "",
       callTime: 0,
       callCooldown: 0,
@@ -391,6 +393,24 @@ scenario("trace-on and trace-off runs match, including replay and offline catch-
   assert.equal(offlineA.spriteId(), offlineB.spriteId(), "offline visible sprite matches");
   assert.equal(offlineA.text("gameCareOut"), offlineB.text("gameCareOut"), "offline visible Care matches");
   assert.equal(offlineA.text("gameJoyOut"), offlineB.text("gameJoyOut"), "offline visible Joy matches");
+});
+
+scenario("mess call trace records R56 start and offline mode", () => {
+  const trace = SIM.createTrace({ limit: 100 });
+  SIM.step(simState({ stage: "baby", timer: 20, dirty: true, messAwakeTime: 99.95, age: 10 }, 80, 80),
+    F, 0.1, { offline: false, trace: trace });
+  const entry = trace.entries.find((item) => item.rule === "R56-MESS-CALL");
+  assert.ok(entry, "mess call start has an R56 trace entry");
+  assert.equal(entry.phase, "call", "mess call trace phase is call");
+  assert.ok(entry.decision.includes("persistent mess call starts"), "mess call trace shows the decision");
+  assert.ok(entry.evaluated.some((item) => item.path === "facts.mess.callAfterAwakeSeconds" && item.value === 100),
+    "mess call trace evaluates the canonical threshold fact");
+  assert.equal(entry.changes.callReason, "mess", "mess call trace records the call reason change");
+  const offlineTrace = SIM.createTrace({ limit: 100 });
+  SIM.step(simState({ stage: "baby", timer: 20, dirty: true, messAwakeTime: 99.95, age: 10 }, 80, 80),
+    F, 0.1, { offline: true, trace: offlineTrace });
+  const offlineEntry = offlineTrace.entries.find((item) => item.rule === "R56-MESS-CALL");
+  assert.ok(offlineEntry && offlineEntry.mode === "offline", "offline mess call trace records offline mode");
 });
 
 // ---- runner --------------------------------------------------------------

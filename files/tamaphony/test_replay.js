@@ -49,6 +49,7 @@ function baseSnapshot(overrides) {
       zeroTime: 0,
       dirty: false,
       feedCount: 0,
+      messAwakeTime: 0,
       callReason: "",
       callTime: 0,
       callCooldown: 0,
@@ -144,6 +145,12 @@ scenario("invalid fixtures report clear errors and never start a new pet", () =>
     { name: "transient field supplied", change: { gLast: 1 }, field: "gLast" },
     { name: "unknown field", change: { turbo: true }, field: "turbo" },
     { name: "unknown checkpoint", change: { checkpoints: Object.assign({}, baseSnapshot().checkpoints, { extra: false }) }, field: "checkpoints.extra" },
+    { name: "mess awake time range", change: { dirty: true, messAwakeTime: F.mess.callAfterAwakeSeconds + 1 }, field: "messAwakeTime" },
+    { name: "mess awake time while clean", change: { messAwakeTime: 10 }, field: "messAwakeTime" },
+    { name: "mess call while clean", change: { callReason: "mess", callTime: 0, messAwakeTime: 100 }, field: "callReason" },
+    { name: "mess call below threshold", change: { dirty: true, messAwakeTime: 50, callReason: "mess", callTime: 0 }, field: "callReason" },
+    { name: "mess call with call time", change: { dirty: true, messAwakeTime: 100, callReason: "mess", callTime: 1 }, field: "callTime" },
+    { name: "mess awake time on egg", change: { stage: "egg", timer: 5, messAwakeTime: 10 }, field: "messAwakeTime" },
   ];
   const egg = baseSnapshot({ stage: "egg", timer: 5, dirty: true });
   cases.push({ name: "egg dirty", snapshot: egg, field: "dirty" });
@@ -240,6 +247,26 @@ scenario("time zero starts exactly at the snapshot without a tick, save or offli
   close(saved.careTime, 44, 0.6, "offline catch-up still samples Care");
   assert.ok(saved.care < 64.1, "offline catch-up still decays Care");
   assert.notEqual(resumed.snapshot().care, 64.1, "resumed game differs from the exact injection");
+});
+
+scenario("dirty mess call snapshot replays and cleaning ends the call", () => {
+  const fixture = baseSnapshot({
+    stage: "baby", timer: 20, dirty: true, feedCount: 0, messAwakeTime: 100,
+    callReason: "mess", callTime: 0, care: 80, joy: 70, age: 15,
+  });
+  const prepared = prepareSnapshot(fixture, F);
+  assert.equal(prepared.pet.messAwakeTime, 100, "prepared pet keeps mess awake time");
+  assert.equal(prepared.pet.callReason, "mess", "prepared pet keeps the mess call");
+  const game = createGameFromSnapshot(fixture, { storage: makeStorage(), clock: { ms: DAY }, random: makeRandom(7) });
+  game.advance(12);
+  assert.equal(game.snapshot().callReason, "mess", "snapshot replay keeps the mess call past 10 s");
+  assert.equal(game.snapshot().callCooldown, 0, "mess call does not set the call cooldown");
+  game.tapMess();
+  game.advance(0.1);
+  const after = game.snapshot();
+  assert.equal(after.dirty, false, "tap-to-clean clears the mess");
+  assert.equal(after.messAwakeTime, 0, "clean resets mess awake time");
+  assert.equal(after.callReason, "", "clean ends the mess call");
 });
 
 function runTimedActions(game, actions) {

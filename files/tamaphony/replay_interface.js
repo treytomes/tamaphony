@@ -26,6 +26,7 @@ const PERSISTED_FIELDS = Object.freeze([
   "zeroTime",
   "dirty",
   "feedCount",
+  "messAwakeTime",
   "callReason",
   "callTime",
   "callCooldown",
@@ -224,6 +225,7 @@ function parseSnapshot(snapshot, facts) {
   const zeroTimeOk = checkNumber("zeroTime", 0, facts.timers.sickToAngelSeconds);
   checkNumber("age", 0, 86400);
   checkNumber("feedCount", 0, facts.mess.feedsPerMess - 1, { integer: true });
+  checkNumber("messAwakeTime", 0, facts.mess.callAfterAwakeSeconds);
   checkNumber("callTime", 0, maxCallTime);
   checkNumber("callCooldown", 0, facts.attentionCall.cooldownSeconds);
   checkNumber("fullness", 0, facts.stomach.capacity);
@@ -250,6 +252,10 @@ function parseSnapshot(snapshot, facts) {
 
   const dirtyOk = checkBoolean("dirty");
   const asleepOk = checkBoolean("asleep");
+  if (dirtyOk && !snapshot.dirty &&
+      Object.prototype.hasOwnProperty.call(snapshot, "messAwakeTime") && snapshot.messAwakeTime !== 0) {
+    fail("messAwakeTime", "must be 0 while the pet is clean");
+  }
   const stagePlayedOk = checkBoolean("stagePlayed");
   const shyBonusOk = checkBoolean("shyBonus");
 
@@ -320,6 +326,9 @@ function parseSnapshot(snapshot, facts) {
       if (Object.prototype.hasOwnProperty.call(snapshot, "feedCount") && snapshot.feedCount !== 0) {
         fail("feedCount", "must be 0 in stage " + st);
       }
+      if (Object.prototype.hasOwnProperty.call(snapshot, "messAwakeTime") && snapshot.messAwakeTime !== 0) {
+        fail("messAwakeTime", "must be 0 in stage " + st);
+      }
       if (snapshot.callReason !== "") fail("callReason", "must be empty in stage " + st);
       if (Object.prototype.hasOwnProperty.call(snapshot, "callTime") && snapshot.callTime !== 0) {
         fail("callTime", "must be 0 in stage " + st);
@@ -382,6 +391,19 @@ function parseSnapshot(snapshot, facts) {
           snapshot.joy >= facts.gauges.joy.warnBelow) {
         fail("callReason", "cannot be bored at Joy " + snapshot.joy +
           " (warn line is " + facts.gauges.joy.warnBelow + ")");
+      }
+      if (snapshot.callReason === "mess") {
+        if (dirtyOk && !snapshot.dirty) {
+          fail("callReason", "cannot be mess while the pet is clean");
+        }
+        if (Object.prototype.hasOwnProperty.call(snapshot, "messAwakeTime") &&
+            snapshot.messAwakeTime < facts.mess.callAfterAwakeSeconds) {
+          fail("callReason", "cannot be mess before " + facts.mess.callAfterAwakeSeconds +
+            " dirty awake seconds (messAwakeTime is " + snapshot.messAwakeTime + ")");
+        }
+        if (Object.prototype.hasOwnProperty.call(snapshot, "callTime") && snapshot.callTime !== 0) {
+          fail("callTime", "must be 0 during a mess call");
+        }
       }
       if (snapshot.callReason === "" &&
           Object.prototype.hasOwnProperty.call(snapshot, "callTime") && snapshot.callTime !== 0) {
@@ -469,6 +491,7 @@ function parseSnapshot(snapshot, facts) {
     zeroTime: snapshot.zeroTime,
     dirty: snapshot.dirty,
     feedCount: snapshot.feedCount,
+    messAwakeTime: snapshot.messAwakeTime,
     callReason: snapshot.callReason,
     callTime: snapshot.callTime,
     callCooldown: snapshot.callCooldown,

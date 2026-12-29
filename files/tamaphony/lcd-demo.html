@@ -1143,7 +1143,7 @@
 <details class="guide-card" data-kind="feed"><summary>Feed</summary><div class="guide-body"><p class="guide-sub">+ care over time, + a little joy</p><ul class="guide-points"><li>Feed fills the stomach; digestion adds Care over time.</li><li>Three quick Feeds make a 12 s tummy ache: Feed gives +1 Joy instead of +3 until it passes.</li><li>Feed 3 times → mess; tap the mess to clean it.</li></ul></div></details>
 <details class="guide-card" data-kind="play"><summary>Play</summary><div class="guide-body"><p class="guide-sub">+ joy, costs a little care</p><ul class="guide-points"><li>Play starts a 3-hop rhythm toy: tap the pet or Play when it hops.</li><li>A good hit gives +10 Joy; a miss gives +4 Joy.</li><li>Play has an 8 s cooldown from the start of each round: Play is refused with "Catch your breath!" until it ends.</li></ul></div></details>
 <details class="guide-card"><summary>Growth, traits and memories</summary><div class="guide-body"><ul class="guide-points"><li>Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ 65, mixed ≥ 45, poor &lt; 45.</li><li>All three good → secret Monarch.</li><li>Each trait also changes one small number.</li><li>While a stage grows, the Care card shows its live stage average and grade: good ≥ 65, mixed ≥ 45, poor &lt; 45.</li><li>Each lineage has a favorite: Dawn loves the sunrise snack (Feed), Moss loves leaf chase (Play), Star loves star tag (Play).</li><li>A favorite gives +4 Joy and a happy bounce.</li><li>First Feed, first Play, first clean and first full Care each flash a one-time celebration.</li><li>Each pet that becomes an angel goes into a short memory list, and the next new egg starts with +5 Joy and an "In memory of..." flash.</li></ul></div></details>
-<details class="guide-card"><summary>Calls, sleep and offline time</summary><div class="guide-body"><ul class="guide-points"><li>Care or Joy under 30 → the pet calls; tap the pet to answer.</li><li>After 100 s awake, a 20 s nap: Care drains slower, Joy refills; tap to wake.</li><li>When the pet sleeps, the screen dims like a night light: the grid and room go soft, the Zzz mark stays visible, and the screen comes back when the pet wakes.</li><li>If the page is closed, the pet stays in its stage and its growth timers pause (up to 8 hours), but it still loses Care at 0.1 per second (10 times slower) and can become an angel while you are away.</li></ul></div></details>
+<details class="guide-card"><summary>Calls, sleep and offline time</summary><div class="guide-body"><ul class="guide-points"><li>Care or Joy under 30 → the pet calls; tap the pet to answer.</li><li>After 100 s awake with a mess, the pet calls until you clean it. A hungry call comes first, and a mess call outranks a bored call.</li><li>After 100 s awake, a 20 s nap: Care drains slower, Joy refills; tap to wake.</li><li>When the pet sleeps, the screen dims like a night light: the grid and room go soft, the Zzz mark stays visible, and the screen comes back when the pet wakes.</li><li>If the page is closed, the pet stays in its stage and its growth timers pause (up to 8 hours), but it still loses Care at 0.1 per second (10 times slower) and can become an angel while you are away.</li></ul></div></details>
 <details class="guide-card"><summary>The room</summary><div class="guide-body"><ul class="guide-points"><li>Props grow with the pet: a rattle as a baby, a potted plant as a child and a window as a teen; an adult keeps all three.</li><li>When the pet is awake and healthy, it hops between a few spots near the middle and takes a short wander when happy. Movement stops during sleep and the sick blink, pauses during a rhythm round, and turns off with reduced motion.</li><li>The mess now sits on the floor of the room: tap the pile to clean it.</li><li>Each pet line has its own room: Dawn a sunrise hill, Moss a meadow with a plant, and Star a night sky with a moon and stars.</li><li>The room has a floor along the bottom: a food bowl shows during Feed, a pillow at nap time and a ball during Play.</li><li>The screen grid now matches the pet's pixels: each grid cell is one pet pixel, and the floor and props sit on the same grid.</li></ul></div></details>
 <!-- GUIDE_END -->
   </div>
@@ -1889,8 +1889,10 @@
   const AUTOSAVE_MS = F.play.autosaveMs;
   const ANGEL_AFTER = F.timers.sickToAngelSeconds;
   const FEEDS_PER_MESS = F.mess.feedsPerMess;
+  const MESS_CALL_AFTER = F.mess.callAfterAwakeSeconds;
   // R20 extra Joy drain is applied once inside simulation.js (Issue #36).
   const CALL = F.attentionCall;
+  const MESS_CALL = F.messCall;
   const REACTIONS = F.reactions;
   const DREAMS = F.dreams;
   const FAVORITES = F.favorites;
@@ -2126,6 +2128,7 @@
         zeroTime: g.zeroTime,
         dirty: g.dirty,
         feedCount: g.feedCount,
+        messAwakeTime: g.messAwakeTime,
         callReason: g.callReason,
         callTime: g.callTime,
         callCooldown: g.callCooldown,
@@ -2192,19 +2195,24 @@
       let dirty = s.dirty === true;
       let feedCount = Number.isInteger(s.feedCount)
         ? Math.max(0, Math.min(FEEDS_PER_MESS - 1, s.feedCount)) : 0;
+      let messAwakeTime = clampNumber(s.messAwakeTime, 0, MESS_CALL_AFTER, 0);
       let callReason = CALL.reasons.includes(s.callReason) ? s.callReason : "";
       let callTime = clampNumber(s.callTime, 0, CALL_GIVE_UP_MAX, 0);
       let callCooldown = clampNumber(s.callCooldown, 0, CALL.cooldownSeconds, 0);
       if (s.stage === "egg" || s.stage === "angel") {
         dirty = false;
         feedCount = 0;
+        messAwakeTime = 0;
         callReason = "";
         callTime = 0;
       }
       if (s.stage === "egg") callCooldown = 0;
+      if (!dirty) messAwakeTime = 0;
       if (savedCare <= 0) callReason = "";
       if (callReason === "hungry" && savedCare >= CARE.warnBelow) callReason = "";
       if (callReason === "bored" && savedJoy >= JOY.warnBelow) callReason = "";
+      if (callReason === "mess" && (!dirty || messAwakeTime < MESS_CALL_AFTER)) callReason = "";
+      if (callReason === "mess") callTime = 0;
       if (!callReason) callTime = 0;
       // Stomach and sleep fields are optional so older saves load clean and awake.
       let fullness = clampNumber(s.fullness, 0, STOMACH.capacity, 0);
@@ -2248,6 +2256,10 @@
       if (asleep && (sleepTimer <= 0 || savedCare <= 0)) asleep = false;
       if (!asleep) sleepTimer = 0;
       if (asleep) sleepiness = 0;
+      if (asleep && callReason === "mess") {
+        callReason = "";
+        callTime = 0;
+      }
       const careHistory = loadCareHistory(s, isGrowing);
       const careTime = careHistory.careTime;
       const careSum = careHistory.careSum;
@@ -2288,6 +2300,7 @@
         zeroTime,
         dirty,
         feedCount,
+        messAwakeTime,
         callReason,
         callTime,
         callCooldown,
@@ -2517,6 +2530,7 @@
       zeroTime: 0,
       dirty: false,
       feedCount: 0,
+      messAwakeTime: 0,
       callReason: "",
       callTime: 0,
       callCooldown: 0,
@@ -2808,7 +2822,7 @@
     // live pill + status text
     let live = "HAPPY", liveCls = "game-live";
     let status, statusCls = "game-status";
-    const callNote = calling ? " Tap the pet to answer." : "";
+    const callNote = calling && g.callReason !== "mess" ? " Tap the pet to answer." : "";
     const messNote = showMess && !sick ? " Clean the mess!" : "";
     const stuffyNote = stuffyShown ? " " + STUFFY.statusNote : "";
     if (st === "egg") {
@@ -2888,6 +2902,10 @@
       g.callReason = "";
       g.callTime = 0;
     }
+    if (g.callReason === "mess" && !g.dirty) {
+      g.callReason = "";
+      g.callTime = 0;
+    }
   }
 
   function cleanMess() {
@@ -2895,6 +2913,8 @@
     const firstClean = markCheckpoint("clean");
     g.dirty = false;
     g.feedCount = 0;
+    g.messAwakeTime = 0;
+    clearCallIfSatisfied();
     saveGame();
     flashGame(firstClean ? CHECKPOINTS.messages.clean : "Clean!", firstClean);
     renderGame();
@@ -2924,6 +2944,7 @@
       if (g.feedCount >= FEEDS_PER_MESS) {
         g.feedCount = 0;
         g.dirty = true;
+        g.messAwakeTime = 0;
         madeMess = true;
       }
     }
@@ -3106,7 +3127,7 @@
       sfx("pet");
       return;
     }
-    if (g.callReason) {
+    if (g.callReason === "hungry" || g.callReason === "bored") {
       joy = Math.min(JOY.max, joy + CALL.answerJoyGain);
       g.callReason = "";
       g.callTime = 0;
@@ -3426,6 +3447,7 @@
         title: "Calls, sleep and offline time",
         points: [
           callText,
+          MESS_CALL.tip,
           "After " + F.sleep.sleepyAfterAwakeSeconds + " s awake, a " + F.sleep.sleepSeconds + " s nap: Care drains slower, Joy refills; tap to wake.",
           SLEEP_DIM.tip,
           offlineText

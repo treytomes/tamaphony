@@ -1,6 +1,6 @@
 {
   "schema": "tamaphony-rules/1",
-  "updated": "2026-12-27",
+  "updated": "2026-12-29",
   "description": "Declarative facts and IF-THEN rules for Tamaphony. This is a knowledge base, not an inference engine: the page reads facts from the generated rules.js and applies the rules directly.",
   "facts": {
     "stages": {
@@ -206,7 +206,8 @@
     "mess": {
       "feedsPerMess": 3,
       "joyDecayExtraPerSecond": 1,
-      "cleanGesture": "tap the mess pile on the floor of the display"
+      "cleanGesture": "tap the mess pile on the floor of the display",
+      "callAfterAwakeSeconds": 100
     },
     "rulePilot": {
       "issue": 36,
@@ -237,7 +238,8 @@
       "cooldownSeconds": 20,
       "reasons": [
         "hungry",
-        "bored"
+        "bored",
+        "mess"
       ]
     },
     "reactions": {
@@ -1685,6 +1687,29 @@
       "visualOnly": true,
       "tip": "Use the Play, Pet and Guide tabs at the bottom; Sprite demo and the Android download are in the top menu.",
       "note": "Issue #26. The page is now an app shell like a normal Android app: a 56 px top bar (title, sound toggle, web-only full screen button, menu) and a 64 px bottom bar with 3 tabs (Play, Pet, Guide), 48 px tap targets, portrait content centered at max 560 px and wide screens at max 960 px; flat paper look with sans-serif app text and 12-16 px cards while the pixel LCD stays. The menu holds Sprite demo and Download for Android (hidden in the Android app through in-android-app). Play shows the stage header, a flexible pixel display, a short status strip, stage progress, compact Care and Joy bars and icon + label Feed and Play buttons, and does not scroll at 360 x 640, 390 x 844, 412 x 915 or 640 x 360 landscape. The larger text blocks moved to the Pet screen (summary and growth grades, 3 trait rows with the full lesson and effect, latest trait lesson, memory list with the newest 5 and the egg memory card, New egg, Start fresh) and the Guide screen (the full tips in short expandable sections with a growth timeline, bullet lists and the Feed and Play subtitles). Clearing a living pet asks for confirmation first, and a new egg opens the Play tab. In angel state Feed and Play give way to Hatch a new egg, which opens the Pet tab at the New egg card. Sprite demo opens only from the menu on its own screen with a back arrow, with the bottom tabs hidden; its controls and behavior do not change. The pet keeps running on Play, Pet and Guide; only Sprite demo pauses the clock; leaving Play ends an active rhythm round. No gameplay, save field, sound or sprite changes, and no sprite is added (the sprite count stays 126)."
+    },
+    "messCall": {
+      "issue": 30,
+      "rule": "R56-MESS-CALL",
+      "priority": [
+        "hungry",
+        "mess",
+        "bored"
+      ],
+      "persistent": true,
+      "clearsOn": [
+        "clean",
+        "asleep",
+        "sick",
+        "hungry",
+        "angel",
+        "new egg"
+      ],
+      "noSulk": true,
+      "noAnswer": true,
+      "saveField": "messAwakeTime",
+      "tip": "After 100 s awake with a mess, the pet calls until you clean it. A hungry call comes first, and a mess call outranks a bored call.",
+      "note": "Issue #30. After 100 dirty awake seconds (mess.callAfterAwakeSeconds) a dirty awake healthy baby, child, teen or adult starts a persistent mess call (R56). dirty awake time is saved as messAwakeTime (0 to 100), counts while awake and healthy offline too, pauses while asleep or sick, and resets on clean, new egg, angel and non-feed stages. Priority is hungry > mess > bored: a hungry pet replaces a mess call, a mess call replaces a bored call without a sulk, and a mess call ignores callCooldown, attentionCall.giveUpSeconds, sulk and answer. Tapping the pet during a mess call only plays its voice; the status line shows Clean the mess! with no Tap the pet to answer. The mess call stays until the mess is cleaned (R21), the pet sleeps, gets sick, becomes an angel or starts a new egg, and it changes no Care, Joy, grade, growth or sleep number; the R20 mess Joy drain stays the same. The Play guide adds: After 100 s awake with a mess, the pet calls until you clean it. A hungry call comes first, and a mess call outranks a bored call. Older saves load messAwakeTime 0; Sprite demo has none."
     }
   },
   "rules": [
@@ -1701,7 +1726,8 @@
         "care = gauges.care.playStart and joy = gauges.joy.playStart",
         "reset route, grades, averages, sick clock, mess, call, stomach, stuffy, sleep state, the Play cooldown (R42), checkpoint flags (R38), any rhythm round (R37) and the R39 memory card",
         "if a remembered angel has not given a head start yet, the newest such memory gives it to this egg once: joy starts at gauges.joy.playStart + memories.headStartJoy (5), capped at gauges.joy.max (100), the memory is marked as given, and the flash area shows 'In memory of <name>! +5 Joy' instead of 'An egg!' (R39)",
-        "save the new egg and play the fresh or egg voice"
+        "save the new egg and play the fresh or egg voice",
+        "reset messAwakeTime := 0 and end any mess call"
       ],
       "source": "startGame()"
     },
@@ -1888,7 +1914,8 @@
         "clear mess, call, stomach fullness, stuffy timer, sleepiness, sleep state, the Play cooldown (R42) and any rhythm round (R37); sprite := state-angel; play the angel sound; Play saves once",
         "when the pet becomes an angel, add its R39 memory to the local memory list: name (short name of its last form sprite), lineage, learned traits and lifespan (seconds from egg start to angel)",
         "sick clock resets to 0 only when care > 0 (digestion raises care above 0 after feeding, or the Shy Start care cushion), or on a new egg (R01); a new stage does not reset it (R13)",
-        "in the Play screen the angel state replaces Feed and Play with the Hatch a new egg button, which opens the Pet tab at the New egg card (R55)"
+        "in the Play screen the angel state replaces Feed and Play with the Hatch a new egg button, which opens the Pet tab at the New egg card (R55)",
+        "clear messAwakeTime := 0 and any mess call (R56)"
       ],
       "source": "simulation.js step(), evolveGame(), renderGame()"
     },
@@ -1970,7 +1997,8 @@
         "invalid saves are ignored and Play starts a new Dawn egg",
         "Start fresh removes the save; load restores the saved pet, applies offline progress (R29) for the time since savedAt, saves once and shows a welcome message",
         "a rhythm round is not saved: loading or reloading starts no active round (R37)",
-        "the R39 angel memory list is saved under memories.storageKey (tamaphony-angels-v1) and checked on load: bad JSON, a wrong version, a bad list or bad entries are ignored or dropped; a missing list loads as empty"
+        "the R39 angel memory list is saved under memories.storageKey (tamaphony-angels-v1) and checked on load: bad JSON, a wrong version, a bad list or bad entries are ignored or dropped; a missing list loads as empty",
+        "the save also stores messAwakeTime (dirty awake seconds for R56, 0 to 100); older saves load 0, and egg or angel saves load 0"
       ],
       "source": "saveGame(), loadGame(), clearSavedPet(), applyOffline(), loadMemories(), saveMemories()"
     },
@@ -2002,7 +2030,8 @@
         "set dirty := true and reset the mess feed counter to 0",
         "the accepted Feed still adds its normal fullness and joy",
         "save, show the mess icon, flash 'Yum! Uh oh...' and play the feed sound",
-        "the mess feed counter does not grow while dirty; a new egg resets dirty and the counter to 0"
+        "the mess feed counter does not grow while dirty; a new egg resets dirty and the counter to 0",
+        "set messAwakeTime := 0 when the mess appears"
       ],
       "source": "feed(), startGame(), saveGame(), loadGame(), renderGame()"
     },
@@ -2039,7 +2068,8 @@
         "set dirty := false and reset the mess feed counter to 0",
         "save, hide the mess icon, flash 'Clean!' and play a user sound",
         "a mess lasts across growth stages until it is cleaned or a new egg starts",
-        "the first clean for this pet flashes checkpoints.messages.clean ('First Clean! ★') with the gold cheer style instead of 'Clean!' (R38)"
+        "the first clean for this pet flashes checkpoints.messages.clean ('First Clean! ★') with the gold cheer style instead of 'Clean!' (R38)",
+        "reset messAwakeTime := 0 and end a mess call (R56) quietly; clean does not change the call cooldown"
       ],
       "source": "cleanMess(), renderGame()"
     },
@@ -2059,7 +2089,9 @@
         "an active call ends quietly when its trigger clears (care >= 30 for hungry, joy >= 30 for bored), when the pet becomes sick (care <= 0), an angel or asleep, or when a new egg starts",
         "the pet can call again when the cooldown reaches 0; growth does not reset the call or cooldown",
         "the cooldown ticks down while the stage is baby, child, teen or adult and care > 0, awake or asleep",
-        "trait modifier (R34): Quiet Step adds 2 seconds to the give-up time (12 s instead of 10 s)"
+        "trait modifier (R34): Quiet Step adds 2 seconds to the give-up time (12 s instead of 10 s)",
+        "priority when calls start: hungry (Care < 30) beats mess (R56), and mess beats bored (Joy < 30); a bored call gives way to a mess call without a sulk, and a hungry pet replaces a mess call with a hungry call",
+        "while dirty awake time is at 100 s and Care is 30 or more, a mess call (R56) starts instead of a bored call"
       ],
       "source": "simulation.js step(), clearCallIfSatisfied(), startGame(), loadGame(), renderGame()"
     },
@@ -2074,7 +2106,8 @@
         "joy := min(gauges.joy.max, joy + attentionCall.answerJoyGain (6))",
         "end the call and set call cooldown := attentionCall.cooldownSeconds (20)",
         "save, flash 'There, there!', pop the pet and play the pet voice",
-        "a tap when no call is active only plays the pet voice"
+        "a tap when no call is active only plays the pet voice",
+        "a mess call (R56) cannot be answered: tapping the pet only plays its voice"
       ],
       "source": "petTap(), renderGame()"
     },
@@ -2089,7 +2122,8 @@
         "joy := max(gauges.joy.min, joy - attentionCall.sulkJoyLoss (8))",
         "end the call and set call cooldown := attentionCall.cooldownSeconds (20)",
         "save and flash 'Hmph.'",
-        "this runs in the call step after angel; a pet that is sick or angel does not sulk"
+        "this runs in the call step after angel; a pet that is sick or angel does not sulk",
+        "a mess call (R56) has no call clock and never sulks or sets the call cooldown"
       ],
       "source": "simulation.js step(), evolveGame(), renderGame()"
     },
@@ -2123,7 +2157,8 @@
         "when sleepiness reaches 100 and care >= gauges.care.warnBelow (30), set asleep := true, sleep timer := sleep.sleepSeconds (20), sleepiness := 0, end any active call quietly, end an active rhythm round at once (R37), flash 'Zzz...' and save",
         "if care is below 30, sleepiness holds at 100 until care reaches 30",
         "growth does not reset sleepiness or an active sleep; a new egg resets sleepiness to 0, asleep false and the sleep timer to 0",
-        "trait modifier (R34): Daydreamer adds 3 seconds to each nap (23 s instead of 20 s)"
+        "trait modifier (R34): Daydreamer adds 3 seconds to each nap (23 s instead of 20 s)",
+        "a mess call (R56) ends quietly on sleep and dirty awake time pauses while asleep"
       ],
       "source": "simulation.js step(), playWithPet(), startGame(), loadGame(), renderGame()"
     },
@@ -2141,7 +2176,8 @@
         "digestion (R25) and growth continue; the sleep timer decreases by dt",
         "when the sleep timer reaches 0, wake up: asleep false, sleepiness 0, run the R33 dream wake (flash 'Good morning!' or the dream result), then save; there is no Joy penalty",
         "if care reaches 0, wake at once with no Joy penalty so sickness and feeding take over; clear the call quietly",
-        "while asleep the live pill is ASLEEP; tapping the pet runs R28; a new egg resets sleep and an angel clears it"
+        "while asleep the live pill is ASLEEP; tapping the pet runs R28; a new egg resets sleep and an angel clears it",
+        "dirty awake time for the mess call (R56) pauses while asleep"
       ],
       "source": "simulation.js step(), gameTick(), renderGame(), startGame(), loadGame()"
     },
@@ -2183,7 +2219,8 @@
         "no rhythm round runs offline and none is saved: a round ends at once when the page closes or loads (R37)",
         "growth checkpoints (R38) never fire or flash during catch-up; full Care reached offline fires on the next online tick only if Care is still at 100",
         "offline time counts in the pet's age (R39); an offline angel adds one R39 memory (name, lineage, traits, lifespan) to the local list with no flash or sound, and the next new egg can use it for the +5 Joy head start",
-        "the Play cooldown (R42) counts down during catch-up too, but no Play taps happen offline, so no new cooldown starts and no Play is refused there"
+        "the Play cooldown (R42) counts down during catch-up too, but no Play taps happen offline, so no new cooldown starts and no Play is refused there",
+        "dirty awake time counts offline and a mess call (R56) can start offline"
       ],
       "source": "simulation.js step(), loadGame(), applyOffline(), stepGame(), saveGame(), defaultAge()"
     },
@@ -2476,8 +2513,8 @@
         "publish decision: direct APK download now from GitHub release v2.0.0 (asset tamaphony-2.0.0.apk), linked from android.html and the game page; old releases signed with the retired key are not current downloads; Google Play later: it needs the owner's Play Console account, a one-time fee, a store listing, screenshots, a privacy note and Play App Signing",
         "store items: app name Tamaphony; icon files/tamaphony/icons/icon-512.png and launcher mipmaps from the maskable icon; screenshots in files/tamaphony; privacy note in files/android/PRIVACY.md and on android.html; signing key held privately by the owner outside the repository (alias tamaphony-release-v2)",
         "the fresh release build is checked: gradle assembleRelease builds with release-only credentials; aapt2 badging shows package com.treytomes.tamaphony, versionName 2.0.0, versionCode 6, minSdk 24, targetSdk 35 and no permissions; apksigner verifies the v2 signature and the expected new signer; the APK holds 126 sprites, 5 icons, lcd-demo.html, rules.js, rules.json, simulation.js, sfx.js and manifest.webmanifest, and the bundled bytes match files/tamaphony; audit_rules.py checks BUILD-INFO.json, the APK and android.html and rejects old keys and committed key files",
-        "the web page service worker cache is tamaphony-v47 and caches android.html; the Android shell does not use the service worker",
-        "version 2.0.0 (versionCode 6) is the fresh clean-key release: no gameplay, save, sound or sprite change, the APK still bundles 137 assets (126 sprites, 5 icons) and the page cache is tamaphony-v47"
+        "the web page service worker cache is tamaphony-v48 and caches android.html; the Android shell does not use the service worker",
+        "version 2.0.0 (versionCode 6) is the fresh clean-key release: no gameplay, save, sound or sprite change, the APK still bundles 137 assets (126 sprites, 5 icons) and the page cache is tamaphony-v48"
       ],
       "source": "MainActivity.java (serveBundledAsset, enterImmersive, onPause, onPageFinished), files/android/app/build.gradle (syncWebAssets), files/android/publish_apk.py, files/tamaphony/android.html"
     },
@@ -2584,7 +2621,8 @@
         "messRoom (Issue #21) draws the mess as a pixel pile on the floor of the pixel display (#gameMess) at the bottom-left inside #gameLcd, with an ink outline and multiply blend, visible on every LCD color and during the sick blink",
         "the corner badge card is gone: the pile is part of the room scene behind the pet, and a transparent expanded hit area keeps a full button-sized tap target around the pile on small screens",
         "tap-to-clean (R21) and the mess rules (R19, R20, R22-R24) do not change: 3 Feeds while clean add the mess, an awake dirty pet loses 1 extra Joy per second, and the call rules stay the same",
-        "the pile wiggle turns off with prefers-reduced-motion: reduce; the mess is visual only: no Care, Joy, timer, grade, save field, sound or sprite change, and no sprite is added (the sprite count stays 126); the Play tip adds the mess room sentence; Sprite demo is unchanged (R18)"
+        "the pile wiggle turns off with prefers-reduced-motion: reduce; the mess is visual only: no Care, Joy, timer, grade, save field, sound or sprite change, and no sprite is added (the sprite count stays 126); the Play tip adds the mess room sentence; Sprite demo is unchanged (R18)",
+        "Issue #30 later adds the persistent mess call (R56) at 100 dirty awake seconds; the mess and clean rules here stay the same"
       ],
       "source": "renderGame(), cleanMess()"
     },
@@ -2660,6 +2698,28 @@
         "the pet keeps running on Play, Pet and Guide; only Sprite demo pauses the clock (R02); leaving Play ends an active rhythm round (R37); no gameplay, save field, sound or sprite changes, and no sprite is added (the sprite count stays 126)"
       ],
       "source": "showView(), renderGame(), fitStage(), layoutGrid(), gameTick(), askNewEgg(), #menuBtn, #appMenu, #demoBack, #gameHatch"
+    },
+    {
+      "id": "R56-MESS-CALL",
+      "scope": "play",
+      "when": [
+        "stage is baby, child, teen or adult (feedAllowed)",
+        "the pet is dirty and awake: pet.dirty is true; pet.asleep is false",
+        "care > 0 (not sick)",
+        "pet.messAwakeTime reaches mess.callAfterAwakeSeconds (100) dirty awake seconds"
+      ],
+      "then": [
+        "track messAwakeTime: +elapsed while dirty, awake and healthy (offline included), capped at 100; it pauses while asleep or sick and resets to 0 when clean, on a new egg, at the angel and on a non-feed stage",
+        "start a persistent \"mess\" call: callReason := \"mess\", callTime := 0, show the call bubble, play the pet voice once and emit call event reason \"mess\"",
+        "priority at the call step: hungry (Care < 30) beats mess, and mess beats bored (Joy < 30); a mess call replaces a bored call without a sulk, and a hungry pet replaces a mess call with a hungry call; hungry and bored calls still need callCooldown 0 to start, while a mess call ignores callCooldown",
+        "a mess call ignores attentionCall.giveUpSeconds: callTime stays 0 and it never sulks or sets callCooldown",
+        "the mess call stays until the mess is cleaned (R21), the pet falls asleep, gets sick (Care <= 0), becomes an angel or starts a new egg; if still dirty and at 100 s awake when the pet wakes or the hungry call clears, the mess call starts again",
+        "tapping the pet during a mess call does not answer it: no Joy, no cooldown and no end (R23); the status line shows \"Clean the mess!\" with no \"Tap the pet to answer.\"",
+        "the mess call changes no Care, Joy, grade, growth or sleep number; the R20 mess Joy drain stays the same",
+        "saved as messAwakeTime and callReason \"mess\"; older saves load messAwakeTime 0; an egg or angel loads messAwakeTime 0 and no mess call",
+        "runs offline under R29; Sprite demo has none"
+      ],
+      "source": "simulation.js step(), feed(), cleanMess(), petTap(), renderGame(), startGame(), loadGame(), saveGame(), replay_interface.js"
     }
   ]
 }

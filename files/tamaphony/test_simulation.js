@@ -36,6 +36,7 @@ function basePet(overrides) {
       zeroTime: 0,
       dirty: false,
       feedCount: 0,
+      messAwakeTime: 0,
       callReason: "",
       callTime: 0,
       callCooldown: 0,
@@ -412,6 +413,111 @@ scenario("Kind Heart gifts and attention calls start, clear, cool down and sulk"
   assert.equal(bored.state.pet.callReason, "bored", "Joy under 30 starts a bored call");
 });
 
+scenario("persistent mess call starts at 100 dirty awake seconds, persists and prioritizes", () => {
+  const justBefore = SIM.step(
+    state({ stage: "baby", timer: 20, dirty: true, messAwakeTime: 99.8, age: 10 }, 80, 80),
+    F, 0.1, { offline: false }
+  );
+  close(justBefore.state.pet.messAwakeTime, 99.9, 1e-9, "dirty awake time just before 100 s");
+  assert.equal(justBefore.state.pet.callReason, "", "no mess call just before 100 s");
+  assert.ok(!justBefore.events.some((ev) => ev.type === "call"), "no call event just before 100 s");
+
+  const trace = SIM.createTrace({ limit: 100 });
+  const at = SIM.step(
+    state({ stage: "baby", timer: 20, dirty: true, messAwakeTime: 99.95, age: 10 }, 80, 80),
+    F, 0.1, { offline: false, trace: trace }
+  );
+  close(at.state.pet.messAwakeTime, 100, 1e-9, "dirty awake time caps at 100 s");
+  assert.equal(at.state.pet.callReason, "mess", "mess call starts at 100 dirty awake seconds");
+  assert.equal(at.state.pet.callTime, 0, "mess call starts at callTime 0");
+  assert.ok(at.events.some((ev) => ev.type === "call" && ev.reason === "mess"),
+    "mess call emits a call event with reason mess");
+  const traced = trace.entries.find((entry) => entry.rule === "R56-MESS-CALL");
+  assert.ok(traced && traced.changes.callReason === "mess", "mess call start has an R56 trace entry");
+
+  const stay = SIM.step(
+    state({ stage: "baby", timer: 20, dirty: true, messAwakeTime: 100, callReason: "mess", callTime: 0, age: 10 }, 70, 70),
+    F, 12, { offline: false }
+  );
+  assert.equal(stay.state.pet.callReason, "mess", "mess call persists past the 10 s give-up time");
+  assert.equal(stay.state.pet.callTime, 0, "mess call clock stays 0");
+  assert.equal(stay.state.pet.callCooldown, 0, "mess call never sets a cooldown");
+  assert.ok(!stay.events.some((ev) => ev.type === "sulk"), "mess call never sulks");
+  close(stay.state.joy, 70 - (F.play.joyDecayPerSecond + F.mess.joyDecayExtraPerSecond) * 12, 1e-9,
+    "mess call adds no Joy loss beyond decay and the R20 mess drain");
+
+  const clean = SIM.step(
+    state({ stage: "baby", timer: 20, dirty: false, messAwakeTime: 100, callReason: "mess", callTime: 0, age: 10 }, 80, 80),
+    F, 0.1, { offline: false }
+  );
+  assert.equal(clean.state.pet.messAwakeTime, 0, "a clean pet resets mess awake time");
+  assert.equal(clean.state.pet.callReason, "", "a clean pet ends the mess call");
+  assert.equal(clean.state.pet.callTime, 0, "a clean pet resets the mess call clock");
+
+  const nap = SIM.step(
+    state({ stage: "baby", timer: 20, dirty: true, messAwakeTime: 99.9, asleep: true, sleepTimer: 10,
+      callReason: "mess", callTime: 0, age: 10 }, 80, 80),
+    F, 0.1, { offline: false }
+  );
+  close(nap.state.pet.messAwakeTime, 99.9, 1e-9, "mess awake time pauses while asleep");
+  assert.equal(nap.state.pet.callReason, "", "sleep ends the mess call quietly");
+  assert.ok(!nap.events.some((ev) => ev.type === "call"), "sleep starts no mess call");
+
+  const sick = SIM.step(
+    state({ stage: "baby", timer: 20, dirty: true, messAwakeTime: 50, callReason: "mess", callTime: 0, age: 10 }, 0, 80),
+    F, 0.1, { offline: false }
+  );
+  close(sick.state.pet.messAwakeTime, 50, 1e-9, "mess awake time pauses while sick");
+  assert.equal(sick.state.pet.callReason, "", "sickness ends the mess call");
+
+  const hungryFirst = SIM.step(
+    state({ stage: "baby", timer: 20, dirty: true, messAwakeTime: 100, age: 10 }, 25, 70),
+    F, 0.1, { offline: false }
+  );
+  assert.equal(hungryFirst.state.pet.callReason, "hungry", "hungry beats the mess call");
+
+  const messToHungry = SIM.step(
+    state({ stage: "baby", timer: 20, dirty: true, messAwakeTime: 100, callReason: "mess", callTime: 0, age: 10 }, 25, 70),
+    F, 0.1, { offline: false }
+  );
+  assert.equal(messToHungry.state.pet.callReason, "hungry", "hunger replaces an active mess call");
+  assert.ok(messToHungry.events.some((ev) => ev.type === "call" && ev.reason === "hungry"),
+    "hunger replacement emits a hungry call event");
+
+  const hungryToMess = SIM.step(
+    state({ stage: "baby", timer: 20, dirty: true, messAwakeTime: 100, callReason: "hungry", callTime: 5, age: 10 }, 35, 70),
+    F, 0.1, { offline: false }
+  );
+  assert.equal(hungryToMess.state.pet.callReason, "mess", "the mess call starts when the hungry call clears");
+
+  const messBeatsBored = SIM.step(
+    state({ stage: "baby", timer: 20, dirty: true, messAwakeTime: 100, age: 10 }, 70, 25),
+    F, 0.1, { offline: false }
+  );
+  assert.equal(messBeatsBored.state.pet.callReason, "mess", "the mess call beats a bored call");
+
+  const boredToMess = SIM.step(
+    state({ stage: "baby", timer: 20, dirty: true, messAwakeTime: 99.95, callReason: "bored", callTime: 5, age: 10 }, 70, 25),
+    F, 0.1, { offline: false }
+  );
+  assert.equal(boredToMess.state.pet.callReason, "mess", "a mess call replaces a bored call");
+  assert.ok(boredToMess.events.some((ev) => ev.type === "call" && ev.reason === "mess"),
+    "bored replacement emits a mess call event");
+  assert.ok(!boredToMess.events.some((ev) => ev.type === "sulk"), "a bored call gives way without a sulk");
+
+  const ignoresCooldown = SIM.step(
+    state({ stage: "baby", timer: 20, dirty: true, messAwakeTime: 100, callCooldown: 5, age: 10 }, 70, 25),
+    F, 0.1, { offline: false }
+  );
+  assert.equal(ignoresCooldown.state.pet.callReason, "mess", "the mess call starts even during call cooldown");
+
+  const offlineMess = SIM.step(
+    state({ stage: "baby", timer: 20, dirty: true, messAwakeTime: 99.95, age: 10 }, 80, 80),
+    F, 0.1, { offline: true }
+  );
+  assert.equal(offlineMess.state.pet.callReason, "mess", "a mess call can start offline");
+});
+
 scenario("offline sickness, angel, sleep, gift and calls use the same rules", () => {
   const offlineSick = SIM.step(
     state({ stage: "baby", timer: 20, age: 10, zeroTime: 7.95 }, 0, 50),
@@ -443,7 +549,7 @@ scenario("real Play page and plain simulation give the same sickness and call st
   );
   game.advance(0.1);
   const page = game.flush();
-  for (const key of ["zeroTime", "fullness", "callTime", "callCooldown", "timer"]) {
+  for (const key of ["zeroTime", "fullness", "messAwakeTime", "callTime", "callCooldown", "timer"]) {
     close(page[key], plain.state.pet[key], 1e-9, `page and simulation ${key}`);
   }
   for (const key of ["callReason", "asleep", "stage"]) {

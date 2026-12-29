@@ -1076,6 +1076,7 @@ def build_demo_options():
     live_average = FACTS["liveAverage"]
     checkpoints = FACTS["checkpoints"]
     memories = FACTS["memories"]
+    mess_call = FACTS["messCall"]
     play_feed_joy = FACTS["play"]["feed"]["joyGain"]
 
     def time_short(sec):
@@ -1209,6 +1210,7 @@ def build_demo_options():
             "Calls, sleep and offline time",
             points=[
                 call_text,
+                mess_call["tip"],
                 f"After {sleep['sleepyAfterAwakeSeconds']} s awake, a {sleep['sleepSeconds']} s nap: Care drains slower, Joy refills; tap to wake.",
                 FACTS["sleepDim"]["tip"],
                 offline_text,

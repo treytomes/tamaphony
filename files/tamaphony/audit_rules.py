@@ -173,10 +173,10 @@ def main():
         "R41-PLAYTEST-PASS", "R42-PLAY-COOLDOWN", "R43-ANDROID-APP", "R44-GRADE-LINE",
         "R45-LIVE-AVERAGE", "R46-ADULT-WARNING", "R47-OFFLINE-GROWTH", "R48-ROOM-PROPS",
         "R49-PET-MOVEMENT", "R50-MESS-ROOM", "R51-LINE-HOME", "R52-FLOOR-ROOM",
-        "R53-ALIGN-GRID", "R54-SLEEP-DIM", "R55-APP-SHELL",
+        "R53-ALIGN-GRID", "R54-SLEEP-DIM", "R55-APP-SHELL", "R56-MESS-CALL",
     ]
     check(rule_ids[-len(added_rules):] == added_rules,
-          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement, mess room, line home, floor room, align grid sleep dim and app shell rules R19-R55")
+          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement, mess room, line home, floor room, align grid sleep dim, app shell and mess call rules R19-R56")
     for rule in rules["rules"]:
         if rule["id"] in added_rules:
             want_scope = "both" if rule["id"] in ("R40-PATH-CHECK", "R41-PLAYTEST-PASS", "R43-ANDROID-APP", "R44-GRADE-LINE", "R55-APP-SHELL") else "play"
@@ -189,7 +189,7 @@ def main():
                 "Offline time skips growth stages", "Add props as the pet grows", "Let the pet move around the screen",
                 "Show the mess in the room", "A home for each pet line", "Pixel floor in the extra room",
                 "Align the screen grid with the pet pixels", "Dim the screen during sleep",
-                "Redesign the app shell for a normal Android app look"):
+                "Redesign the app shell for a normal Android app look", "Call after 100 dirty awake seconds"):
         check(done in backlog, f"BACKLOG.md must record the done task: {done}")
     check(len(re.findall(r"- \[ \] (.+)", backlog)) == 0,
           "BACKLOG.md must not keep built ideas as open checkboxes")
@@ -329,9 +329,14 @@ def main():
     check(isinstance(mess["feedsPerMess"], int) and mess["feedsPerMess"] >= 1,
           "mess.feedsPerMess must be a positive integer")
     check(mess["joyDecayExtraPerSecond"] > 0, "mess extra Joy decay must be positive")
+    check(mess.get("callAfterAwakeSeconds") == 100, "mess.callAfterAwakeSeconds must be 100")
+    mess_call = facts.get("messCall", {})
+    check(mess_call.get("issue") == 30, "messCall must record Issue #30")
+    check(mess_call.get("rule") == "R56-MESS-CALL", "messCall.rule must name R56-MESS-CALL")
     for key in ("answerJoyGain", "giveUpSeconds", "sulkJoyLoss", "cooldownSeconds"):
         check(isinstance(call.get(key), (int, float)) and call[key] > 0, f"attentionCall.{key} must be positive")
-    check(call.get("reasons") == ["hungry", "bored"], "attention call reasons must be hungry and bored")
+    check(call.get("reasons") == ["hungry", "bored", "mess"],
+          "attention call reasons must be hungry, bored and mess")
     happy = reactions.get("happyBounce", {})
     refuse = reactions.get("refusePlay", {})
     sleepy = reactions.get("sleepyFace", {})
@@ -1096,6 +1101,8 @@ def main():
         "GIFT.joyGain": "joyGain: gift.joyGain || 0",
     }
     for token in ("F.mess.feedsPerMess", "F.mess.joyDecayExtraPerSecond", "const CALL = F.attentionCall",
+                  "const MESS_CALL_AFTER = F.mess.callAfterAwakeSeconds", "const MESS_CALL = F.messCall",
+                  "MESS_CALL.tip",
                   "CALL.answerJoyGain", "CALL.giveUpSeconds", "CALL.sulkJoyLoss", "CALL.cooldownSeconds",
                   'id="gameMess"', 'id="gameCall"', "function cleanMess", "function clearCallIfSatisfied",
                   "Tap the pet to answer.", "Clean the mess!",
@@ -1163,6 +1170,7 @@ def main():
     check('$("gamePlay").disabled = !F.stages[st].playAllowed || g.asleep' in html,
           "Play button must be disabled only for egg, angel and asleep (R31)")
     for field, load_expr in (("dirty", "s.dirty === true"), ("feedCount", "s.feedCount"),
+                             ("messAwakeTime", "s.messAwakeTime"),
                              ("callReason", "s.callReason"), ("callTime", "s.callTime"),
                              ("callCooldown", "s.callCooldown"), ("fullness", "s.fullness"),
                              ("asleep", "s.asleep === true"), ("sleepTimer", "s.sleepTimer"),
@@ -1266,14 +1274,14 @@ def main():
         f"An awake dirty pet loses Joy {mess['joyDecayExtraPerSecond']} point per second faster.",
         f"Attention call: an awake healthy baby, child, teen or adult calls when Care is under {care_warn}, "
         f"or else when Joy is under {joy_warn}.",
-        "The save also stores mess, attention call, stomach, stuffy timer, play cooldown, sleep state, trait timers, age, the memory card and the savedAt time; older saves load with clean defaults and no offline progress.",
+        "The save also stores mess (including `messAwakeTime`), attention call, stomach, stuffy timer, play cooldown, sleep state, trait timers, age, the memory card and the savedAt time; older saves load with clean defaults and no offline progress.",
         "While it is asleep, a tap wakes it early.",
         f"Tap the pet within {call['giveUpSeconds']} seconds to answer: +{call['answerJoyGain']} Joy, "
         f"then a {call['cooldownSeconds']}-second cooldown.",
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
-        "`R01` to `R55`", "BACKLOG.md",
-        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, petMovement, messRoom, lineHome, floor, grid, sleepDim, appShell, rulePilot, grades",
+        "`R01` to `R56`", "BACKLOG.md",
+        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, petMovement, messRoom, messCall, lineHome, floor, grid, sleepDim, appShell, rulePilot, grades",
         "The `gradeLine` fact block records the Feed-only grade line change (Issue #15), the re-graded playtest runs and the 230-second simulation rerun.",
         "The `liveAverage` fact block records the live stage average display (Issue #16).",
         "The `adultStatus` fact block records the adult warning status order (Issue #17).",
@@ -1281,6 +1289,7 @@ def main():
         "The `roomProps` fact block records the room props that grow with the pet (Issue #19).",
         "The `petMovement` fact block records the pet movement (Issue #20).",
         "The `messRoom` fact block records the mess pile on the floor of the display (Issue #21).",
+        "The `messCall` fact block records the persistent mess call after 100 dirty awake seconds (Issue #30).",
         "The `lineHome` fact block records the simple room for each pet line (Issue #22).",
         "The `floor` fact block records the pixel floor strip and its room items (Issue #23).",
         "The `grid` fact block records the pet-pixel Play screen grid and the floor and props aligned to it (Issue #24).",
@@ -1360,7 +1369,7 @@ def main():
     for token in ("R39-MEMORY-ANGEL", "tamaphony-angels-v1", "memories.headStartJoy", "memories.maxEntries",
                   "In memory of", "gameMemory", "lifespan", "traits", "Sprite demo"):
         check(token in rules_md, f"RULES.md must describe the memories details: {token}")
-    check("`R01` to `R55`" in rules_md, "RULES.md must number the rules R01 to R55")
+    check("`R01` to `R56`" in rules_md, "RULES.md must number the rules R01 to R55")
     check("growth path check" in rules_md, "RULES.md must list growth path check in the facts")
     check("### Added in this pass (growth path check)" in rules_md,
           "RULES.md must record the growth path check pass")
@@ -1508,7 +1517,7 @@ def main():
                   "DOM storage", "localStorage", "immersive", "pagehide", "allowBackup is false",
                   "in-android-app", "APK Signature Scheme v2", "publish_apk.py", "BUILD-INFO.json",
                   "direct APK download now", "Google Play later", "Play App Signing", "Play Console account",
-                  "tamaphony-v47", "store items", "aapt2", "apksigner", "126 sprites", "5 icons", "R01-R42",
+                  "tamaphony-v48", "store items", "aapt2", "apksigner", "126 sprites", "5 icons", "R01-R42",
                   "version 2.0.0", "tamaphony-2.0.0.apk", "v2.0.0", "137 assets", "simulation.js", "clean-key release",
                   "no migration", "uninstalled", "outside the repository", "protected release environment",
                   "ANDROID_KEYSTORE_BASE64", "ANDROID_RELEASE_SIGNER_SHA256", "tamaphony-release-v2",
@@ -1552,7 +1561,7 @@ def main():
             check(old_token not in site_android, f"site/public/android.html must not show the old download: {old_token}")
     site_sw_path = os.path.join(site_public, "sw.js")
     if os.path.isfile(site_sw_path):
-        check("tamaphony-v47" in read(site_sw_path), "site/public/sw.js must use tamaphony-v47")
+        check("tamaphony-v48" in read(site_sw_path), "site/public/sw.js must use tamaphony-v48")
     site_version_path = os.path.join(site_public, "version.json")
     if os.path.isfile(site_version_path):
         check(json.loads(read(site_version_path)).get("version") == "2.0.0",
@@ -1730,7 +1739,7 @@ def main():
     check("Android app" in rules_md.split("## Audit findings")[0], "RULES.md must list Android app in the facts")
     for token in ("clean-key", "2.0.0", "versionCode 6", "outside the repository", "protected release environment",
                   "TAMAPHONY_KEYSTORE", "ANDROID_RELEASE_SIGNER_SHA256", "no migration", "uninstalled",
-                  "tamaphony-2.0.0.apk", "tamaphony-v47", "publish_apk.py", "apksigner",
+                  "tamaphony-2.0.0.apk", "tamaphony-v48", "publish_apk.py", "apksigner",
                   "old APK", "not built yet"):
         check(token in rules_md, f"RULES.md must describe the clean-key preparation: {token}")
     for token in ("R43-ANDROID-APP", "Issue #14", "PRIVACY.md", "136 assets", "126 sprites", "API 30",
@@ -1742,11 +1751,11 @@ def main():
           "BACKLOG.md must not keep the Android app in the open ideas")
     for token in ("files/android/", "files/tamaphony/android.html", "independent Android app", "WebView shell",
                   "no INTERNET permission", "Google Play", "Play App Signing", "PRIVACY.md",
-                  "outside the repository", "androidApp", "`R01` to `R55`", "tamaphony-2.0.0.apk", "v2.0.0",
+                  "outside the repository", "androidApp", "`R01` to `R56`", "tamaphony-2.0.0.apk", "v2.0.0",
                   "build_web.py", "test_web_build.py", "web.yml", "--sync-site"):
         check(token in readme, f"README is missing the Android app fact: {token!r}")
-    check('"./android.html"' in sw and "tamaphony-v47" in sw,
-          "sw.js must cache ./android.html under tamaphony-v47")
+    check('"./android.html"' in sw and "tamaphony-v48" in sw,
+          "sw.js must cache ./android.html under tamaphony-v48")
     for token in ('id="gameAndroidLink"', 'href="android.html"', ".in-android-app .game-android"):
         check(token in html, f"lcd-demo.html must contain: {token}")
 
@@ -2627,7 +2636,7 @@ def main():
     check("### Started in this pass (Play tick slice, Issue #33)" in rules_md,
           "RULES.md must record the second simulation slice pass")
     for token in ("second slice", "sickness", "angel", "sleep", "gift", "attention call",
-                  "events", "tamaphony-v47"):
+                  "events", "tamaphony-v48"):
         check(token in rules_md, f"RULES.md must describe the Play tick slice: {token}")
     for token in ("R11-SICK", "R12-ANGEL", "R26-SLEEP-START", "R24-CALL-SULK", "R22-ATTENTION-CALL",
                   "facts.sleep.joyRefillPerSecond", "facts.attentionCall.giveUpSeconds",
@@ -2635,22 +2644,22 @@ def main():
         check(token in sim_src, f"simulation.js must own the Play tick phase: {token}")
     for token in ("g.zeroTime += dt", "g.sleepiness + dt", "recordPageTrace"):
         check(token not in html, f"the Play page must not keep the old tick implementation: {token}")
-    for token in ("second slice", "tamaphony-v47"):
+    for token in ("second slice", "tamaphony-v48"):
         check(token in readme, f"README must describe the Play tick slice: {token}")
     check("### Added in this pass (one web build, Issue #29)" in rules_md,
           "RULES.md must record the one web build pass")
-    for token in ("build_web.py", "--sync-site", "--check", "test_web_build.py", "web.yml", "tamaphony-v47"):
+    for token in ("build_web.py", "--sync-site", "--check", "test_web_build.py", "web.yml", "tamaphony-v48"):
         check(token in rules_md, f"RULES.md must describe the one web build details: {token}")
     check("### Added in this pass (normal Android app shell)" in rules_md,
           "RULES.md must record the normal Android app shell pass")
-    check("tamaphony-v47" in rules_md, "RULES.md must state the current cache version tamaphony-v47")
+    check("tamaphony-v48" in rules_md, "RULES.md must state the current cache version tamaphony-v48")
     for token in ("R55-APP-SHELL", "appShell", "Issue #26", "56 px top bar", "64 px bottom bar",
-                  "Play, Pet and Guide", "Hatch a new egg", "#newEggConfirm", "tamaphony-v47"):
+                  "Play, Pet and Guide", "Hatch a new egg", "#newEggConfirm", "tamaphony-v48"):
         check(token in rules_md, f"RULES.md must describe the app shell details: {token}")
     check("Redesign the app shell for a normal Android app look" in backlog and
           "[#26](https://github.com/treytomes/tamaphony/issues/26)" in backlog,
           "BACKLOG.md must record the app shell task with Issue #26")
-    for token in ("R55-APP-SHELL", "appShell", "Issue #26", "tamaphony-v47", "Play, Pet and Guide", "normal Android app"):
+    for token in ("R55-APP-SHELL", "appShell", "Issue #26", "tamaphony-v48", "Play, Pet and Guide", "normal Android app"):
         check(token in readme, f"README must describe the app shell: {token}")
     for token in ("- App shell:", "Hatch a new egg", "chapter" if False else "Sprite demo opens only from the menu"):
         check(token in readme, f"README must describe the app shell use: {token}")
@@ -2696,12 +2705,12 @@ def main():
           "RULES.md must record the executable rule pilot pass")
     for token in ("R20-MESS-DRAIN", "RULE_DEFINITIONS", "evaluateRule", "describeRule",
                   'ruleRef: "executable"', "Clearer and easier to test", "test_r20_rule.js",
-                  "MESS_JOY_DECAY", "tamaphony-v47"):
+                  "MESS_JOY_DECAY", "tamaphony-v48"):
         check(token in rules_md, f"RULES.md must describe the executable rule pilot: {token}")
     check("Pilot one executable JavaScript rule using the existing dirty-pet Joy penalty" in backlog and
           "[#36](https://github.com/treytomes/tamaphony/issues/36)" in backlog,
           "BACKLOG.md must record the executable rule pilot task with Issue #36")
-    for token in ("test_r20_rule.js", "rulePilot", "Issue #36", "structured executable rule", "tamaphony-v47"):
+    for token in ("test_r20_rule.js", "rulePilot", "Issue #36", "structured executable rule", "tamaphony-v48"):
         check(token in readme, f"README must describe the executable rule pilot: {token}")
 
     # ---- Version 1.4.0 release (app shell) ---------------------------------
@@ -2711,6 +2720,59 @@ def main():
                   "tamaphony-1.4.0.apk", "v1.4.0", "tamaphony-v40", "app shell",
                   "136 bundled assets"):
         check(token in rules_md, f"RULES.md must describe the v1.4.0 release details: {token}")
+
+    # ---- Persistent mess call (R56, Issue #30) ------------------------------
+    for key in ("issue", "rule", "priority", "persistent", "clearsOn", "noSulk", "noAnswer", "saveField", "tip", "note"):
+        check(key in mess_call, f"messCall fact is missing {key}")
+    check(mess_call.get("priority") == ["hungry", "mess", "bored"],
+          "messCall.priority must be hungry, mess, bored")
+    check(mess_call.get("persistent") is True, "messCall.persistent must be true")
+    check(mess_call.get("noSulk") is True and mess_call.get("noAnswer") is True,
+          "messCall must record no sulk and no answer")
+    check(mess_call.get("saveField") == "messAwakeTime", "messCall.saveField must be messAwakeTime")
+    check("100 s awake" in mess_call.get("tip", "") and "clean" in mess_call.get("tip", ""),
+          "messCall.tip must describe the mess call")
+    for token in ("Issue #30", "messAwakeTime", "hungry > mess > bored", "R21", "R20", "offline", "Sprite demo"):
+        check(token in mess_call.get("note", ""), f"messCall.note must state: {token}")
+    r56 = next((r for r in rules["rules"] if r["id"] == "R56-MESS-CALL"), {})
+    r56_text = json.dumps(r56, ensure_ascii=False)
+    check(r56.get("scope") == "play", "R56-MESS-CALL must have scope play")
+    for token in ("R56-MESS-CALL", "mess.callAfterAwakeSeconds (100)", "messAwakeTime",
+                  "priority", "hungry", "bored", "attentionCall.giveUpSeconds", "never sulks",
+                  "R21", "R29", "replay_interface.js"):
+        check(token in r56_text, f"R56-MESS-CALL must state: {token}")
+    for token in ("pet.messAwakeTime", "facts.mess.callAfterAwakeSeconds", "R56-MESS-CALL",
+                  "facts.gauges.care.warnBelow", "facts.gauges.joy.warnBelow"):
+        check(token in sim_src, f"simulation.js must implement the mess call detail: {token}")
+    for token in ('const MESS_CALL_AFTER = F.mess.callAfterAwakeSeconds', 'const MESS_CALL = F.messCall',
+                  'MESS_CALL.tip', 'messAwakeTime: g.messAwakeTime', 's.messAwakeTime',
+                  'g.messAwakeTime = 0', 'clearCallIfSatisfied()',
+                  'callNote = calling && g.callReason !== "mess"',
+                  'if (g.callReason === "hungry" || g.callReason === "bored")',
+                  'if (callReason === "mess" && (!dirty || messAwakeTime < MESS_CALL_AFTER)) callReason = "";'):
+        check(token in html, f"lcd-demo.html must implement the mess call detail: {token}")
+    replay_src = read(os.path.join(HERE, "replay_interface.js"))
+    for token in ('"messAwakeTime"', "facts.mess.callAfterAwakeSeconds",
+                  "must be 0 while the pet is clean", "must be 0 in stage",
+                  "cannot be mess", "must be 0 during a mess call"):
+        check(token in replay_src, f"replay_interface.js must implement the mess call detail: {token}")
+    for fname, token in (("test_simulation.js", "persistent mess call starts at 100 dirty awake seconds"),
+                         ("test_trace.js", "R56-MESS-CALL"),
+                         ("test_replay.js", "dirty mess call snapshot replays"),
+                         ("test_gameplay.js", "persistent mess call on the real Play page")):
+        check(token in read(os.path.join(HERE, fname)), f"{fname} must test the persistent mess call")
+    check("### Started in this pass (mess call, Issue #30)" in rules_md,
+          "RULES.md must record the mess call pass")
+    for token in ("R56-MESS-CALL", "messCall", "Issue #30", "messAwakeTime", "hungry > mess > bored",
+                  "100 s awake", "Sprite demo", "tamaphony-v48"):
+        check(token in rules_md, f"RULES.md must describe the mess call details: {token}")
+    check("Call after 100 dirty awake seconds" in backlog and
+          "[#30](https://github.com/treytomes/tamaphony/issues/30)" in backlog,
+          "BACKLOG.md must record the mess call task with Issue #30")
+    for token in ("R56-MESS-CALL", "messCall", "Issue #30", "messAwakeTime", "hungry > mess > bored",
+                  "tamaphony-v48"):
+        check(token in readme, f"README must describe the mess call: {token}")
+    check("tamaphony-v48" in sw, "sw.js must use the current cache tamaphony-v48")
 
     return report()
 
