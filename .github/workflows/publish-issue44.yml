@@ -44,6 +44,8 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -- .github/workflows/android.yml .github/workflows/web.yml
+          rm -rf files/tamaphony/__pycache__
           git rm -q .github/workflows/publish-issue44.yml
           git add -A
           git commit -m "Add save files, preview and recovery copies (#44)"
