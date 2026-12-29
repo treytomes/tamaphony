@@ -21,7 +21,7 @@ jobs:
           curl -fsSL "https://envs.sh/It8WBeCA.xz" -o /tmp/save44.patch.xz
           echo "ef3554934287c77af86222104a644572e5c36ee107c0ab66feb846d3b43fd99f  /tmp/save44.patch.xz" | sha256sum -c -
           xz -dc /tmp/save44.patch.xz > /tmp/save44.patch
-          git apply --binary /tmp/save44.patch
+          git apply --binary --unidiff-zero /tmp/save44.patch
           python3 files/tamaphony/build_sprites.py
           python3 files/tamaphony/build_web.py --sync-site
       - name: Run checks
