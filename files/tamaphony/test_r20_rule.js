@@ -221,10 +221,10 @@ scenario("dirty awake pet loses extra Joy once and the trace shows the executabl
 scenario("clean, asleep, egg and angel cases keep the old behavior", () => {
   const asleepTrace = SIM.createTrace({ limit: 100 });
   const asleep = SIM.step(
-    simState({ stage: "baby", dirty: true, asleep: true, careSum: 500, careTime: 10 }, 60, 70),
+    simState({ stage: "baby", dirty: true, asleep: true, sleepTimer: 12, careSum: 500, careTime: 10 }, 60, 70),
     F, 0.1, { offline: false, trace: asleepTrace }
   );
-  close(asleep.state.joy, 70, 1e-9, "asleep Joy does not decay");
+  close(asleep.state.joy, 70 + F.sleep.joyRefillPerSecond * 0.1, 1e-9, "asleep Joy refills instead of decaying");
   close(asleep.state.care, 59.97, 1e-9, "asleep Care decay unchanged");
   const asleepEntry = r20Entries(asleepTrace)[0];
   assert.equal(asleepEntry.decision, "no extra Joy drain: pet.asleep is false failed");

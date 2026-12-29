@@ -1873,7 +1873,7 @@
         "care 0 wakes a sleeping pet with no Joy loss (R27), so the sick state replaces sleep and Feed becomes available",
         "Sprite demo free mode shows sick at care 0 but has no angel clock; growth mode runs R12"
       ],
-      "source": "gameTick(), tick(), renderGame(), currentSprite()"
+      "source": "simulation.js step(), gameTick(), renderGame(), currentSprite()"
     },
     {
       "id": "R12-ANGEL",
@@ -1890,7 +1890,7 @@
         "sick clock resets to 0 only when care > 0 (digestion raises care above 0 after feeding, or the Shy Start care cushion), or on a new egg (R01); a new stage does not reset it (R13)",
         "in the Play screen the angel state replaces Feed and Play with the Hatch a new egg button, which opens the Pet tab at the New egg card (R55)"
       ],
-      "source": "gameTick(), tick()"
+      "source": "simulation.js step(), evolveGame(), renderGame()"
     },
     {
       "id": "R13-GROWTH-BEFORE-ANGEL",
@@ -1905,7 +1905,7 @@
         "if growth raised care above 0 (Shy Start care cushion, R34), the sick clock clears as in R12",
         "tick order is decay -> mess -> digest -> growth -> sick -> angel -> sleep -> call"
       ],
-      "source": "gameTick(), tick()"
+      "source": "simulation.js step(), gameTick(), evolveGame()"
     },
     {
       "id": "R14-ADULT",
@@ -2061,7 +2061,7 @@
         "the cooldown ticks down while the stage is baby, child, teen or adult and care > 0, awake or asleep",
         "trait modifier (R34): Quiet Step adds 2 seconds to the give-up time (12 s instead of 10 s)"
       ],
-      "source": "gameTick(), clearCallIfSatisfied(), startGame(), loadGame(), renderGame()"
+      "source": "simulation.js step(), clearCallIfSatisfied(), startGame(), loadGame(), renderGame()"
     },
     {
       "id": "R23-CALL-ANSWER",
@@ -2091,7 +2091,7 @@
         "save and flash 'Hmph.'",
         "this runs in the call step after angel; a pet that is sick or angel does not sulk"
       ],
-      "source": "gameTick(), renderGame()"
+      "source": "simulation.js step(), evolveGame(), renderGame()"
     },
     {
       "id": "R25-DIGEST",
@@ -2125,7 +2125,7 @@
         "growth does not reset sleepiness or an active sleep; a new egg resets sleepiness to 0, asleep false and the sleep timer to 0",
         "trait modifier (R34): Daydreamer adds 3 seconds to each nap (23 s instead of 20 s)"
       ],
-      "source": "gameTick(), playWithPet(), startGame(), loadGame(), renderGame()"
+      "source": "simulation.js step(), playWithPet(), startGame(), loadGame(), renderGame()"
     },
     {
       "id": "R27-SLEEP-EFFECTS",
@@ -2143,7 +2143,7 @@
         "if care reaches 0, wake at once with no Joy penalty so sickness and feeding take over; clear the call quietly",
         "while asleep the live pill is ASLEEP; tapping the pet runs R28; a new egg resets sleep and an angel clears it"
       ],
-      "source": "gameTick(), renderGame(), startGame(), loadGame()"
+      "source": "simulation.js step(), gameTick(), renderGame(), startGame(), loadGame()"
     },
     {
       "id": "R28-SLEEP-WAKE",
@@ -2185,7 +2185,7 @@
         "offline time counts in the pet's age (R39); an offline angel adds one R39 memory (name, lineage, traits, lifespan) to the local list with no flash or sound, and the next new egg can use it for the +5 Joy head start",
         "the Play cooldown (R42) counts down during catch-up too, but no Play taps happen offline, so no new cooldown starts and no Play is refused there"
       ],
-      "source": "loadGame(), applyOffline(), stepGame(), saveGame(), defaultAge()"
+      "source": "simulation.js step(), loadGame(), applyOffline(), stepGame(), saveGame(), defaultAge()"
     },
     {
       "id": "R30-HAPPY-BOUNCE",
@@ -2282,7 +2282,7 @@
         "Play Joy and Care cost changes apply once when a rhythm round starts (R37); the first-Play flag (stagePlayed) is set when a round starts and resets at each new stage, a new egg and an angel; the Shy cushion flag (shyBonus) is saved and resets on a new egg and an angel; the gift timer starts at 0 on a new egg and is saved; a refused Play does not set the first-Play flag",
         "Sprite demo has no traits and no trait effects"
       ],
-      "source": "traitBonus(), traitEffect(), playWithPet(), stepGame(), renderGame()"
+      "source": "traitBonus(), traitEffect(), traitEffectFor(), playWithPet(), stepGame(), simulation.js step(), renderGame()"
     },
     {
       "id": "R35-FAVORITE-LINEAGE",
@@ -2476,8 +2476,8 @@
         "publish decision: direct APK download now from GitHub release v2.0.0 (asset tamaphony-2.0.0.apk), linked from android.html and the game page; old releases signed with the retired key are not current downloads; Google Play later: it needs the owner's Play Console account, a one-time fee, a store listing, screenshots, a privacy note and Play App Signing",
         "store items: app name Tamaphony; icon files/tamaphony/icons/icon-512.png and launcher mipmaps from the maskable icon; screenshots in files/tamaphony; privacy note in files/android/PRIVACY.md and on android.html; signing key held privately by the owner outside the repository (alias tamaphony-release-v2)",
         "the fresh release build is checked: gradle assembleRelease builds with release-only credentials; aapt2 badging shows package com.treytomes.tamaphony, versionName 2.0.0, versionCode 6, minSdk 24, targetSdk 35 and no permissions; apksigner verifies the v2 signature and the expected new signer; the APK holds 126 sprites, 5 icons, lcd-demo.html, rules.js, rules.json, simulation.js, sfx.js and manifest.webmanifest, and the bundled bytes match files/tamaphony; audit_rules.py checks BUILD-INFO.json, the APK and android.html and rejects old keys and committed key files",
-        "the web page service worker cache is tamaphony-v46 and caches android.html; the Android shell does not use the service worker",
-        "version 2.0.0 (versionCode 6) is the fresh clean-key release: no gameplay, save, sound or sprite change, the APK still bundles 137 assets (126 sprites, 5 icons) and the page cache is tamaphony-v46"
+        "the web page service worker cache is tamaphony-v47 and caches android.html; the Android shell does not use the service worker",
+        "version 2.0.0 (versionCode 6) is the fresh clean-key release: no gameplay, save, sound or sprite change, the APK still bundles 137 assets (126 sprites, 5 icons) and the page cache is tamaphony-v47"
       ],
       "source": "MainActivity.java (serveBundledAsset, enterImmersive, onPause, onPageFinished), files/android/app/build.gradle (syncWebAssets), files/android/publish_apk.py, files/tamaphony/android.html"
     },

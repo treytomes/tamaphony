@@ -1088,6 +1088,12 @@ def main():
         'traitBonus("joyDecayDelta")': 'traitBonus(pet, facts, "joyDecayDelta")',
         "g.memorial = null": "pet.memorial = null",
         "if (g.playCooldown < 1e-6) g.playCooldown = 0;": "if (pet.playCooldown < 1e-6) pet.playCooldown = 0;",
+        "SLEEP.joyRefillPerSecond": "facts.sleep.joyRefillPerSecond",
+        "CALL.sulkJoyLoss": "facts.attentionCall.sulkJoyLoss",
+        'traitBonus("sleepSecondsDelta")': 'traitBonus(pet, facts, "sleepSecondsDelta")',
+        'traitBonus("callGiveUpDelta")': 'traitBonus(pet, facts, "callGiveUpDelta")',
+        'traitEffect("gift")': 'traitEffectFor(pet, facts, "gift")',
+        "GIFT.joyGain": "joyGain: gift.joyGain || 0",
     }
     for token in ("F.mess.feedsPerMess", "F.mess.joyDecayExtraPerSecond", "const CALL = F.attentionCall",
                   "CALL.answerJoyGain", "CALL.giveUpSeconds", "CALL.sulkJoyLoss", "CALL.cooldownSeconds",
@@ -1385,8 +1391,8 @@ def main():
           "growth state changes come from simulation.js and the page applies their UI effects")
     check("const tick = Sim.step({ pet: g, care, joy }, F, dt, { offline: offline, trace: trace });" in html,
           "the Play clock must use simulation.js for the growth slice")
-    check(sim_src.count("pet.zeroTime = 0") == 1,
-          "simulation.js must reset the sick clock only at egg hatch, not at a stage change (R13)")
+    check(sim_src.count("pet.zeroTime = 0") == 2,
+          "simulation.js must reset the sick clock only at egg hatch and on Care > 0 recovery, not at a stage change (R13)")
     check("life.careTime = 0;\n    // R13: the sick clock keeps counting across a stage change; only the egg has no sick clock.\n    if (prevStage === \"egg\") life.zeroTime = 0;" in html,
           "demo evolve must keep the sick clock across a stage change and reset it only for the egg (R13)")
     check("R13: the sick clock keeps counting across a stage change" in html,
@@ -1502,7 +1508,7 @@ def main():
                   "DOM storage", "localStorage", "immersive", "pagehide", "allowBackup is false",
                   "in-android-app", "APK Signature Scheme v2", "publish_apk.py", "BUILD-INFO.json",
                   "direct APK download now", "Google Play later", "Play App Signing", "Play Console account",
-                  "tamaphony-v46", "store items", "aapt2", "apksigner", "126 sprites", "5 icons", "R01-R42",
+                  "tamaphony-v47", "store items", "aapt2", "apksigner", "126 sprites", "5 icons", "R01-R42",
                   "version 2.0.0", "tamaphony-2.0.0.apk", "v2.0.0", "137 assets", "simulation.js", "clean-key release",
                   "no migration", "uninstalled", "outside the repository", "protected release environment",
                   "ANDROID_KEYSTORE_BASE64", "ANDROID_RELEASE_SIGNER_SHA256", "tamaphony-release-v2",
@@ -1546,7 +1552,7 @@ def main():
             check(old_token not in site_android, f"site/public/android.html must not show the old download: {old_token}")
     site_sw_path = os.path.join(site_public, "sw.js")
     if os.path.isfile(site_sw_path):
-        check("tamaphony-v46" in read(site_sw_path), "site/public/sw.js must use tamaphony-v46")
+        check("tamaphony-v47" in read(site_sw_path), "site/public/sw.js must use tamaphony-v47")
     site_version_path = os.path.join(site_public, "version.json")
     if os.path.isfile(site_version_path):
         check(json.loads(read(site_version_path)).get("version") == "2.0.0",
@@ -1724,7 +1730,7 @@ def main():
     check("Android app" in rules_md.split("## Audit findings")[0], "RULES.md must list Android app in the facts")
     for token in ("clean-key", "2.0.0", "versionCode 6", "outside the repository", "protected release environment",
                   "TAMAPHONY_KEYSTORE", "ANDROID_RELEASE_SIGNER_SHA256", "no migration", "uninstalled",
-                  "tamaphony-2.0.0.apk", "tamaphony-v46", "publish_apk.py", "apksigner",
+                  "tamaphony-2.0.0.apk", "tamaphony-v47", "publish_apk.py", "apksigner",
                   "old APK", "not built yet"):
         check(token in rules_md, f"RULES.md must describe the clean-key preparation: {token}")
     for token in ("R43-ANDROID-APP", "Issue #14", "PRIVACY.md", "136 assets", "126 sprites", "API 30",
@@ -1739,8 +1745,8 @@ def main():
                   "outside the repository", "androidApp", "`R01` to `R55`", "tamaphony-2.0.0.apk", "v2.0.0",
                   "build_web.py", "test_web_build.py", "web.yml", "--sync-site"):
         check(token in readme, f"README is missing the Android app fact: {token!r}")
-    check('"./android.html"' in sw and "tamaphony-v46" in sw,
-          "sw.js must cache ./android.html under tamaphony-v46")
+    check('"./android.html"' in sw and "tamaphony-v47" in sw,
+          "sw.js must cache ./android.html under tamaphony-v47")
     for token in ('id="gameAndroidLink"', 'href="android.html"', ".in-android-app .game-android"):
         check(token in html, f"lcd-demo.html must contain: {token}")
 
@@ -2618,20 +2624,33 @@ def main():
           "RULES.md must record the simulation slice pass")
     for token in ("simulation.js", "Sim.step", "Care sampling", "growth", "coincide"):
         check(token in rules_md, f"RULES.md must describe the simulation slice: {token}")
+    check("### Started in this pass (Play tick slice, Issue #33)" in rules_md,
+          "RULES.md must record the second simulation slice pass")
+    for token in ("second slice", "sickness", "angel", "sleep", "gift", "attention call",
+                  "events", "tamaphony-v47"):
+        check(token in rules_md, f"RULES.md must describe the Play tick slice: {token}")
+    for token in ("R11-SICK", "R12-ANGEL", "R26-SLEEP-START", "R24-CALL-SULK", "R22-ATTENTION-CALL",
+                  "facts.sleep.joyRefillPerSecond", "facts.attentionCall.giveUpSeconds",
+                  "traitEffectFor", "sick-recovered"):
+        check(token in sim_src, f"simulation.js must own the Play tick phase: {token}")
+    for token in ("g.zeroTime += dt", "g.sleepiness + dt", "recordPageTrace"):
+        check(token not in html, f"the Play page must not keep the old tick implementation: {token}")
+    for token in ("second slice", "tamaphony-v47"):
+        check(token in readme, f"README must describe the Play tick slice: {token}")
     check("### Added in this pass (one web build, Issue #29)" in rules_md,
           "RULES.md must record the one web build pass")
-    for token in ("build_web.py", "--sync-site", "--check", "test_web_build.py", "web.yml", "tamaphony-v46"):
+    for token in ("build_web.py", "--sync-site", "--check", "test_web_build.py", "web.yml", "tamaphony-v47"):
         check(token in rules_md, f"RULES.md must describe the one web build details: {token}")
     check("### Added in this pass (normal Android app shell)" in rules_md,
           "RULES.md must record the normal Android app shell pass")
-    check("tamaphony-v46" in rules_md, "RULES.md must state the current cache version tamaphony-v46")
+    check("tamaphony-v47" in rules_md, "RULES.md must state the current cache version tamaphony-v47")
     for token in ("R55-APP-SHELL", "appShell", "Issue #26", "56 px top bar", "64 px bottom bar",
-                  "Play, Pet and Guide", "Hatch a new egg", "#newEggConfirm", "tamaphony-v46"):
+                  "Play, Pet and Guide", "Hatch a new egg", "#newEggConfirm", "tamaphony-v47"):
         check(token in rules_md, f"RULES.md must describe the app shell details: {token}")
     check("Redesign the app shell for a normal Android app look" in backlog and
           "[#26](https://github.com/treytomes/tamaphony/issues/26)" in backlog,
           "BACKLOG.md must record the app shell task with Issue #26")
-    for token in ("R55-APP-SHELL", "appShell", "Issue #26", "tamaphony-v46", "Play, Pet and Guide", "normal Android app"):
+    for token in ("R55-APP-SHELL", "appShell", "Issue #26", "tamaphony-v47", "Play, Pet and Guide", "normal Android app"):
         check(token in readme, f"README must describe the app shell: {token}")
     for token in ("- App shell:", "Hatch a new egg", "chapter" if False else "Sprite demo opens only from the menu"):
         check(token in readme, f"README must describe the app shell use: {token}")
@@ -2677,12 +2696,12 @@ def main():
           "RULES.md must record the executable rule pilot pass")
     for token in ("R20-MESS-DRAIN", "RULE_DEFINITIONS", "evaluateRule", "describeRule",
                   'ruleRef: "executable"', "Clearer and easier to test", "test_r20_rule.js",
-                  "MESS_JOY_DECAY", "tamaphony-v46"):
+                  "MESS_JOY_DECAY", "tamaphony-v47"):
         check(token in rules_md, f"RULES.md must describe the executable rule pilot: {token}")
     check("Pilot one executable JavaScript rule using the existing dirty-pet Joy penalty" in backlog and
           "[#36](https://github.com/treytomes/tamaphony/issues/36)" in backlog,
           "BACKLOG.md must record the executable rule pilot task with Issue #36")
-    for token in ("test_r20_rule.js", "rulePilot", "Issue #36", "structured executable rule", "tamaphony-v46"):
+    for token in ("test_r20_rule.js", "rulePilot", "Issue #36", "structured executable rule", "tamaphony-v47"):
         check(token in readme, f"README must describe the executable rule pilot: {token}")
 
     # ---- Version 1.4.0 release (app shell) ---------------------------------

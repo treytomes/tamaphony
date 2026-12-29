@@ -2557,21 +2557,70 @@
     if (opts.action) sfx(opts.action, true, g.sprite);
   }
 
-  // UI side effects for growth. The state change comes from simulation.js.
+  // UI, save and sound side effects for simulation events. State changes come from simulation.js.
   function evolveGame(event) {
     if (!event) return;
-    cancelRhythm(); // R37: growing to a new stage ends an active rhythm round.
-    saveGame();
     if (event.type === "hatch") {
+      cancelRhythm();
+      saveGame();
       flashGame("Hatched!");
       popPet();
       sfx("hatch", false, g.sprite);
       return;
     }
-    setLesson(event.from, event.grade, true);
-    flashGame("Learned: " + event.trait);
-    popPet();
-    sfx("evolve", false, g.sprite);
+    if (event.type === "evolve") {
+      cancelRhythm(); // R37: growing to a new stage ends an active rhythm round.
+      saveGame();
+      setLesson(event.from, event.grade, true);
+      flashGame("Learned: " + event.trait);
+      popPet();
+      sfx("evolve", false, g.sprite);
+      return;
+    }
+    if (event.type === "sick") {
+      if (!sickWarned) {
+        sickWarned = true;
+        sfx("sick", false, SICK_SPRITE);
+      }
+      return;
+    }
+    if (event.type === "sick-recovered") {
+      sickWarned = false;
+      return;
+    }
+    if (event.type === "angel") {
+      sickWarned = false;
+      cancelRhythm(); // R37: the angel state ends any rhythm round.
+      recordMemory(); // R39: keep a short memory of this angel.
+      flashGame("Oh no...");
+      saveGame();
+      sfx("angel", false, ANGEL_SPRITE);
+      return;
+    }
+    if (event.type === "sleep") {
+      cancelRhythm(); // R37: falling asleep ends any rhythm round.
+      flashGame("Zzz...");
+      saveGame();
+      return;
+    }
+    if (event.type === "wake") {
+      dreamWake(); // R33: a full nap ends with a dream wake.
+      saveGame();
+      return;
+    }
+    if (event.type === "gift") {
+      flashGame(event.message || GIFT.message);
+      saveGame();
+      return;
+    }
+    if (event.type === "sulk") {
+      flashGame("Hmph.");
+      saveGame();
+      return;
+    }
+    if (event.type === "call") {
+      sfx("pet", false, displaySpriteId());
+    }
   }
 
   // R55: fit the pixel display to the space left on Play (no scroll at any tested size).
@@ -3092,177 +3141,29 @@
     return seconds - Math.max(0, left);
   }
 
-  function recordPageTrace(rule, phase, elapsed, inputs, decision, changes, evaluated) {
-    if (!trace) return;
-    const entry = {
-      time: typeof trace.now === "function" ? trace.now() : 0,
-      elapsed: elapsed,
-      mode: offline ? "offline" : "live",
-      rule: rule,
-      ruleRef: "descriptive",
-      phase: phase,
-      inputs: inputs,
-      decision: decision,
-      changes: changes,
-      evaluated: evaluated || [],
-    };
-    if (typeof trace === "function") trace(entry);
-    else if (trace && typeof trace.add === "function") trace.add(entry);
-    else if (Array.isArray(trace)) trace.push(entry);
-  }
-
   // One Play clock step. Used by the live clock and by R29 offline catch-up.
   // R13 tick order: decay -> mess -> digest -> growth -> sick -> angel -> sleep -> call.
-  // simulation.js runs the phases through growth; this page runs the rest.
+  // simulation.js runs the tick; this page applies events and runs the UI-only timers.
   function stepGame(dt) {
     if (g.stage === "angel") return;
     const wasEgg = g.stage === "egg";
-    const careBeforeStep = care;
     const tick = Sim.step({ pet: g, care, joy }, F, dt, { offline: offline, trace: trace });
     g = tick.state.pet;
     care = tick.state.care;
     joy = tick.state.joy;
     tick.events.forEach(evolveGame);
     if (wasEgg) return;
-    const zeroTimeBefore = g.zeroTime;
-    {
-        if (care <= 0) {
-          if (!sickWarned) {
-            sickWarned = true;
-            sfx("sick", false, SICK_SPRITE);
-          }
-          // R29: the sick clock pauses during offline catch-up only when offline.pauseSickClock is true; it is false, so the pet can become an angel offline.
-          const sickClockRuns = !offline || !OFFLINE.pauseSickClock;
-          if (sickClockRuns) g.zeroTime += dt;
-          if (trace) {
-            recordPageTrace("R11-SICK", "sickness", dt,
-              { care: care, zeroTimeBefore: zeroTimeBefore, offline: offline, sickClockRuns: sickClockRuns },
-              "Care <= 0: " + (sickClockRuns ? "sick clock continues" : "sick clock paused offline"),
-              { zeroTime: g.zeroTime, sickWarned: sickWarned },
-              [{ path: "facts.timers.sickToAngelSeconds", value: ANGEL_AFTER },
-               { path: "facts.offline.pauseSickClock", value: OFFLINE.pauseSickClock }]);
-          }
-          if (sickClockRuns && g.zeroTime >= ANGEL_AFTER) {
-            const stageBeforeAngel = g.stage;
-            g.stage = "angel";
-            g.timer = 0;
-            g.dirty = false;
-            g.feedCount = 0;
-            g.callReason = "";
-            g.callTime = 0;
-            g.callCooldown = 0;
-            g.fullness = 0;
-            g.stuffyTimer = 0;
-            g.playCooldown = 0;
-            g.asleep = false;
-            g.sleepTimer = 0;
-            g.sleepiness = 0;
-            g.stagePlayed = false;
-            g.shyBonus = false;
-            g.giftTimer = 0;
-            cancelRhythm(); // R37: the angel state ends any rhythm round.
-            recordMemory(); // R39: keep a short memory of this angel.
-            if (trace) {
-              recordPageTrace("R12-ANGEL", "angel", dt,
-                { stageBefore: stageBeforeAngel, zeroTimeBefore: zeroTimeBefore, zeroTimeAfter: g.zeroTime },
-                "sick clock reached " + ANGEL_AFTER + " s: stage becomes angel",
-                { stage: g.stage, timer: g.timer, sprite: ANGEL_SPRITE, zeroTime: g.zeroTime },
-                [{ path: "facts.timers.sickToAngelSeconds", value: ANGEL_AFTER }]);
-            }
-            flashGame("Oh no...");
-            saveGame();
-            sfx("angel", false, ANGEL_SPRITE);
-          }
-        } else {
-          g.zeroTime = 0;
-          sickWarned = false;
-          if (trace && (zeroTimeBefore > 0 || careBeforeStep <= 0)) {
-            recordPageTrace("R11-SICK", "sickness", dt,
-              { care: care, careBeforeStep: careBeforeStep, zeroTimeBefore: zeroTimeBefore },
-              "Care > 0: sick clock cleared",
-              { zeroTime: 0, sickWarned: false },
-              [{ path: "facts.timers.sickToAngelSeconds", value: ANGEL_AFTER }]);
-          }
-        }
-        // R26-R28: sleep runs after growth, sickness and angel.
-        if (g.asleep && (!F.stages[g.stage].feedAllowed || care <= 0)) {
-          g.asleep = false;
-          g.sleepTimer = 0;
-          g.sleepiness = 0;
-        }
-        if (g.asleep) {
-          if (joy < JOY.max) joy = Math.min(JOY.max, joy + SLEEP.joyRefillPerSecond * dt);
-          g.sleepTimer -= dt;
-          if (g.sleepTimer <= 0) {
-            g.asleep = false;
-            g.sleepTimer = 0;
-            g.sleepiness = 0;
-            dreamWake();
-            saveGame();
-          }
-        } else if (F.stages[g.stage].feedAllowed && care > 0) {
-          g.sleepiness = Math.min(SLEEP.sleepyAfterAwakeSeconds, g.sleepiness + dt);
-          if (g.sleepiness >= SLEEP.sleepyAfterAwakeSeconds && care >= CARE.warnBelow) {
-            g.asleep = true;
-            g.sleepTimer = SLEEP.sleepSeconds + traitBonus("sleepSecondsDelta"); // R34: Daydreamer adds 3 s.
-            g.sleepiness = 0;
-            g.callReason = "";
-            g.callTime = 0;
-            cancelRhythm(); // R37: falling asleep ends any rhythm round.
-            flashGame("Zzz...");
-            saveGame();
-          }
-        }
-        // R34: Kind Heart finds a small gift every interval while awake.
-        if (GIFT && traitEffect("gift") && F.stages[g.stage].feedAllowed && care > 0 && !g.asleep) {
-          g.giftTimer += dt;
-          if (g.giftTimer >= GIFT.intervalSeconds) {
-            g.giftTimer = 0;
-            joy = Math.min(JOY.max, joy + GIFT.joyGain);
-            flashGame(GIFT.message);
-            saveGame();
-          }
-        }
-        // R22-R24: attention call runs after growth, sickness, angel and sleep.
-        if (F.stages[g.stage].feedAllowed && care > 0 && g.callCooldown > 0) {
-          g.callCooldown = Math.max(0, g.callCooldown - dt);
-        }
-        if (F.stages[g.stage].feedAllowed && care > 0 && !g.asleep) {
-          clearCallIfSatisfied();
-          if (g.callReason) {
-            g.callTime += dt;
-            if (g.callTime >= CALL.giveUpSeconds + traitBonus("callGiveUpDelta")) { // R34: Quiet Step adds 2 s.
-              joy = Math.max(JOY.min, joy - CALL.sulkJoyLoss);
-              g.callReason = "";
-              g.callTime = 0;
-              g.callCooldown = CALL.cooldownSeconds;
-              flashGame("Hmph.");
-              saveGame();
-            }
-          } else if (g.callCooldown <= 0) {
-            const reason = care < CARE.warnBelow ? "hungry" : joy < JOY.warnBelow ? "bored" : "";
-            if (reason) {
-              g.callReason = reason;
-              g.callTime = 0;
-              sfx("pet", false, displaySpriteId());
-            }
-          }
-        } else {
-          g.callReason = "";
-          g.callTime = 0;
-        }
-        // R37: the rhythm toy runs on the Play clock after sleep and calls.
-        if (!offline && rhythm) rhythmStep(dt);
-        // R49: pet movement runs on the Play clock; it pauses offline and during a rhythm round.
-        if (!offline) movementStep(dt);
-        // R52: the food bowl timer runs online only and is not saved.
-        if (!offline && bowlTimer > 0) bowlTimer = Math.max(0, bowlTimer - dt);
-        // R38: full Care at 100 is a one-time celebration; offline catch-up never fires it.
-        if (!offline && F.stages[g.stage].feedAllowed && care >= CARE.max && markCheckpoint("fullCare")) {
-          saveGame();
-          flashGame(CHECKPOINTS.messages.fullCare, true);
-        }
-      }
+    // R37: the rhythm toy runs on the Play clock after sleep and calls.
+    if (!offline && rhythm) rhythmStep(dt);
+    // R49: pet movement runs on the Play clock; it pauses offline and during a rhythm round.
+    if (!offline) movementStep(dt);
+    // R52: the food bowl timer runs online only and is not saved.
+    if (!offline && bowlTimer > 0) bowlTimer = Math.max(0, bowlTimer - dt);
+    // R38: full Care at 100 is a one-time celebration; offline catch-up never fires it.
+    if (!offline && F.stages[g.stage].feedAllowed && care >= CARE.max && markCheckpoint("fullCare")) {
+      saveGame();
+      flashGame(CHECKPOINTS.messages.fullCare, true);
+    }
   }
 
   function gameTick(now) {

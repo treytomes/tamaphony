@@ -1,8 +1,10 @@
 // Plain JavaScript simulation for Tamaphony. No DOM, storage, audio or clock.
 //
-// This first slice owns the start of one Play tick: age, Care and Joy decay,
+// This second slice owns the whole hatched Play tick: age, Care and Joy decay,
 // mess Joy drain, digestion, stuffy and Play cooldown timers, Care sampling,
-// stage growth and the stage grade. The page keeps the rest of the tick for now.
+// stage growth and the stage grade, then sickness, angel, sleep, gifts and
+// attention calls. The page keeps actions, UI, save, sound and the dream wake
+// adapter for now. The tick makes no random draws.
 //
 // State shape:
 //   { pet: { ...game state... }, care: number, joy: number }
@@ -159,6 +161,17 @@
       if (effect && effect.type === type) total += effect.amount || 0;
     }
     return total;
+  }
+
+  function traitEffectFor(pet, facts, type) {
+    for (const key of facts.progression.traitStages) {
+      const grade = pet.grades && pet.grades[key];
+      const effect = grade && facts.traits[key] && facts.traits[key][grade]
+        ? facts.traits[key][grade].effect
+        : null;
+      if (effect && effect.type === type) return effect;
+    }
+    return null;
   }
 
   // Issue #36: first executable rule pilot. Only R20-MESS-DRAIN is represented
@@ -400,9 +413,10 @@
     }
   }
 
-  // Advance one Play tick through the phases that feed and finish growth:
-  // R08 decay, R20 mess Joy, R25 digest, R36 stuffy, R42 cooldown, R06 sample,
-  // R05 growth. The page runs R11 sickness, R12 angel, sleep and calls after this.
+  // Advance one Play tick in R13 order: R08 decay, R20 mess Joy, R25 digest,
+  // R36 stuffy, R42 cooldown, R06 Care sample, R05 growth, then R11 sickness,
+  // R12 angel, R26-R28 sleep, R34 gift and R22-R24 attention calls. The page
+  // applies the returned events as UI, save and sound side effects.
   function step(state, facts, elapsed, context) {
     if (!state || !state.pet) throw new TypeError("simulation state needs a pet");
     if (!facts || !facts.stages) throw new TypeError("simulation needs rule facts");
@@ -655,6 +669,231 @@
         });
       }
     }
+
+    // R11/R12: sickness and the angel clock run after growth and before sleep.
+    const zeroTimeBefore = pet.zeroTime;
+    if (next.care <= 0) {
+      const sickClockRuns = !offline || !facts.offline.pauseSickClock;
+      if (sickClockRuns) pet.zeroTime += elapsed;
+      if (zeroTimeBefore === 0) {
+        events.push({ type: "sick", zeroTime: pet.zeroTime });
+      }
+      if (traceRecord) {
+        traceRecord({
+          rule: "R11-SICK",
+          phase: "sickness",
+          inputs: { care: next.care, zeroTimeBefore: zeroTimeBefore, offline: offline, sickClockRuns: sickClockRuns },
+          evaluated: [
+            { path: "facts.timers.sickToAngelSeconds", value: facts.timers.sickToAngelSeconds },
+            { path: "facts.offline.pauseSickClock", value: facts.offline.pauseSickClock },
+          ],
+          decision: "Care <= 0: " + (sickClockRuns ? "sick clock continues" : "sick clock paused offline"),
+          changes: { zeroTime: pet.zeroTime },
+        });
+      }
+      if (sickClockRuns && pet.zeroTime >= facts.timers.sickToAngelSeconds) {
+        const stageBeforeAngel = pet.stage;
+        pet.stage = "angel";
+        pet.timer = 0;
+        pet.dirty = false;
+        pet.feedCount = 0;
+        pet.callReason = "";
+        pet.callTime = 0;
+        pet.callCooldown = 0;
+        pet.fullness = 0;
+        pet.stuffyTimer = 0;
+        pet.playCooldown = 0;
+        pet.asleep = false;
+        pet.sleepTimer = 0;
+        pet.sleepiness = 0;
+        pet.stagePlayed = false;
+        pet.shyBonus = false;
+        pet.giftTimer = 0;
+        events.push({ type: "angel", stageBefore: stageBeforeAngel });
+        if (traceRecord) {
+          traceRecord({
+            rule: "R12-ANGEL",
+            phase: "angel",
+            inputs: { stageBefore: stageBeforeAngel, zeroTimeBefore: zeroTimeBefore, zeroTimeAfter: pet.zeroTime },
+            evaluated: [{ path: "facts.timers.sickToAngelSeconds", value: facts.timers.sickToAngelSeconds }],
+            decision: "sick clock reached " + facts.timers.sickToAngelSeconds + " s: stage becomes angel",
+            changes: { stage: pet.stage, timer: pet.timer, sprite: facts.states.angelSprite, zeroTime: pet.zeroTime },
+          });
+        }
+      }
+    } else {
+      pet.zeroTime = 0;
+      if (zeroTimeBefore > 0 || careBefore <= 0) {
+        events.push({ type: "sick-recovered" });
+        if (traceRecord) {
+          traceRecord({
+            rule: "R11-SICK",
+            phase: "sickness",
+            inputs: { care: next.care, careBeforeStep: careBefore, zeroTimeBefore: zeroTimeBefore },
+            evaluated: [{ path: "facts.timers.sickToAngelSeconds", value: facts.timers.sickToAngelSeconds }],
+            decision: "Care > 0: sick clock cleared",
+            changes: { zeroTime: 0 },
+          });
+        }
+      }
+    }
+
+    // R26-R28: sleep runs after growth, sickness and angel.
+    const liveStageFacts = facts.stages[pet.stage];
+    const sleepinessBefore = pet.sleepiness;
+    if (pet.asleep && (!liveStageFacts.feedAllowed || next.care <= 0)) {
+      pet.asleep = false;
+      pet.sleepTimer = 0;
+      pet.sleepiness = 0;
+      if (traceRecord) {
+        traceRecord({
+          rule: "R27-SLEEP-EFFECTS",
+          phase: "sleep",
+          inputs: { asleepBefore: true, sleepinessBefore: sleepinessBefore, care: next.care },
+          evaluated: [{ path: "facts.stages." + pet.stage + ".feedAllowed", value: !!liveStageFacts.feedAllowed }],
+          decision: "Care 0 or no feed: wake at once with no Joy penalty",
+          changes: { asleep: false, sleepTimer: 0, sleepiness: 0 },
+        });
+      }
+    }
+    if (pet.asleep) {
+      const joyBeforeRefill = next.joy;
+      if (next.joy < facts.gauges.joy.max) {
+        next.joy = Math.min(facts.gauges.joy.max, next.joy + facts.sleep.joyRefillPerSecond * elapsed);
+      }
+      pet.sleepTimer -= elapsed;
+      if (pet.sleepTimer <= 0) {
+        pet.asleep = false;
+        pet.sleepTimer = 0;
+        pet.sleepiness = 0;
+        events.push({ type: "wake", cause: "timer" });
+        if (traceRecord) {
+          traceRecord({
+            rule: "R27-SLEEP-EFFECTS",
+            phase: "sleep",
+            inputs: { sleepTimerBefore: pet.sleepTimer + elapsed, joyBefore: joyBeforeRefill },
+            evaluated: [{ path: "facts.sleep.joyRefillPerSecond", value: facts.sleep.joyRefillPerSecond }],
+            decision: "nap timer reached 0: wake with no Joy penalty",
+            changes: { asleep: false, sleepTimer: 0, sleepiness: 0, joy: next.joy, joyDelta: next.joy - joyBeforeRefill },
+          });
+        }
+      }
+    } else if (liveStageFacts.feedAllowed && next.care > 0) {
+      pet.sleepiness = Math.min(facts.sleep.sleepyAfterAwakeSeconds, pet.sleepiness + elapsed);
+      if (pet.sleepiness >= facts.sleep.sleepyAfterAwakeSeconds && next.care >= facts.gauges.care.warnBelow) {
+        pet.asleep = true;
+        pet.sleepTimer = facts.sleep.sleepSeconds + traitBonus(pet, facts, "sleepSecondsDelta");
+        pet.sleepiness = 0;
+        pet.callReason = "";
+        pet.callTime = 0;
+        events.push({ type: "sleep", sleepSeconds: pet.sleepTimer });
+        if (traceRecord) {
+          traceRecord({
+            rule: "R26-SLEEP-START",
+            phase: "sleep",
+            inputs: { sleepiness: facts.sleep.sleepyAfterAwakeSeconds, care: next.care },
+            evaluated: [
+              { path: "facts.sleep.sleepSeconds", value: facts.sleep.sleepSeconds },
+              { path: "facts.sleep.sleepyAfterAwakeSeconds", value: facts.sleep.sleepyAfterAwakeSeconds },
+              { path: "traitBonus(facts, 'sleepSecondsDelta')", value: traitBonus(pet, facts, "sleepSecondsDelta") },
+            ],
+            decision: "sleepiness reached " + facts.sleep.sleepyAfterAwakeSeconds + " s and Care >= " + facts.gauges.care.warnBelow + ": nap starts",
+            changes: { asleep: true, sleepTimer: pet.sleepTimer, sleepiness: 0, callReason: "", callTime: 0 },
+          });
+        }
+      }
+    }
+
+    // R34: Kind Heart finds a small gift every interval while awake.
+    const gift = traitEffectFor(pet, facts, "gift");
+    if (gift && liveStageFacts.feedAllowed && next.care > 0 && !pet.asleep) {
+      pet.giftTimer += elapsed;
+      if (pet.giftTimer >= gift.intervalSeconds) {
+        pet.giftTimer = 0;
+        next.joy = Math.min(facts.gauges.joy.max, next.joy + (gift.joyGain || 0));
+        events.push({ type: "gift", joyGain: gift.joyGain || 0, message: gift.message });
+        if (traceRecord) {
+          traceRecord({
+            rule: "R34-TRAIT-EFFECTS",
+            phase: "gift",
+            inputs: { giftTimer: gift.intervalSeconds, joy: next.joy - (gift.joyGain || 0) },
+            evaluated: [
+              { path: "facts.traits.gift.intervalSeconds", value: gift.intervalSeconds },
+              { path: "facts.traits.gift.joyGain", value: gift.joyGain },
+            ],
+            decision: "Kind Heart gift: Joy +" + (gift.joyGain || 0),
+            changes: { giftTimer: 0, joy: next.joy, joyDelta: gift.joyGain || 0 },
+          });
+        }
+      }
+    }
+
+    // R22-R24: attention call runs after growth, sickness, angel and sleep.
+    if (liveStageFacts.feedAllowed && next.care > 0 && pet.callCooldown > 0) {
+      pet.callCooldown = Math.max(0, pet.callCooldown - elapsed);
+    }
+    if (liveStageFacts.feedAllowed && next.care > 0 && !pet.asleep) {
+      if (pet.callReason === "hungry" && next.care >= facts.gauges.care.warnBelow) {
+        pet.callReason = "";
+        pet.callTime = 0;
+      }
+      if (pet.callReason === "bored" && next.joy >= facts.gauges.joy.warnBelow) {
+        pet.callReason = "";
+        pet.callTime = 0;
+      }
+      if (pet.callReason) {
+        pet.callTime += elapsed;
+        if (pet.callTime >= facts.attentionCall.giveUpSeconds + traitBonus(pet, facts, "callGiveUpDelta")) {
+          const joyBeforeSulk = next.joy;
+          const callTimeBeforeSulk = pet.callTime;
+          next.joy = Math.max(facts.gauges.joy.min, next.joy - facts.attentionCall.sulkJoyLoss);
+          pet.callReason = "";
+          pet.callTime = 0;
+          pet.callCooldown = facts.attentionCall.cooldownSeconds;
+          events.push({ type: "sulk", joyLoss: facts.attentionCall.sulkJoyLoss });
+          if (traceRecord) {
+            traceRecord({
+              rule: "R24-CALL-SULK",
+              phase: "call",
+              inputs: { callTime: callTimeBeforeSulk, joyBefore: joyBeforeSulk },
+              evaluated: [
+                { path: "facts.attentionCall.giveUpSeconds", value: facts.attentionCall.giveUpSeconds },
+                { path: "facts.attentionCall.sulkJoyLoss", value: facts.attentionCall.sulkJoyLoss },
+                { path: "facts.attentionCall.cooldownSeconds", value: facts.attentionCall.cooldownSeconds },
+                { path: "traitBonus(facts, 'callGiveUpDelta')", value: traitBonus(pet, facts, "callGiveUpDelta") },
+              ],
+              decision: "ignored call: Joy -" + facts.attentionCall.sulkJoyLoss + " and cooldown " + facts.attentionCall.cooldownSeconds + " s",
+              changes: { callReason: "", callTime: 0, callCooldown: pet.callCooldown, joy: next.joy, joyDelta: next.joy - joyBeforeSulk },
+            });
+          }
+        }
+      } else if (pet.callCooldown <= 0) {
+        const reason = next.care < facts.gauges.care.warnBelow
+          ? "hungry"
+          : next.joy < facts.gauges.joy.warnBelow ? "bored" : "";
+        if (reason) {
+          pet.callReason = reason;
+          pet.callTime = 0;
+          events.push({ type: "call", reason: reason });
+          if (traceRecord) {
+            traceRecord({
+              rule: "R22-ATTENTION-CALL",
+              phase: "call",
+              inputs: { care: next.care, joy: next.joy, callCooldown: pet.callCooldown },
+              evaluated: [
+                { path: "facts.gauges.care.warnBelow", value: facts.gauges.care.warnBelow },
+                { path: "facts.gauges.joy.warnBelow", value: facts.gauges.joy.warnBelow },
+              ],
+              decision: reason + " call starts",
+              changes: { callReason: reason, callTime: 0 },
+            });
+          }
+        }
+      }
+    } else {
+      pet.callReason = "";
+      pet.callTime = 0;
+    }
     return { state: next, events };
   }
 
@@ -663,6 +902,7 @@
     gradeFor: gradeFor,
     stageAverage: stageAverage,
     traitBonus: traitBonus,
+    traitEffectFor: traitEffectFor,
     createTrace: createTrace,
     RULE_DEFINITIONS: RULE_DEFINITIONS,
     evaluateRule: evaluateRule,

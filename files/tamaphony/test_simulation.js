@@ -104,7 +104,7 @@ scenario("decay runs before Care sampling and growth at the 45 and 65 lines", ()
   ];
   for (const seed of seeds) {
     const result = SIM.step(
-      state({ stage: "baby", timer: 0.1, care: 65, careSum: seed.careSum, careTime: 10, age: 20, zeroTime: 3 },
+      state({ stage: "baby", timer: 0.1, care: 65, careSum: seed.careSum, careTime: 10, age: 20, zeroTime: 0 },
         seed.care, 70),
       F,
       0.1,
@@ -112,7 +112,7 @@ scenario("decay runs before Care sampling and growth at the 45 and 65 lines", ()
     );
     const pet = result.state.pet;
     close(pet.age, 20.1, 1e-9, `${seed.name}: age`);
-    close(pet.zeroTime, 3, 1e-9, `${seed.name}: sick clock carries over growth`);
+    assert.equal(pet.zeroTime, 0, `${seed.name}: healthy pet keeps a clear sick clock`);
     assert.equal(pet.stage, "child", `${seed.name}: next stage`);
     assert.equal(pet.sprite, seed.sprite, `${seed.name}: next sprite`);
     assert.equal(pet.path.join("/"), seed.expect, `${seed.name}: path`);
@@ -180,14 +180,15 @@ scenario("offline pauses growth timers but keeps sampling Care", () => {
 
 scenario("sleep, mess and learned traits change decay as before", () => {
   const asleep = SIM.step(
-    state({ stage: "baby", asleep: true, dirty: true, care: 60, careSum: 500, careTime: 10,
+    state({ stage: "baby", asleep: true, sleepTimer: 12, dirty: true, care: 60, careSum: 500, careTime: 10,
       grades: { baby: "good", child: "good", teen: "poor" } }, 60, 70),
     F,
     0.1,
     { offline: false }
   );
   close(asleep.state.care, 59.97, 1e-9, "asleep Care decay");
-  close(asleep.state.joy, 70, 1e-9, "asleep Joy does not decay");
+  close(asleep.state.joy, 70 + F.sleep.joyRefillPerSecond * 0.1, 1e-9, "asleep Joy refills instead of decaying");
+  close(asleep.state.pet.sleepTimer, 12 - 0.1, 1e-9, "asleep nap timer counts down");
   close(asleep.state.pet.careSum, 505.997, 1e-9, "asleep Care sample");
   close(asleep.state.pet.age, 10.1, 1e-9, "asleep age");
 
@@ -291,6 +292,165 @@ scenario("real Play page and plain simulation give the same growth step", () => 
   }
   assert.equal(game.spriteId(), expected.sprite, "page shows the same new sprite");
   assert.equal(game.spriteId(), "child-dawn-good", "page shows the good child sprite");
+});
+
+scenario("sickness clock, recovery and angel transition run in order", () => {
+  const firstSick = SIM.step(
+    state({ stage: "baby", timer: 20, careSum: 500, careTime: 10, age: 15, zeroTime: 0 }, 0, 50),
+    F, 0.1, { offline: false }
+  );
+  close(firstSick.state.pet.zeroTime, 0.1, 1e-9, "first sick tick adds elapsed time");
+  assert.deepStrictEqual(firstSick.events.map((ev) => ev.type), ["sick"], "first sick tick emits a sick event");
+
+  const recovered = SIM.step(
+    state({ stage: "baby", timer: 20, careSum: 500, careTime: 10, age: 15, zeroTime: 0.5, fullness: 8 }, 0, 50),
+    F, 0.1, { offline: false }
+  );
+  assert.equal(recovered.state.care > 0, true, "digestion raises Care above 0");
+  assert.equal(recovered.state.pet.zeroTime, 0, "Care above 0 clears the sick clock");
+  assert.ok(recovered.events.some((ev) => ev.type === "sick-recovered"), "recovery emits a sick-recovered event");
+
+  const sickGrow = SIM.step(
+    state({ stage: "baby", timer: 0.05, careSum: 100, careTime: 10, age: 15, zeroTime: 7.95 }, 0, 50),
+    F, 0.1, { offline: false }
+  );
+  assert.equal(sickGrow.state.pet.stage, "angel", "growth runs first, then the sick clock reaches the angel line");
+  assert.equal(sickGrow.state.pet.timer, 0, "angel timer is 0");
+  assert.equal(sickGrow.state.pet.asleep, false, "angel is awake");
+  assert.equal(sickGrow.state.pet.dirty, false, "angel clears mess");
+  assert.ok(sickGrow.state.pet.zeroTime >= F.timers.sickToAngelSeconds, "sick clock stays at or above the angel line");
+  assert.deepStrictEqual(sickGrow.events.map((ev) => ev.type), ["evolve", "angel"], "growth event comes before angel");
+});
+
+scenario("sleep starts, refills Joy, wakes on the timer and wakes at Care 0", () => {
+  const started = SIM.step(
+    state({ stage: "baby", timer: 20, care: 60, joy: 50, sleepiness: 99.95, age: 10, callReason: "bored", callTime: 2 },
+      60, 50),
+    F, 0.1, { offline: false }
+  );
+  assert.equal(started.state.pet.asleep, true, "sleepiness 100 starts a nap");
+  close(started.state.pet.sleepTimer, F.sleep.sleepSeconds, 1e-9, "nap timer uses facts.sleep.sleepSeconds");
+  assert.equal(started.state.pet.sleepiness, 0, "sleepiness resets at nap start");
+  assert.equal(started.state.pet.callReason, "", "nap start ends an active call quietly");
+  assert.ok(started.events.some((ev) => ev.type === "sleep"), "nap start emits a sleep event");
+
+  const asleep = SIM.step(
+    state({ stage: "baby", timer: 20, care: 50, joy: 99.99, asleep: true, sleepTimer: 0.05, age: 10 }, 50, 99.99),
+    F, 0.1, { offline: false }
+  );
+  close(asleep.state.joy, F.gauges.joy.max, 1e-9, "asleep Joy refills and caps at max");
+  assert.equal(asleep.state.pet.asleep, false, "the nap timer wakes the pet");
+  assert.equal(asleep.state.pet.sleepTimer, 0, "sleep timer resets on wake");
+  assert.ok(asleep.events.some((ev) => ev.type === "wake"), "timer wake emits a wake event");
+
+  const forced = SIM.step(
+    state({ stage: "baby", timer: 20, care: 0.01, joy: 50, asleep: true, sleepTimer: 12, age: 10 }, 0.01, 50),
+    F, 0.1, { offline: false }
+  );
+  assert.equal(forced.state.care, 0, "Care reaches 0 asleep");
+  assert.equal(forced.state.pet.asleep, false, "Care 0 wakes a sleeping pet at once");
+  assert.equal(forced.state.pet.sleepiness, 0, "forced wake clears sleepiness");
+  close(forced.state.joy, 50, 1e-9, "forced wake has no Joy refill or penalty");
+  assert.ok(forced.events.some((ev) => ev.type === "sick"), "forced wake leaves the pet sick");
+
+  const tooHungry = SIM.step(
+    state({ stage: "baby", timer: 20, care: 25, joy: 50, sleepiness: 99.95, age: 10 }, 25, 50),
+    F, 0.1, { offline: false }
+  );
+  assert.equal(tooHungry.state.pet.asleep, false, "Care under 30 holds an awake pet at sleepiness 100");
+  assert.ok(tooHungry.state.pet.sleepiness >= F.sleep.sleepyAfterAwakeSeconds, "sleepiness stays at the cap");
+});
+
+scenario("Kind Heart gifts and attention calls start, clear, cool down and sulk", () => {
+  const gift = SIM.step(
+    state({ stage: "adult", path: ["good", "good", "good"],
+      grades: { baby: "good", child: "good", teen: "good" },
+      timer: 0, care: 60, joy: 50, giftTimer: 29.95, age: 100 }, 60, 50),
+    F, 0.1, { offline: false }
+  );
+  assert.equal(gift.state.pet.giftTimer, 0, "gift timer resets after a gift");
+  close(gift.state.joy, 50 - F.play.joyDecayPerSecond * 0.1 + F.traits.teen.good.effect.joyGain,
+    1e-9, "gift adds its Joy gain after decay");
+  const giftEvent = gift.events.find((ev) => ev.type === "gift");
+  assert.ok(giftEvent && giftEvent.joyGain === F.traits.teen.good.effect.joyGain, "gift event carries the Joy gain");
+
+  const call = SIM.step(
+    state({ stage: "baby", timer: 20, care: 29.95, joy: 70, age: 10 }, 29.95, 70),
+    F, 0.1, { offline: false }
+  );
+  assert.equal(call.state.pet.callReason, "hungry", "Care under 30 starts a hungry call");
+  assert.equal(call.state.pet.callTime, 0, "new call starts at 0");
+  assert.ok(call.events.some((ev) => ev.type === "call" && ev.reason === "hungry"), "call emits a call event");
+
+  const clear = SIM.step(
+    state({ stage: "baby", timer: 20, care: 35, joy: 60, callReason: "hungry", callTime: 5, age: 10 }, 35, 60),
+    F, 0.1, { offline: false }
+  );
+  assert.equal(clear.state.pet.callReason, "", "meeting the need clears the call quietly");
+  assert.equal(clear.state.pet.callTime, 0, "cleared call resets its clock");
+
+  const sulk = SIM.step(
+    state({ stage: "baby", timer: 20, care: 25, joy: 50, callReason: "hungry", callTime: 9.95, age: 10 }, 25, 50),
+    F, 0.1, { offline: false }
+  );
+  assert.equal(sulk.state.pet.callReason, "", "sulk ends the call");
+  assert.equal(sulk.state.pet.callCooldown, F.attentionCall.cooldownSeconds, "sulk starts the call cooldown");
+  close(sulk.state.joy, 50 - F.play.joyDecayPerSecond * 0.1 - F.attentionCall.sulkJoyLoss, 1e-9,
+    "sulk loses Joy after decay");
+  assert.ok(sulk.events.some((ev) => ev.type === "sulk"), "sulk emits a sulk event");
+
+  const asleepCooldown = SIM.step(
+    state({ stage: "baby", timer: 20, care: 60, joy: 50, asleep: true, sleepTimer: 12, callCooldown: 5, age: 10 }, 60, 50),
+    F, 0.1, { offline: false }
+  );
+  close(asleepCooldown.state.pet.callCooldown, 4.9, 1e-9, "call cooldown ticks down while asleep");
+
+  const bored = SIM.step(
+    state({ stage: "baby", timer: 20, care: 70, joy: 29.9, age: 10 }, 70, 29.9),
+    F, 0.1, { offline: false }
+  );
+  assert.equal(bored.state.pet.callReason, "bored", "Joy under 30 starts a bored call");
+});
+
+scenario("offline sickness, angel, sleep, gift and calls use the same rules", () => {
+  const offlineSick = SIM.step(
+    state({ stage: "baby", timer: 20, age: 10, zeroTime: 7.95 }, 0, 50),
+    F, 0.1, { offline: true }
+  );
+  assert.equal(offlineSick.state.pet.stage, "angel", "an offline pet can become an angel when the sick clock runs");
+  assert.ok(offlineSick.events.some((ev) => ev.type === "angel"), "offline angel emits its event");
+
+  const offlineSkip = SIM.step(
+    state({ stage: "baby", timer: 20, age: 10, zeroTime: 0 }, 0, 50),
+    F, 0.1, { offline: true }
+  );
+  assert.equal(offlineSkip.state.pet.stage, "baby", "offline growth is paused");
+  close(offlineSkip.state.pet.zeroTime, 0.1, 1e-9, "offline sick clock still advances");
+});
+
+scenario("real Play page and plain simulation give the same sickness and call step", () => {
+  const seed = basePet({
+    stage: "baby", timer: 20, careSum: 500, careTime: 10, age: 15,
+    care: 0, joy: 50, zeroTime: 0.5, fullness: 8,
+  });
+  const storage = makeStorage();
+  storage.setItem(SAVE_KEY, JSON.stringify(seed));
+  const game = createGame({ storage, clock: { ms: DAY }, seed: 42 });
+  const before = game.flush();
+  const plain = SIM.step(
+    { pet: Object.assign({}, before), care: before.care, joy: before.joy },
+    F, 0.1, { offline: false }
+  );
+  game.advance(0.1);
+  const page = game.flush();
+  for (const key of ["zeroTime", "fullness", "callTime", "callCooldown", "timer"]) {
+    close(page[key], plain.state.pet[key], 1e-9, `page and simulation ${key}`);
+  }
+  for (const key of ["callReason", "asleep", "stage"]) {
+    assert.equal(page[key], plain.state.pet[key], `page and simulation ${key}`);
+  }
+  close(page.care, plain.state.care, 1e-9, "page and simulation care");
+  close(page.joy, plain.state.joy, 1e-9, "page and simulation joy");
 });
 
 // ---- runner --------------------------------------------------------------
