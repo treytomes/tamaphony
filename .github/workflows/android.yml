@@ -42,7 +42,7 @@ jobs:
           APK=$(find files/android/app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' | head -1)
           if [ -z "$APK" ]; then echo "missing debug APK"; exit 1; fi
           echo "APK=$APK" >> "$GITHUB_ENV"
-          "$BT/aapt2" dump badging "$APK" | grep -E "package: name='com.treytomes.tamaphony' versionCode='6' versionName='2.0.0'|minSdkVersion:'24'|targetSdkVersion:'35'"
+          "$BT/aapt2" dump badging "$APK" | grep -E "package: name='com.treytomes.tamaphony' versionCode='7' versionName='2.1.0'|minSdkVersion:'24'|targetSdkVersion:'35'"
           "$BT/apksigner" verify --verbose "$APK" | grep -E "Verifies|Verified using v2"
           # Build-tools 35 prints "Signer #1 certificate SHA-256 digest: ...";
           # build-tools 37 prints "V2 Signer: certificate SHA-256 digest: ...".

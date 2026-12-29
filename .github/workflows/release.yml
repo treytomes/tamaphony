@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing version tag to release (for example v2.0.0)"
+        description: "Existing version tag to release (for example v2.1.0)"
         required: true
         type: string
 
@@ -268,13 +268,13 @@ jobs:
           ## Downloads
 
           - **Web release** — \`tamaphony-web-${TAG}.zip\`: the full game site for this tag (open \`index.html\`). Includes \`version.json\` with the tag and version.
-          - **Android app** — \`tamaphony-${VERSION}.apk\`: signed release APK with the new private release key, built from the same bundled game files.
+          - **Android app** — \`tamaphony-${VERSION}.apk\`: signed release APK with the private release key, built from the same bundled game files.
           - \`BUILD-INFO.json\`: APK size, SHA-256, signer and bundled files.
           - \`SHA256SUMS.txt\`: checksums for every file in this release.
 
-          ## Android clean-key release
+          ## Android update
 
-          The old v1.4.0 and earlier APKs are withdrawn because their signing key was in the public repository. Uninstall the old Tamaphony app before installing this fresh build. The old saved pet, angel memories and sound setting are not migrated.
+          The APK is signed with the private Tamaphony release key. If v2.0.0 or a later clean-key release is installed, install this APK as an update; the save stays. If v1.4.0 or earlier is installed, uninstall it first: those APKs are withdrawn because their signing key was in the public repository, and the old saved pet, angel memories and sound setting are not migrated.
 
           ## Links
 
