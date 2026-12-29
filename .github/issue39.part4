@@ -1,0 +1,7 @@
+ss"),
++    "offline catch-up emits the mess call at 100");
++});
++
+ scenario("offline sickness, angel, sleep, gift and calls use the same rules", () => {
+   const offlineSick = SIM.step(
+     state({ stage: "baby", timer: 20, age: 10, zeroTime: 7.95 }, 0, 50),
