@@ -1437,8 +1437,8 @@ def main():
     check(android_app.get("issue") == 14, "androidApp must record Issue #14")
     check(android_app.get("name") == "Tamaphony" and android_app.get("package") == "com.treytomes.tamaphony",
           "androidApp must name Tamaphony with package com.treytomes.tamaphony")
-    check(android_app.get("versionName") == "2.0.0" and android_app.get("versionCode") == 6,
-          "androidApp version must be 2.0.0 (versionCode 6)")
+    check(android_app.get("versionName") == "2.1.0" and android_app.get("versionCode") == 7,
+          "androidApp version must be 2.1.0 (versionCode 7)")
     check(android_app.get("shell") == "WebView" and android_app.get("shellClass") == "MainActivity",
           "androidApp shell must be the WebView MainActivity")
     check(android_app.get("minSdk") == 24 and android_app.get("targetSdk") == 35 and android_app.get("compileSdk") == 35,
@@ -1478,9 +1478,9 @@ def main():
           "androidApp publish decision must be direct APK download now; Google Play later")
     check(publish.get("directApk") is True and publish.get("googlePlay") is False,
           "androidApp must publish the direct APK now and Google Play later")
-    check(publish.get("releaseTag") == "v2.0.0" and publish.get("releaseAsset") == "tamaphony-2.0.0.apk"
-          and publish.get("downloadUrl") == "https://github.com/treytomes/tamaphony/releases/download/v2.0.0/tamaphony-2.0.0.apk",
-          "androidApp must give the v2.0.0 release asset and download URL")
+    check(publish.get("releaseTag") == "v2.1.0" and publish.get("releaseAsset") == "tamaphony-2.1.0.apk"
+          and publish.get("downloadUrl") == "https://github.com/treytomes/tamaphony/releases/download/v2.1.0/tamaphony-2.1.0.apk",
+          "androidApp must give the v2.1.0 release asset and download URL")
     check(publish.get("downloadPage") == "android.html" and publish.get("gameLink") == "android.html",
           "androidApp download page and game link must be android.html")
     check(publish.get("status") in ("awaiting new signing key", "published"),
@@ -1510,7 +1510,7 @@ def main():
     r43 = next((r for r in rules["rules"] if r["id"] == "R43-ANDROID-APP"), {})
     r43_text = json.dumps(r43, ensure_ascii=False)
     check(r43.get("scope") == "both", "R43-ANDROID-APP must have scope both")
-    for token in ("androidApp", "com.treytomes.tamaphony", "versionName 2.0.0", "versionCode 6", "minSdk 24", "targetSdk 35",
+    for token in ("androidApp", "com.treytomes.tamaphony", "versionName 2.1.0", "versionCode 7", "minSdk 24", "targetSdk 35",
                   "WebView", "MainActivity", "assets/www", "https://appassets.androidplatform.net",
                   "files/tamaphony", "sw.js and android.html are not bundled", "no permissions",
                   "no INTERNET permission", "offline play", "Web Audio starts after the first tap",
@@ -1518,14 +1518,14 @@ def main():
                   "in-android-app", "APK Signature Scheme v2", "publish_apk.py", "BUILD-INFO.json",
                   "direct APK download now", "Google Play later", "Play App Signing", "Play Console account",
                   "tamaphony-v48", "store items", "aapt2", "apksigner", "126 sprites", "5 icons", "R01-R42",
-                  "version 2.0.0", "tamaphony-2.0.0.apk", "v2.0.0", "137 assets", "simulation.js", "clean-key release",
+                  "version 2.0.0", "tamaphony-2.0.0.apk", "v2.0.0", "version 2.1.0", "tamaphony-2.1.0.apk", "v2.1.0", "137 assets", "simulation.js", "clean-key release",
                   "no migration", "uninstalled", "outside the repository", "protected release environment",
                   "ANDROID_KEYSTORE_BASE64", "ANDROID_RELEASE_SIGNER_SHA256", "tamaphony-release-v2",
                   "compromised"):
         check(token in r43_text, f"R43-ANDROID-APP must state: {token}")
 
     build_info_path = os.path.join(android_dir, "dist", "BUILD-INFO.json")
-    apk_path = os.path.join(android_dir, "dist", publish.get("releaseAsset", "tamaphony-2.0.0.apk"))
+    apk_path = os.path.join(android_dir, "dist", publish.get("releaseAsset", "tamaphony-2.1.0.apk"))
     dist_dir = os.path.join(android_dir, "dist")
     has_build_info = os.path.isfile(build_info_path)
     has_apk = os.path.isfile(apk_path)
@@ -1564,8 +1564,8 @@ def main():
         check("tamaphony-v48" in read(site_sw_path), "site/public/sw.js must use tamaphony-v48")
     site_version_path = os.path.join(site_public, "version.json")
     if os.path.isfile(site_version_path):
-        check(json.loads(read(site_version_path)).get("version") == "2.0.0",
-              "site/public/version.json must show version 2.0.0")
+        check(json.loads(read(site_version_path)).get("version") == "2.1.0",
+              "site/public/version.json must show version 2.1.0")
     if expected_signer:
         check(expected_signer != old_signer, "the retired signer cannot be the expected release signer")
     if has_build_info or has_apk:
@@ -1627,14 +1627,14 @@ def main():
                   "android.html must show the APK SHA-256 from BUILD-INFO.json")
             check(f"{len(apk_bytes)} bytes" in android_html, "android.html must show the APK size in bytes")
             check(f"{len(apk_bytes) / 1048576:.2f}" in android_html, "android.html must show the APK size in MB")
-            check(publish.get("downloadUrl", "") in android_html, "android.html must link to the v2.0.0 APK")
+            check(publish.get("downloadUrl", "") in android_html, "android.html must link to the v2.1.0 APK")
             for element_id in ("apkDownload", "apkFile"):
                 tag = re.search(r'<[^>]*\bid="' + element_id + r'"[^>]*>', android_html)
                 check(bool(tag) and " hidden" not in tag.group(0), f"android.html must show {element_id} after publishing")
             pending_tag = re.search(r'<[^>]*\bid="apkPending"[^>]*>', android_html)
             check(bool(pending_tag) and " hidden" in pending_tag.group(0),
                   "android.html must hide apkPending after publishing")
-        for token in ("Tamaphony for Android", "Download Tamaphony 2.0.0 (APK)", publish.get("downloadUrl", ""),
+        for token in ("Tamaphony for Android", "Download Tamaphony 2.1.0 (APK)", publish.get("downloadUrl", ""),
                       publish.get("releaseUrl", ""), "Install steps", "Privacy note", "Google Play",
                       "Not on Google Play yet", "Play App Signing", "files/android/README.md", "Android 7.0 (API 24)",
                       "no internet permission", "no permissions", "signed release APK", "tamaphony-release-v2"):
@@ -1647,8 +1647,8 @@ def main():
               "publish status must be awaiting new signing key while no APK exists")
         check(not (os.path.isdir(dist_dir) and any(f.endswith(".apk") for f in os.listdir(dist_dir))),
               "files/android/dist must not hold any APK while the new key is pending")
-        for token in ("Tamaphony for Android", "Version 2.0.0", "signing pending", "Signing is being prepared",
-                      "Download Tamaphony 2.0.0 (APK)", publish.get("downloadUrl", ""), publish.get("releaseUrl", ""),
+        for token in ("Tamaphony for Android", "Version 2.1.0", "signing pending", "Signing is being prepared",
+                      "Download Tamaphony 2.1.0 (APK)", publish.get("downloadUrl", ""), publish.get("releaseUrl", ""),
                       "Uninstall the old Tamaphony app first", "tamaphony-release-v2", "Install steps", "Privacy note",
                       "Google Play", "Not on Google Play yet", "Play App Signing", "files/android/README.md",
                       "Android 7.0 (API 24)", "no internet permission", "no permissions"):
@@ -1686,7 +1686,7 @@ def main():
         for token in ('android:allowBackup="false"', 'android:name=".MainActivity"', 'android:exported="true"',
                       'android:usesCleartextTraffic="false"', 'android:label="@string/app_name"'):
             check(token in manifest_src, f"AndroidManifest.xml must contain: {token}")
-    for token in ('applicationId "com.treytomes.tamaphony"', "versionCode 6", 'versionName "2.0.0"',
+    for token in ('applicationId "com.treytomes.tamaphony"', "versionCode 7", 'versionName "2.1.0"',
                   "minSdk 24", "targetSdk 35", "compileSdk 35", "syncWebAssets",
                   'include "lcd-demo.html", "rules.js", "rules.json", "simulation.js", "sfx.js", "manifest.webmanifest"',
                   'include "icons/**"', 'include "sprites/**"', 'exclude "sw.js"',
@@ -1696,12 +1696,12 @@ def main():
     check('"android.html"' not in app_gradle, "app/build.gradle must not bundle android.html in the APK")
     check("keystore.properties" not in app_gradle and "tamaphony-release.keystore" not in app_gradle,
           "app/build.gradle must not read a committed keystore or properties file")
-    check("TamaphonyAndroid/2.0.0" in java_src, "MainActivity.java must use the 2.0.0 user agent")
+    check("TamaphonyAndroid/2.1.0" in java_src, "MainActivity.java must use the 2.1.0 user agent")
 
     release_workflow = read(os.path.join(ROOT, ".github", "workflows", "release.yml"))
     check("secrets." not in android_workflow and "environment: release" not in android_workflow,
           "android.yml must not use release secrets or the protected release environment")
-    for token in ("assembleDebug", "outputs/apk/debug", "versionCode='6'", "versionName='2.0.0'",
+    for token in ("assembleDebug", "outputs/apk/debug", "versionCode='7'", "versionName='2.1.0'",
                   "apksigner", "audit_rules.py", "upload-artifact"):
         check(token in android_workflow, f"android.yml must contain: {token}")
     for token in ("build_sprites.py", "test_web_build.py", "audit_rules.py",
@@ -1725,6 +1725,7 @@ def main():
           "publish_apk.py must not read a repository keystore")
 
     for token in ("WebView shell", "Trusted Web Activity", "Google Play", "v2.0.0", "tamaphony-2.0.0.apk",
+                  "v2.1.0", "tamaphony-2.1.0.apk",
                   "PRIVACY.md", "outside the repository", "tamaphony-release-v2", "Play App Signing",
                   "assembleDebug", "assembleRelease", "publish_apk.py", "com.treytomes.tamaphony",
                   "No permissions", "offline", "full screen", "API 30", "not completed",
@@ -1752,7 +1753,7 @@ def main():
     for token in ("files/android/", "files/tamaphony/android.html", "independent Android app", "WebView shell",
                   "no INTERNET permission", "Google Play", "Play App Signing", "PRIVACY.md",
                   "outside the repository", "androidApp", "`R01` to `R56`", "tamaphony-2.0.0.apk", "v2.0.0",
-                  "build_web.py", "test_web_build.py", "web.yml", "--sync-site"):
+                  "tamaphony-2.1.0.apk", "v2.1.0", "build_web.py", "test_web_build.py", "web.yml", "--sync-site"):
         check(token in readme, f"README is missing the Android app fact: {token!r}")
     check('"./android.html"' in sw and "tamaphony-v48" in sw,
           "sw.js must cache ./android.html under tamaphony-v48")
@@ -2712,6 +2713,13 @@ def main():
           "BACKLOG.md must record the executable rule pilot task with Issue #36")
     for token in ("test_r20_rule.js", "rulePilot", "Issue #36", "structured executable rule", "tamaphony-v48"):
         check(token in readme, f"README must describe the executable rule pilot: {token}")
+
+    # ---- Version 2.1.0 release ---------------------------------------------
+    check("### Version 2.1.0 (release tag)" in rules_md,
+          "RULES.md must record the v2.1.0 release")
+    for token in ("Version bump for release v2.1.0", "versionCode` is 7", "TamaphonyAndroid/2.1.0",
+                  "tamaphony-2.1.0.apk", "v2.1.0", "tamaphony-v48", "137 assets"):
+        check(token in rules_md, f"RULES.md must describe the v2.1.0 release details: {token}")
 
     # ---- Version 1.4.0 release (app shell) ---------------------------------
     check("### Version 1.4.0 (release tag)" in rules_md,

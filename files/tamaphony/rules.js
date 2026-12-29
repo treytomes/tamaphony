@@ -1541,8 +1541,8 @@ window.TamaphonyRules = {
       "issue": 14,
       "name": "Tamaphony",
       "package": "com.treytomes.tamaphony",
-      "versionName": "2.0.0",
-      "versionCode": 6,
+      "versionName": "2.1.0",
+      "versionCode": 7,
       "shell": "WebView",
       "shellClass": "MainActivity",
       "sourceDir": "files/android",
@@ -1592,14 +1592,14 @@ window.TamaphonyRules = {
         "decision": "direct APK download now; Google Play later",
         "directApk": true,
         "googlePlay": false,
-        "releaseTag": "v2.0.0",
-        "releaseAsset": "tamaphony-2.0.0.apk",
-        "downloadUrl": "https://github.com/treytomes/tamaphony/releases/download/v2.0.0/tamaphony-2.0.0.apk",
-        "releaseUrl": "https://github.com/treytomes/tamaphony/releases/tag/v2.0.0",
+        "releaseTag": "v2.1.0",
+        "releaseAsset": "tamaphony-2.1.0.apk",
+        "downloadUrl": "https://github.com/treytomes/tamaphony/releases/download/v2.1.0/tamaphony-2.1.0.apk",
+        "releaseUrl": "https://github.com/treytomes/tamaphony/releases/tag/v2.1.0",
         "downloadPage": "android.html",
         "gameLink": "android.html",
         "status": "awaiting new signing key",
-        "apkInRepo": "files/android/dist/tamaphony-2.0.0.apk",
+        "apkInRepo": "files/android/dist/tamaphony-2.1.0.apk",
         "buildInfo": "files/android/dist/BUILD-INFO.json",
         "buildCommand": "cd files/android && ./gradlew assembleRelease && python3 publish_apk.py",
         "workflow": ".github/workflows/android.yml",
@@ -1624,7 +1624,7 @@ window.TamaphonyRules = {
           ]
         }
       },
-      "note": "Android app for Issue #14. A WebView shell wraps the published game: the build copies the files from files/tamaphony into assets/www, so the app works offline and asks for no permissions. The v2.0.0 clean-key release is a fresh install with a new private key and no migration from old releases. Direct APK download comes first; Google Play comes later when the owner has a Play Console account, Play App Signing and a store listing."
+      "note": "Android app for Issue #14. A WebView shell wraps the published game: the build copies the files from files/tamaphony into assets/www, so the app works offline and asks for no permissions. The v2.0.0 clean-key release is a fresh install with a new private key and no migration from old releases. Version 2.1.0 uses the same private key and updates v2.0.0 in place. Direct APK download comes first; Google Play comes later when the owner has a Play Console account, Play App Signing and a store listing."
     },
     "appShell": {
       "issue": 26,
@@ -2500,22 +2500,22 @@ window.TamaphonyRules = {
         "the game is packaged as an Android app, or the shell, bundled assets, signing key, publish route or download page changes"
       ],
       "then": [
-        "androidApp sets the app: name Tamaphony, package com.treytomes.tamaphony, versionName 1.4.0 (versionCode 5), compileSdk 35, targetSdk 35, minSdk 24 (Android 7.0)",
+        "androidApp sets the app: name Tamaphony, package com.treytomes.tamaphony, versionName 2.1.0 (versionCode 7), compileSdk 35, targetSdk 35, minSdk 24 (Android 7.0)",
         "the shell is a WebView (MainActivity) that bundles the published game files from files/tamaphony into assets/www at build time and serves them from the local HTTPS origin https://appassets.androidplatform.net/ (entry /lcd-demo.html); sw.js and android.html are not bundled; files/tamaphony stays the one source of truth and R01-R42 stay the same",
         "the app asks for no permissions: no INTERNET permission, no network requests, no remote content and cleartext traffic off; links to other sites open in the device browser",
         "offline play: the game starts with no network because every asset is inside the APK; sound: Web Audio starts after the first tap (mediaPlaybackRequiresUserGesture true); saving: DOM storage is on and the pet saves to localStorage; full screen: the app is always immersive (status and navigation bars hidden, edge to edge) and the page hides its Full screen button when the browser has no Fullscreen API",
         "onPause sends a pagehide event so saveGame() runs before the WebView pauses; allowBackup is false so the save stays on the device; a killed app reloads through the normal save and offline catch-up (R29)",
         "the Android download link on the game page shows only in browsers: onPageFinished adds the class in-android-app and the link hides; android.html is not bundled",
-        "clean-key release: the old in-repository key is compromised and removed; v2.0.0 is a fresh install with no migration, bridge or save export/import; the old app must be uninstalled and the old saved pet, angel memories and sound setting are lost",
+        "clean-key release: the old in-repository key is compromised and removed; version 2.0.0 was a fresh install (asset tamaphony-2.0.0.apk) with no migration, bridge or save export/import; an app signed with the old key must be uninstalled first and the old saved pet, angel memories and sound setting are lost; version 2.1.0 uses the same private key and updates version 2.0.0 in place",
         "the new release key is private and held outside the repository; builds sign only when TAMAPHONY_KEYSTORE, TAMAPHONY_KEYSTORE_PASSWORD, TAMAPHONY_KEY_ALIAS and TAMAPHONY_KEY_PASSWORD are supplied; normal builds and android.yml never use release credentials",
         "release.yml uses the protected release environment with ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_PASSWORD secrets plus ANDROID_KEY_ALIAS and ANDROID_RELEASE_SIGNER_SHA256 variables; it checks the APK signer against the expected new fingerprint, rejects the retired fingerprint and deletes the temporary key",
         "no keystore, keystore.properties, private key or password is stored in the repository; audit_rules.py rejects key files and the retired signer",
-        "the release APK is signed with the new private key (APK Signature Scheme v2) and built by ./gradlew assembleRelease in files/android; publish_apk.py reads the signer from the built APK, copies it to files/android/dist/tamaphony-2.0.0.apk, writes files/android/dist/BUILD-INFO.json and fills the size and SHA-256 on android.html",
-        "publish decision: direct APK download now from GitHub release v2.0.0 (asset tamaphony-2.0.0.apk), linked from android.html and the game page; old releases signed with the retired key are not current downloads; Google Play later: it needs the owner's Play Console account, a one-time fee, a store listing, screenshots, a privacy note and Play App Signing",
+        "the release APK is signed with the private release key (APK Signature Scheme v2) and built by ./gradlew assembleRelease in files/android; publish_apk.py reads the signer from the built APK, copies it to files/android/dist/tamaphony-2.1.0.apk, writes files/android/dist/BUILD-INFO.json and fills the size and SHA-256 on android.html",
+        "publish decision: direct APK download now from GitHub release v2.1.0 (asset tamaphony-2.1.0.apk), linked from android.html and the game page; releases signed with the retired key are not current downloads; Google Play later: it needs the owner's Play Console account, a one-time fee, a store listing, screenshots, a privacy note and Play App Signing",
         "store items: app name Tamaphony; icon files/tamaphony/icons/icon-512.png and launcher mipmaps from the maskable icon; screenshots in files/tamaphony; privacy note in files/android/PRIVACY.md and on android.html; signing key held privately by the owner outside the repository (alias tamaphony-release-v2)",
-        "the fresh release build is checked: gradle assembleRelease builds with release-only credentials; aapt2 badging shows package com.treytomes.tamaphony, versionName 2.0.0, versionCode 6, minSdk 24, targetSdk 35 and no permissions; apksigner verifies the v2 signature and the expected new signer; the APK holds 126 sprites, 5 icons, lcd-demo.html, rules.js, rules.json, simulation.js, sfx.js and manifest.webmanifest, and the bundled bytes match files/tamaphony; audit_rules.py checks BUILD-INFO.json, the APK and android.html and rejects old keys and committed key files",
+        "the fresh release build is checked: gradle assembleRelease builds with release-only credentials; aapt2 badging shows package com.treytomes.tamaphony, versionName 2.1.0, versionCode 7, minSdk 24, targetSdk 35 and no permissions; apksigner verifies the v2 signature and the expected signer; the APK holds 126 sprites, 5 icons, lcd-demo.html, rules.js, rules.json, simulation.js, sfx.js and manifest.webmanifest, and the bundled bytes match files/tamaphony; audit_rules.py checks BUILD-INFO.json, the APK and android.html and rejects old keys and committed key files",
         "the web page service worker cache is tamaphony-v48 and caches android.html; the Android shell does not use the service worker",
-        "version 2.0.0 (versionCode 6) is the fresh clean-key release: no gameplay, save, sound or sprite change, the APK still bundles 137 assets (126 sprites, 5 icons) and the page cache is tamaphony-v48"
+        "version 2.1.0 (versionCode 7) is the next release after the clean-key v2.0.0 release: it adds the persistent mess call (R56), the plain JavaScript simulation slices, the optional decision trace, the executable R20 rule pilot and the Care history reload fix; the APK still bundles 137 assets (126 sprites, 5 icons) and the page cache is tamaphony-v48"
       ],
       "source": "MainActivity.java (serveBundledAsset, enterImmersive, onPause, onPageFinished), files/android/app/build.gradle (syncWebAssets), files/android/publish_apk.py, files/tamaphony/android.html"
     },

@@ -19,8 +19,8 @@ key is held privately by the owner outside the repository.
   the site's domain root and a real browser install. A native rewrite was not
   used: the game rules, sounds and sprites already live in the web app and stay
   in one place (`files/tamaphony`).
-- App facts: name Tamaphony, package `com.treytomes.tamaphony`, version 2.0.0
-  (versionCode 6), minSdk 24 (Android 7.0), compileSdk/targetSdk 35, label
+- App facts: name Tamaphony, package `com.treytomes.tamaphony`, version 2.1.0
+  (versionCode 7), minSdk 24 (Android 7.0), compileSdk/targetSdk 35, label
   Tamaphony, launcher activity `MainActivity`.
 - No permissions. The app has no INTERNET permission, no network requests, no
   ads, no analytics and no accounts. `allowBackup` is false, so the save stays
@@ -37,7 +37,7 @@ key is held privately by the owner outside the repository.
   button when the browser has no Fullscreen API.
 - The game page shows the Android download link only in browsers; the shell
   adds the class `in-android-app` after the page loads and the link hides.
-  In version 2.0.0 the download link sits in the top menu (Download for
+  In version 2.1.0 the download link sits in the top menu (Download for
   Android) and hides the same way; Sprite demo stays. The rest of the game
   page uses the normal app shell (R55, Issue #26).
 
@@ -57,9 +57,10 @@ Version 2.0.0 is a fresh install:
   sound setting are deleted. This is expected.
 - The old APK downloads are withdrawn. Do not publish or link the old APKs as
   current downloads.
-- The download page shows **signing pending** until a new-key APK is built and
-  `publish_apk.py` updates it. The intended release is `v2.0.0`, asset
-  `tamaphony-2.0.0.apk`.
+- The download page shows **signing pending** until a signed APK is built and
+  `publish_apk.py` updates it. The v2.0.0 clean-key release used asset
+  `tamaphony-2.0.0.apk`; the next release is `v2.1.0`, asset
+  `tamaphony-2.1.0.apk`.
 
 ### Signing key storage
 
@@ -122,8 +123,8 @@ key or committed `keystore.properties`.
 
 **Direct APK download now; Google Play later.**
 
-- The signed release APK is attached to GitHub release `v2.0.0` as
-  `tamaphony-2.0.0.apk` and is kept in `files/android/dist/` with
+- The signed release APK is attached to GitHub release `v2.1.0` as
+  `tamaphony-2.1.0.apk` and is kept in `files/android/dist/` with
   `BUILD-INFO.json` (size, SHA-256, signer, bundled assets) after publishing.
 - `files/tamaphony/android.html` is the download page. It shows pending
   signing until `publish_apk.py` fills the file size, SHA-256 and download
@@ -163,7 +164,7 @@ python3 publish_apk.py
 ```
 
 `publish_apk.py` reads the signer with `apksigner`, copies the APK to
-`dist/tamaphony-2.0.0.apk`, writes `dist/BUILD-INFO.json`, and fills the size,
+`dist/tamaphony-2.1.0.apk`, writes `dist/BUILD-INFO.json`, and fills the size,
 SHA-256 and download state on `files/tamaphony/android.html`.
 
 `.github/workflows/release.yml` builds the signed APK through the protected
@@ -172,8 +173,8 @@ SHA-256 and download state on `files/tamaphony/android.html`.
 
 ## Test
 
-The new-key v2.0.0 APK is not built yet. Key creation and upload are owner
-actions, and the new release has not been installed on a phone.
+The v2.1.0 APK is built by the release workflow from tag `v2.1.0`. The v2.0.0
+clean-key release is published; a fresh-install phone check is still pending.
 
 Historical check of the v1.4.0 build (old key, retired):
 
@@ -190,7 +191,7 @@ Historical check of the v1.4.0 build (old key, retired):
   were not completed because the headless emulator became unstable on this
   VM. Repeat the checks on a real Android phone or a normal emulator.
 
-What to check for the fresh v2.0.0 release after the key is ready:
+What to check for release v2.1.0:
 
 - [ ] `./gradlew assembleDebug` works with no release key.
 - [ ] The protected release job builds with the new key and its signer matches
@@ -198,10 +199,11 @@ What to check for the fresh v2.0.0 release after the key is ready:
 - [ ] `apksigner verify` passes with APK Signature Scheme v2.
 - [ ] The APK asks for no permissions, holds 137 assets and matches
       `files/tamaphony`.
-- [ ] On a phone: uninstall the old app, install v2.0.0 fresh, hatch an egg,
+- [ ] On a phone: update v2.0.0 to v2.1.0 and confirm the saved pet stays.
+- [ ] On a phone: uninstall an old-key app, install v2.1.0 fresh, hatch an egg,
       tap Feed, close and reopen the app, and confirm the pet is saved.
 - [ ] Confirm offline start works and the Android download link is hidden in
       the app.
-- [ ] Confirm the old-key APK cannot update the new install.
+- [ ] Confirm the old-key APK cannot update the clean-key install.
 - [ ] `audit_rules.py` passes and `android.html` shows the new APK size,
       SHA-256 and download link.
