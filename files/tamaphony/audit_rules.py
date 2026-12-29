@@ -1099,6 +1099,8 @@ def main():
         'traitBonus("callGiveUpDelta")': 'traitBonus(pet, facts, "callGiveUpDelta")',
         'traitEffect("gift")': 'traitEffectFor(pet, facts, "gift")',
         "GIFT.joyGain": "joyGain: gift.joyGain || 0",
+        "DREAMS.events": "dreams.events",
+        "DREAMS.joyGain": "dreams.joyGain",
     }
     for token in ("F.mess.feedsPerMess", "F.mess.joyDecayExtraPerSecond", "const CALL = F.attentionCall",
                   "const MESS_CALL_AFTER = F.mess.callAfterAwakeSeconds", "const MESS_CALL = F.messCall",
@@ -1122,7 +1124,7 @@ def main():
                   "g-happy", "g-face-in", "const DREAMS = F.dreams", "DREAMS.events",
                   "DREAMS.joyGain", "DREAMS.showSeconds", "DREAMS.dreamText", "DREAMS.joyMessage",
                   "DREAMS.hintLabel", "DREAMS.adultHint", "function dreamWake", "function showDream",
-                  'id="gameDream"', "dreamWake()", "showDream(hint)", "is the final form", "g-dream-in",
+                  'id="gameDream"', "dreamWake(event.dream)", "showDream(hint)", "is the final form", "g-dream-in",
                   "const TRAIT_EFFECTS", "effectAmount", "SLEEP_MAX", "CALL_GIVE_UP_MAX",
                   "function traitEffect", "function traitBonus", "traitBonus(\"firstPlayJoyBonus\")",
                   "traitBonus(\"playJoyDelta\")", "traitBonus(\"playCareCostDelta\")",
@@ -1398,7 +1400,7 @@ def main():
           "page copy must not say that a new stage resets the sick clock")
     check("function evolveGame(event)" in html and "tick.events.forEach(evolveGame)" in html,
           "growth state changes come from simulation.js and the page applies their UI effects")
-    check("const tick = Sim.step({ pet: g, care, joy }, F, dt, { offline: offline, trace: trace });" in html,
+    check("const tick = Sim.step({ pet: g, care, joy }, F, dt, { offline: offline, trace: trace, random: Math.random });" in html,
           "the Play clock must use simulation.js for the growth slice")
     check(sim_src.count("pet.zeroTime = 0") == 2,
           "simulation.js must reset the sick clock only at egg hatch and on Care > 0 recovery, not at a stage change (R13)")
@@ -1978,7 +1980,7 @@ def main():
                   "no sprite", "126", "Sprite demo"):
         check(token in r47_text, f"R47-OFFLINE-GROWTH must state: {token}")
     check(sim_src.count("if (!offline || !facts.offline.pauseGrowth)") == 2 and
-          "const OFFLINE = F.offline" in html and "Sim.step({ pet: g, care, joy }, F, dt, { offline: offline, trace: trace })" in html,
+          "const OFFLINE = F.offline" in html and "Sim.step({ pet: g, care, joy }, F, dt, { offline: offline, trace: trace, random: Math.random })" in html,
           "Play page and simulation.js must pause the egg and stage timers offline from OFFLINE.pauseGrowth (R47)")
     check("the pet stays in its stage and its growth timers pause" in html and
           "The egg and stage timers pause while the page is closed" in readme,

@@ -10,7 +10,8 @@ const assert = require("assert");
 const fs = require("fs");
 const path = require("path");
 const SIM = require("./simulation.js");
-const { createGame, makeStorage, SAVE_KEY } = require("./game_harness.js");
+const { createGame, createGameFromSnapshot, makeStorage, SAVE_KEY } = require("./game_harness.js");
+const { prepareSnapshot } = require("./replay_interface.js");
 
 const RULES = JSON.parse(fs.readFileSync(path.join(__dirname, "rules.json"), "utf8"));
 const F = RULES.facts;
@@ -557,6 +558,75 @@ scenario("real Play page and plain simulation give the same sickness and call st
   }
   close(page.care, plain.state.care, 1e-9, "page and simulation care");
   close(page.joy, plain.state.joy, 1e-9, "page and simulation joy");
+});
+
+scenario("live dream Joy resolves before calls, sound and save; save replays at time zero", () => {
+  const wakeJoy = 26;
+  const afterRefill = Math.min(F.gauges.joy.max, wakeJoy + F.sleep.joyRefillPerSecond * 0.1);
+  const seed = basePet({
+    stage: "baby", timer: 20, care: 64.1, joy: wakeJoy,
+    careSum: 0, careTime: 0, age: 10, asleep: true,
+    sleepTimer: 0.1, sleepiness: 0, callReason: "", callTime: 0, callCooldown: 0,
+  });
+  const storage = makeStorage();
+  storage.setItem(SAVE_KEY, JSON.stringify(seed));
+  const game = createGame({ storage, clock: { ms: DAY }, random: () => 0.5 });
+  game.advance(0.1);
+  const saved = game.flush();
+  close(saved.joy, afterRefill + F.dreams.joyGain, 1e-9, "live wake dream Joy before calls");
+  assert.equal(saved.callReason, "", "no false bored call at Joy above 30");
+  assert.equal(saved.callTime, 0, "no call clock after dream Joy");
+  assert.equal(game.sfxCalls.length, 0, "no false pet sound on dream Joy wake");
+  assert.doesNotThrow(() => prepareSnapshot(saved, F), "live wake save passes replay validation");
+
+  const replayStorage = makeStorage();
+  const zero = createGameFromSnapshot(saved, { storage: replayStorage, clock: { ms: DAY }, random: () => 0.5 });
+  assert.deepStrictEqual(zero.snapshot(), game.snapshot(), "zero-time reload keeps the saved state");
+  assert.equal(zero.clock.ms, DAY, "zero-time reload does not advance the clock");
+  assert.deepStrictEqual(replayStorage.dump(), {}, "zero-time reload writes no storage");
+});
+
+scenario("offline wake applies dream Joy before calls without UI", () => {
+  const start = state({
+    stage: "baby", timer: 20, asleep: true, sleepTimer: 0.1, sleepiness: 0,
+    callReason: "", callTime: 0, callCooldown: 0, age: 10,
+  }, 64.1, 26);
+  const result = SIM.step(start, F, 0.1, { offline: true, random: () => 0.5 });
+  const wake = result.events.find((ev) => ev.type === "wake");
+  assert.ok(wake && wake.dream === "joy", "offline wake rolls the Joy dream");
+  close(result.state.joy, 26 + F.sleep.joyRefillPerSecond * 0.1 + F.dreams.joyGain, 1e-9,
+    "offline dream Joy applies before calls");
+  assert.equal(result.state.pet.callReason, "", "offline dream Joy prevents a false bored call");
+  assert.ok(!result.events.some((ev) => ev.type === "call"), "offline wake emits no false call");
+});
+
+scenario("non-Joy dreams leave Joy unchanged and a low-Joy wake still calls for boredom", () => {
+  for (const [roll, name] of [[0, "dream"], [0.99, "hint"]]) {
+    const start = state({
+      stage: "baby", timer: 20, asleep: true, sleepTimer: 0.1, sleepiness: 0, age: 10,
+    }, 60, 60);
+    const result = SIM.step(start, F, 0.1, { offline: false, random: () => roll });
+    const wake = result.events.find((ev) => ev.type === "wake");
+    assert.ok(wake && wake.dream === name, "wake records the " + name + " dream");
+    close(result.state.joy, 60 + F.sleep.joyRefillPerSecond * 0.1, 1e-9,
+      name + " gives no dream Joy");
+    assert.equal(result.state.pet.callReason, "", name + " at Joy 60 starts no call");
+  }
+
+  const low = SIM.step(
+    state({
+      stage: "baby", timer: 20, asleep: true, sleepTimer: 0.1, sleepiness: 0, age: 10,
+    }, 64.1, 26),
+    F, 0.1, { offline: false, random: () => 0.99 }
+  );
+  close(low.state.joy, 26 + F.sleep.joyRefillPerSecond * 0.1, 1e-9,
+    "low Joy stays below 30 after a hint dream");
+  assert.ok(low.state.joy < F.gauges.joy.warnBelow, "low Joy stays under the boredom line");
+  assert.equal(low.state.pet.callReason, "bored", "wake with Joy under 30 starts a boredom call");
+  assert.ok(low.events.some((ev) => ev.type === "call" && ev.reason === "bored"),
+    "low-Joy wake emits a bored call event");
+  const wake = low.events.find((ev) => ev.type === "wake");
+  assert.ok(wake && wake.dream === "hint", "low-Joy wake records its non-Joy dream");
 });
 
 // ---- runner --------------------------------------------------------------

@@ -2460,12 +2460,9 @@
     dreamTimer = setTimeout(() => { dreamEl.hidden = true; }, DREAMS.showSeconds * 1000);
   }
 
-  // R33: a full nap ends with one random small event.
-  function dreamWake() {
-    const roll = Math.min(DREAMS.events.length - 1, Math.floor(Math.random() * DREAMS.events.length));
-    const event = DREAMS.events[roll];
+  // R33: show the dream result. simulation.js already rolled and applied any Joy gain.
+  function dreamWake(event) {
     if (event === "joy") {
-      joy = Math.min(JOY.max, joy + DREAMS.joyGain);
       flashGame(DREAMS.joyMessage);
     } else if (event === "hint") {
       const nxt = F.stages[g.stage].next;
@@ -2477,7 +2474,7 @@
           : DREAMS.hintLabel + nxtStage.label + " is next and is the final form.";
       flashGame("Good morning!");
       showDream(hint);
-    } else {
+    } else if (event === "dream") {
       flashGame("Good morning!");
       showDream(DREAMS.dreamText);
     }
@@ -2618,7 +2615,7 @@
       return;
     }
     if (event.type === "wake") {
-      dreamWake(); // R33: a full nap ends with a dream wake.
+      dreamWake(event.dream); // R33: show the dream result already resolved by simulation.js.
       saveGame();
       return;
     }
@@ -3168,7 +3165,7 @@
   function stepGame(dt) {
     if (g.stage === "angel") return;
     const wasEgg = g.stage === "egg";
-    const tick = Sim.step({ pet: g, care, joy }, F, dt, { offline: offline, trace: trace });
+    const tick = Sim.step({ pet: g, care, joy }, F, dt, { offline: offline, trace: trace, random: Math.random });
     g = tick.state.pet;
     care = tick.state.care;
     joy = tick.state.joy;

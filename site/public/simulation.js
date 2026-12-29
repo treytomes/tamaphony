@@ -2,17 +2,16 @@
 //
 // This second slice owns the whole hatched Play tick: age, Care and Joy decay,
 // mess Joy drain, digestion, stuffy and Play cooldown timers, Care sampling,
-// stage growth and the stage grade, then sickness, angel, sleep, gifts and
-// attention calls. The page keeps actions, UI, save, sound and the dream wake
-// adapter for now. The tick makes no random draws.
+// stage growth and the stage grade, then sickness, angel, sleep, dream wake,
+// gifts and attention calls. The page keeps actions, UI, save and sound.
+// The tick uses context.random for the R33 dream wake and makes no other draws.
 //
 // State shape:
 //   { pet: { ...game state... }, care: number, joy: number }
 //
 // step(state, facts, elapsed, context) returns { state, events } and never
 // changes the state or facts passed in. context.offline is true during catch-up.
-// context.random is reserved for transitions that use random numbers; this
-// slice makes no random draws.
+// context.random is used for the R33 dream wake roll; it defaults to Math.random.
 //
 // An opt-in trace is passed as context.trace. It is off by default. A trace can
 // be a sink function, an array, or an object from createTrace(). Entries mark
@@ -771,15 +770,40 @@
         pet.asleep = false;
         pet.sleepTimer = 0;
         pet.sleepiness = 0;
-        events.push({ type: "wake", cause: "timer" });
+        const wakeEvent = { type: "wake", cause: "timer" };
+        const dreams = facts.dreams || {};
+        const joyBeforeDream = next.joy;
+        let dreamRoll = null;
+        if (Array.isArray(dreams.events) && dreams.events.length > 0) {
+          const random = typeof ctx.random === "function" ? ctx.random() : Math.random();
+          const sample = Number.isFinite(random) ? Math.min(0.999999999999, Math.max(0, random)) : 0;
+          dreamRoll = Math.floor(sample * dreams.events.length);
+          wakeEvent.dream = dreams.events[dreamRoll];
+          if (wakeEvent.dream === "joy") {
+            next.joy = Math.min(facts.gauges.joy.max, next.joy + (dreams.joyGain || 0));
+            wakeEvent.joyGain = next.joy - joyBeforeDream;
+          }
+        }
+        events.push(wakeEvent);
         if (traceRecord) {
           traceRecord({
             rule: "R27-SLEEP-EFFECTS",
             phase: "sleep",
-            inputs: { sleepTimerBefore: pet.sleepTimer + elapsed, joyBefore: joyBeforeRefill },
-            evaluated: [{ path: "facts.sleep.joyRefillPerSecond", value: facts.sleep.joyRefillPerSecond }],
-            decision: "nap timer reached 0: wake with no Joy penalty",
-            changes: { asleep: false, sleepTimer: 0, sleepiness: 0, joy: next.joy, joyDelta: next.joy - joyBeforeRefill },
+            inputs: { sleepTimerBefore: pet.sleepTimer + elapsed, joyBefore: joyBeforeRefill, random: dreamRoll },
+            evaluated: [
+              { path: "facts.sleep.joyRefillPerSecond", value: facts.sleep.joyRefillPerSecond },
+              { path: "facts.dreams.joyGain", value: dreams.joyGain || 0 },
+            ],
+            decision: "nap timer reached 0: wake and resolve dream " + (wakeEvent.dream || "none") + " before calls",
+            changes: {
+              asleep: false,
+              sleepTimer: 0,
+              sleepiness: 0,
+              dream: wakeEvent.dream || "",
+              joy: next.joy,
+              joyDelta: next.joy - joyBeforeRefill,
+              dreamJoyDelta: next.joy - joyBeforeDream,
+            },
           });
         }
       }
