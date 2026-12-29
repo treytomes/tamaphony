@@ -1098,7 +1098,7 @@ def main():
         'traitBonus("sleepSecondsDelta")': 'traitBonus(pet, facts, "sleepSecondsDelta")',
         'traitBonus("callGiveUpDelta")': 'traitBonus(pet, facts, "callGiveUpDelta")',
         'traitEffect("gift")': 'traitEffectFor(pet, facts, "gift")',
-        "GIFT.joyGain": "joyGain: gift.joyGain || 0",
+        "GIFT.joyGain": "const nominalJoyGain = gift.joyGain || 0",
         "DREAMS.events": "dreams.events",
         "DREAMS.joyGain": "dreams.joyGain",
     }

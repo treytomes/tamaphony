@@ -839,19 +839,22 @@
       pet.giftTimer += elapsed;
       if (pet.giftTimer >= gift.intervalSeconds) {
         pet.giftTimer = 0;
-        next.joy = Math.min(facts.gauges.joy.max, next.joy + (gift.joyGain || 0));
-        events.push({ type: "gift", joyGain: gift.joyGain || 0, message: gift.message });
+        const joyBeforeGift = next.joy;
+        const nominalJoyGain = gift.joyGain || 0;
+        next.joy = Math.min(facts.gauges.joy.max, joyBeforeGift + nominalJoyGain);
+        const appliedJoyGain = next.joy - joyBeforeGift;
+        events.push({ type: "gift", joyGain: nominalJoyGain, message: gift.message });
         if (traceRecord) {
           traceRecord({
             rule: "R34-TRAIT-EFFECTS",
             phase: "gift",
-            inputs: { giftTimer: gift.intervalSeconds, joy: next.joy - (gift.joyGain || 0) },
+            inputs: { giftTimer: gift.intervalSeconds, joy: joyBeforeGift },
             evaluated: [
               { path: "facts.traits.gift.intervalSeconds", value: gift.intervalSeconds },
-              { path: "facts.traits.gift.joyGain", value: gift.joyGain },
+              { path: "facts.traits.gift.joyGain", value: nominalJoyGain },
             ],
-            decision: "Kind Heart gift: Joy +" + (gift.joyGain || 0),
-            changes: { giftTimer: 0, joy: next.joy, joyDelta: gift.joyGain || 0 },
+            decision: "Kind Heart gift: Joy +" + appliedJoyGain + " applied (nominal +" + nominalJoyGain + ")",
+            changes: { giftTimer: 0, joy: next.joy, joyDelta: appliedJoyGain, nominalJoyGain: nominalJoyGain },
           });
         }
       }
