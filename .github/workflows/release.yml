@@ -68,8 +68,10 @@ jobs:
           echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   web:
-    needs: check-version
+    needs: [check-version, android]
     runs-on: ubuntu-latest
+    env:
+      TAMAPHONY_EXPECTED_SIGNER_SHA256: ${{ vars.ANDROID_RELEASE_SIGNER_SHA256 }}
     steps:
       - name: Check out the tagged commit
         uses: actions/checkout@v4
@@ -81,8 +83,23 @@ jobs:
         with:
           python-version: "3.x"
 
+      - name: Download the Android release files
+        uses: actions/download-artifact@v4
+        with:
+          name: apk-release
+          path: files/android/dist
+
+      - name: Download the published Android page
+        uses: actions/download-artifact@v4
+        with:
+          name: android-page
+          path: files/tamaphony
+
       - name: Rebuild generated files from rules.json
         run: python3 files/tamaphony/build_sprites.py
+
+      - name: Sync the published Android page to site/public
+        run: python3 files/tamaphony/build_web.py --sync-site
 
       - name: Test the web build and drift guard
         run: python3 files/tamaphony/test_web_build.py
@@ -227,6 +244,9 @@ jobs:
       - name: Publish the fresh signed APK metadata
         run: python3 files/android/publish_apk.py
 
+      - name: Sync the published Android page to site/public
+        run: python3 files/tamaphony/build_web.py --sync-site
+
       - name: Audit rules and published APK
         run: python3 files/tamaphony/audit_rules.py
 
@@ -237,6 +257,12 @@ jobs:
           path: |
             files/android/dist/tamaphony-${{ needs.check-version.outputs.version }}.apk
             files/android/dist/BUILD-INFO.json
+
+      - name: Upload the published Android page
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-page
+          path: files/tamaphony/android.html
 
       - name: Remove the temporary signing key
         if: always()
