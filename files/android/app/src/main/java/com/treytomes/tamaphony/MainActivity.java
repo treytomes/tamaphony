@@ -16,6 +16,8 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.ConsoleMessage;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -23,9 +25,13 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import org.json.JSONObject;
+
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -42,8 +48,13 @@ public class MainActivity extends Activity {
     private static final String ASSET_ROOT = "www";
     private static final String START_PATH = "/lcd-demo.html";
     private static final String START_URL = "https://" + ASSET_HOST + START_PATH;
+    private static final int REQUEST_FILE_PICKER = 1001;
+    private static final int REQUEST_SAVE_FILE = 1002;
 
     private WebView webView;
+    private ValueCallback<Uri[]> pendingFileCallback;
+    private String pendingSaveName;
+    private String pendingSaveText;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -58,7 +69,8 @@ public class MainActivity extends Activity {
         settings.setDomStorageEnabled(true); // saves the pet in localStorage
         settings.setDatabaseEnabled(true);
         settings.setAllowFileAccess(false);
-        settings.setAllowContentAccess(false);
+        // R58: the system file picker returns one user-chosen document for import.
+        settings.setAllowContentAccess(true);
         settings.setSupportZoom(false);
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
@@ -78,7 +90,31 @@ public class MainActivity extends Activity {
                 Log.d(TAG, message.message() + " (" + message.lineNumber() + ")");
                 return true;
             }
+
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
+                                             FileChooserParams fileChooserParams) {
+                if (pendingFileCallback != null) {
+                    pendingFileCallback.onReceiveValue(null);
+                }
+                pendingFileCallback = callback;
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("*/*");
+                intent.putExtra(Intent.EXTRA_LOCAL_ONLY, true);
+                try {
+                    startActivityForResult(intent, REQUEST_FILE_PICKER);
+                } catch (ActivityNotFoundException e) {
+                    pendingFileCallback = null;
+                    if (callback != null) callback.onReceiveValue(null);
+                    return false;
+                }
+                return true;
+            }
         });
+        // R58: file text is made, checked and applied in JavaScript; this bridge
+        // only hands a chosen save file to the system file picker.
+        webView.addJavascriptInterface(new SaveFileBridge(), "TamaphonyFiles");
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
@@ -111,6 +147,73 @@ public class MainActivity extends Activity {
         } else {
             webView.loadUrl(START_URL);
         }
+    }
+
+    /** R58: receives one save file from the page and lets the user choose where to keep it. */
+    private final class SaveFileBridge {
+        @JavascriptInterface
+        public boolean saveFile(final String name, final String text) {
+            if (name == null || name.trim().isEmpty() || text == null) return false;
+            runOnUiThread(() -> launchSaveFile(name, text));
+            return true;
+        }
+    }
+
+    private void launchSaveFile(String name, String text) {
+        pendingSaveName = name;
+        pendingSaveText = text;
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/json");
+        intent.putExtra(Intent.EXTRA_TITLE, name);
+        try {
+            startActivityForResult(intent, REQUEST_SAVE_FILE);
+        } catch (ActivityNotFoundException e) {
+            pendingSaveName = null;
+            pendingSaveText = null;
+            notifyFileResult(false, name);
+        }
+    }
+
+    private void notifyFileResult(boolean ok, String name) {
+        if (webView == null) return;
+        String js = "window.tamaphonyFileResult && window.tamaphonyFileResult(" +
+                (ok ? "true" : "false") + "," + JSONObject.quote(name == null ? "" : name) + ")";
+        webView.evaluateJavascript(js, null);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == REQUEST_FILE_PICKER) {
+            ValueCallback<Uri[]> callback = pendingFileCallback;
+            pendingFileCallback = null;
+            if (callback != null) {
+                Uri uri = (resultCode == RESULT_OK && data != null) ? data.getData() : null;
+                callback.onReceiveValue(uri == null ? null : new Uri[]{ uri });
+            }
+            return;
+        }
+        if (requestCode == REQUEST_SAVE_FILE) {
+            String name = pendingSaveName;
+            String text = pendingSaveText;
+            pendingSaveName = null;
+            pendingSaveText = null;
+            boolean ok = false;
+            if (resultCode == RESULT_OK && data != null && data.getData() != null && text != null) {
+                try (OutputStream out = getContentResolver().openOutputStream(data.getData())) {
+                    if (out != null) {
+                        out.write(text.getBytes(StandardCharsets.UTF_8));
+                        out.flush();
+                        ok = true;
+                    }
+                } catch (IOException | RuntimeException e) {
+                    Log.w(TAG, "could not write the save file", e);
+                }
+            }
+            notifyFileResult(ok, name);
+            return;
+        }
+        super.onActivityResult(requestCode, resultCode, data);
     }
 
     /** Serves https://appassets.androidplatform.net/... from the APK assets. */
@@ -258,6 +361,10 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (pendingFileCallback != null) {
+            pendingFileCallback.onReceiveValue(null);
+            pendingFileCallback = null;
+        }
         if (webView != null) {
             webView.destroy();
             webView = null;

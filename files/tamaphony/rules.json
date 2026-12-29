@@ -1726,6 +1726,30 @@
       "forcedPrompt": false,
       "tip": "Each pet has a saved name. A new egg gets a friendly default name, and you can choose Name at hatch or on the Pet screen.",
       "note": "Issue #43. Naming is optional. A new egg gets a friendly default name (Dawn, Moss or Star) and a distinct petId. A small Name button appears at hatch on Play and on the Pet screen; no prompt opens by itself and the game never pauses. Name opens a small editor with the current name filled in and Save and Skip; Save trims spaces, uses the default when empty and keeps at most 20 characters. Skip or closing keeps the old name. The saved name stays with the pet through growth, reload, memories, the angel and export; petId and name are separate from egg, sprite, lineage, stage and path. Older saves load without a prompt, keep their current visible short name and get a petId. Sprite and form names stay in Sprite demo and Guide. No Care, Joy, timer, grade, sound or sprite changes; cache tamaphony-v49."
+    },
+    "saveFiles": {
+      "issue": 44,
+      "format": "tamaphony-save",
+      "formatVersion": 1,
+      "maxFileBytes": 262144,
+      "recoveryVersion": 1,
+      "recoveryKey": "tamaphony-recovery-v1",
+      "maxSnapshots": 3,
+      "pendingKey": "tamaphony-save-pending-v1",
+      "collectionKey": "tamaphony-collection-v1",
+      "collectionVersion": 1,
+      "downloadPrefix": "tamaphony-save-",
+      "reasons": {
+        "hatch": "When the egg hatched",
+        "evolve": "When the pet grew",
+        "angel": "When the pet became an angel",
+        "before-new-egg": "Before starting a new egg",
+        "before-import": "Before loading a save file",
+        "before-restore": "Before restoring a copy"
+      },
+      "grownUpTitle": "Grown-up area",
+      "tip": "Save files are in the Grown-up area in the top menu. A save file keeps your pet, memories and unlocked forms; loading shows what will change before anything is replaced.",
+      "note": "Issue #44. A separate Grown-up area in the top menu holds the file tools, away from everyday play on Play, Pet and Guide. Save a copy downloads versioned local JSON (format tamaphony-save, formatVersion 1) with exportedAt, the saved pet, memories and unlocked collection data. Loading a file validates and migrates it before anything is replaced: older pet saves (for example one with no petId or name) get the normal silent migration. A preview shows the current pet next to the pet in the file (name, stage and line) and the memory counts; Cancel is the first choice and nothing changes until Replace pet. Before any replacement, and at hatch, evolve, angel or a new egg, the page keeps a bounded rotating recovery copy in tamaphony-recovery-v1 (newest 3 kept, oldest dropped). Recovery copies can be previewed and restored the same way. A pending marker in tamaphony-save-pending-v1 rolls back a failed write and recovers the last recovery copy after an interrupted write. An unavailable storage case (blocked or full) keeps the game playable, export still works from the live pet, and loading a file shows a clear message and changes nothing. Browser downloads use a local file; the Android app hands files through the system file picker and a small save bridge, with no network and no new permission. Core play stays offline and existing pets stay compatible; Sprite demo and all gameplay numbers, timers, grades, sounds and sprites are unchanged (the sprite count stays 126); cache tamaphony-v50."
     }
   },
   "rules": [
@@ -2754,6 +2778,28 @@
         "Sprite demo and all gameplay numbers, timers, grades, sounds and sprites are unchanged; cache tamaphony-v49"
       ],
       "source": "startGame(), loadGame(), saveGame(), renderGame(), recordMemory(), openNameEditor(), savePetName(), game_harness.js, replay_interface.js"
+    },
+    {
+      "id": "R58-SAVE-FILES",
+      "scope": "play",
+      "when": [
+        "a grown-up opens the Grown-up area from the top menu to save a copy, load a save file or restore a recovery copy",
+        "before a new egg, import or restore replaces the current pet",
+        "the egg hatches, the pet evolves or becomes an angel"
+      ],
+      "then": [
+        "Issue #44: the Grown-up area is separate from everyday play on Play, Pet and Guide; the bottom tabs and normal controls are unchanged",
+        "Save a copy writes versioned local JSON (format tamaphony-save, formatVersion 1) with exportedAt, the saved pet, the memory list and any unlocked collection data; the file works offline and includes petId and name",
+        "Loading a file validates and migrates the JSON before replacing anything: bad JSON, the wrong format, an unsupported version, a missing or invalid pet and bad memories or collection are rejected with a clear message and nothing changes; older pet saves such as one with no petId or name pass the same silent migration as a normal load",
+        "A preview shows the current pet next to the pet in the file (name, stage and line) and both memory counts; Cancel is the first choice and closing or Escape changes nothing; only Replace pet writes the file data",
+        "Recovery copies are bounded and rotating: at most saveFiles.maxSnapshots (3) live in tamaphony-recovery-v1, newest kept, oldest dropped; a copy is kept before a new egg, import or restore, and when the egg hatches, the pet evolves or becomes an angel",
+        "Recovery copies in the Grown-up area can be previewed and restored through the same preview; restoring first keeps a copy of the current pet",
+        "Each replace writes a pending marker in tamaphony-save-pending-v1, then the pet save, memories and collection, then clears the marker; a failed write rolls back to the old data, and a marker left by an interrupted write restores the linked recovery copy on the next open",
+        "An unavailable storage case (blocked or full) keeps the game playable, export still works from the live pet, and loading a file refuses with a clear message and keeps the current pet unchanged",
+        "Browser file handoff uses a local download and a file input; the Android shell uses the system file picker and a small save bridge that passes file text to JavaScript, with no network, no new permission and all save state logic in JavaScript",
+        "Imported pets resume from now and do not lose Care for the time since the file or copy was made; existing saves and pets stay compatible; Sprite demo and all gameplay numbers, timers, grades, sounds and sprites are unchanged (the sprite count stays 126); cache tamaphony-v50"
+      ],
+      "source": "save_files.js buildExport(), parseExportText(), buildRecoverySnapshot(), rotateRecovery(); lcd-demo.html exportSaveFile(), handleImportText(), openSavePreview(), confirmSavePreview(), captureRecovery(), recoverPendingWrite(); MainActivity.java file handoff; test_save_files.js"
     }
   ]
 }

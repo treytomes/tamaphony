@@ -174,10 +174,10 @@ def main():
         "R45-LIVE-AVERAGE", "R46-ADULT-WARNING", "R47-OFFLINE-GROWTH", "R48-ROOM-PROPS",
         "R49-PET-MOVEMENT", "R50-MESS-ROOM", "R51-LINE-HOME", "R52-FLOOR-ROOM",
         "R53-ALIGN-GRID", "R54-SLEEP-DIM", "R55-APP-SHELL", "R56-MESS-CALL",
-        "R57-PET-IDENTITY",
+        "R57-PET-IDENTITY", "R58-SAVE-FILES",
     ]
     check(rule_ids[-len(added_rules):] == added_rules,
-          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement, mess room, line home, floor room, align grid sleep dim, app shell, mess call and pet identity rules R19-R57")
+          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement, mess room, line home, floor room, align grid sleep dim, app shell, mess call pet identity and save file rules R19-R58")
     for rule in rules["rules"]:
         if rule["id"] in added_rules:
             want_scope = "both" if rule["id"] in ("R40-PATH-CHECK", "R41-PLAYTEST-PASS", "R43-ANDROID-APP", "R44-GRADE-LINE", "R55-APP-SHELL") else "play"
@@ -191,7 +191,7 @@ def main():
                 "Show the mess in the room", "A home for each pet line", "Pixel floor in the extra room",
                 "Align the screen grid with the pet pixels", "Dim the screen during sleep",
                 "Redesign the app shell for a normal Android app look", "Call after 100 dirty awake seconds",
-                "Optional pet naming"):
+                "Optional pet naming", "Save files, preview and recovery copies"):
         check(done in backlog, f"BACKLOG.md must record the done task: {done}")
     check(len(re.findall(r"- \[ \] (.+)", backlog)) == 0,
           "BACKLOG.md must not keep built ideas as open checkboxes")
@@ -1095,6 +1095,8 @@ def main():
         'traitBonus("joyDecayDelta")': 'traitBonus(pet, facts, "joyDecayDelta")',
         "g.memorial = null": "pet.memorial = null",
         "if (g.playCooldown < 1e-6) g.playCooldown = 0;": "if (pet.playCooldown < 1e-6) pet.playCooldown = 0;",
+        "memorial: g.memorial": "memorial: pet.memorial",
+        "playCooldown: g.playCooldown": "playCooldown: pet.playCooldown",
         "SLEEP.joyRefillPerSecond": "facts.sleep.joyRefillPerSecond",
         "CALL.sulkJoyLoss": "facts.attentionCall.sulkJoyLoss",
         'traitBonus("sleepSecondsDelta")': 'traitBonus(pet, facts, "sleepSecondsDelta")',
@@ -1118,7 +1120,7 @@ def main():
                   "g.asleep", "g.fullness", "g.sleepTimer", "g.sleepiness",
                   "const OFFLINE = F.offline", "OFFLINE.maxSeconds", "OFFLINE.stepSeconds",
                   "OFFLINE.careDecayMultiplier", "function applyOffline", "function stepGame", "offline = true",
-                  "savedAt: Date.now()", "s.savedAt", "Welcome back! ", "offline.pauseSickClock",
+                  "savedAt: savedAt,", "s.savedAt", "Welcome back! ", "offline.pauseSickClock",
                   "const REACTIONS = F.reactions", "REACTIONS.happyBounce.careAtLeast",
                   "REACTIONS.refusePlay.careBelow", "REACTIONS.refusePlay.message",
                   "REACTIONS.happyBounce.message", "REACTIONS.sleepyFace.showSeconds",
@@ -1133,7 +1135,7 @@ def main():
                   "traitBonus(\"sleepSecondsDelta\")", "traitBonus(\"playRefuseDelta\")",
                   "traitBonus(\"callGiveUpDelta\")", "traitBonus(\"joyDecayDelta\")",
                   "traitEffect(\"gift\")", "traitEffect(\"careCushion\")", "GIFT.intervalSeconds",
-                  "GIFT.joyGain", "GIFT.message", "g.stagePlayed", "g.shyBonus", "g.giftTimer",
+                  "GIFT.joyGain", "GIFT.message", "g.stagePlayed", "g.shyBonus", "giftTimer: pet.giftTimer",
                   "info.effect.text", "Each trait also changes one small number.",
                   "const FAVORITES = F.favorites", "const favoriteFor = ()", "const isFavorite = (action)",
                   "isFavorite(\"feed\")", "isFavorite(\"play\")", "FAVORITES.joyBonus",
@@ -1183,7 +1185,7 @@ def main():
                              ("stuffyTimer", "s.stuffyTimer"), ("playCooldown", "s.playCooldown"),
                              ("checkpoints", "s.checkpoints"),
                              ("age", "s.age"), ("memorial", "s.memorial")):
-        check(f"{field}: g.{field}" in html, f"saveGame must store {field}")
+        check(f"{field}: g.{field}" in html or f"{field}: pet.{field}" in html, f"saveGame must store {field}")
         check(load_expr in html, f"loadGame must read {field} with a safe default")
 
     # ---- 8. service worker and docs ---------------------------------------
@@ -1201,7 +1203,7 @@ def main():
     sleep_rate = round(play["careDecayPerSecond"] * sleep["careDecayMultiplier"], 3)
     sleep_pct = int(round(sleep["careDecayMultiplier"] * 100))
     readme_tokens = [
-        "rules.json", "rules.js", "simulation.js", "test_simulation.js", "replay_interface.js", "test_replay.js", "test_trace.js", "test_r20_rule.js", "Sim.createTrace", "RULES.md", "audit_rules.py",
+        "rules.json", "rules.js", "simulation.js", "save_files.js", "test_save_files.js", "test_simulation.js", "replay_interface.js", "test_replay.js", "test_trace.js", "test_r20_rule.js", "Sim.createTrace", "RULES.md", "audit_rules.py",
         "Play timers: egg " + time_long(stages["egg"]["playSeconds"]) +
         " · baby " + time_long(stages["baby"]["playSeconds"]) +
         " · child " + time_long(stages["child"]["playSeconds"]) +
@@ -1284,8 +1286,9 @@ def main():
         f"then a {call['cooldownSeconds']}-second cooldown.",
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
-        "`R01` to `R57`", "BACKLOG.md",
-        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, petMovement, messRoom, messCall, lineHome, floor, grid, sleepDim, appShell, petIdentity, rulePilot, grades",
+        "`R01` to `R58`", "BACKLOG.md",
+        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, petMovement, messRoom, messCall, lineHome, floor, grid, sleepDim, appShell, petIdentity, saveFiles, rulePilot, grades",
+        "The `saveFiles` fact block records the save file format, preview, recovery copies and Android/browser handoff (Issue #44).",
         "The `gradeLine` fact block records the Feed-only grade line change (Issue #15), the re-graded playtest runs and the 230-second simulation rerun.",
         "The `liveAverage` fact block records the live stage average display (Issue #16).",
         "The `adultStatus` fact block records the adult warning status order (Issue #17).",
@@ -1373,7 +1376,7 @@ def main():
     for token in ("R39-MEMORY-ANGEL", "tamaphony-angels-v1", "memories.headStartJoy", "memories.maxEntries",
                   "In memory of", "gameMemory", "lifespan", "traits", "Sprite demo"):
         check(token in rules_md, f"RULES.md must describe the memories details: {token}")
-    check("`R01` to `R57`" in rules_md, "RULES.md must number the rules R01 to R57")
+    check("`R01` to `R58`" in rules_md, "RULES.md must number the rules R01 to R58")
     check("growth path check" in rules_md, "RULES.md must list growth path check in the facts")
     check("### Added in this pass (growth path check)" in rules_md,
           "RULES.md must record the growth path check pass")
@@ -1565,7 +1568,7 @@ def main():
             check(old_token not in site_android, f"site/public/android.html must not show the old download: {old_token}")
     site_sw_path = os.path.join(site_public, "sw.js")
     if os.path.isfile(site_sw_path):
-        check("tamaphony-v49" in read(site_sw_path), "site/public/sw.js must use tamaphony-v49")
+        check("tamaphony-v50" in read(site_sw_path), "site/public/sw.js must use tamaphony-v50")
     site_version_path = os.path.join(site_public, "version.json")
     if os.path.isfile(site_version_path):
         check(json.loads(read(site_version_path)).get("version") == "2.1.0",
@@ -1605,7 +1608,7 @@ def main():
                 check("AndroidManifest.xml" in names and "classes.dex" in names,
                       "the APK must hold AndroidManifest.xml and classes.dex")
                 assets = sorted(n[len("assets/www/"):] for n in names if n.startswith("assets/www/"))
-                check(len(assets) == 137, f"the APK must bundle 137 assets, found {len(assets)}")
+                check(len(assets) == 138, f"the APK must bundle 138 assets, found {len(assets)}")
                 check(len([a for a in assets if a.startswith("sprites/") and a.endswith(".svg")]) == 126,
                       "the APK must bundle 126 sprites")
                 check(len([a for a in assets if a.startswith("icons/") and a.endswith(".png")]) == 5,
@@ -1624,7 +1627,7 @@ def main():
                         check(repo_hash == apk_hash,
                               f"the bundled APK asset differs from files/tamaphony: {asset}; rebuild the APK")
                         compared += 1
-                check(compared == 137, f"the audit must compare all 137 bundled assets, compared {compared}")
+                check(compared == 138, f"the audit must compare all 138 bundled assets, compared {compared}")
                 check(z.read("assets/www/lcd-demo.html").decode("utf-8") == html,
                       "the APK page must match files/tamaphony/lcd-demo.html; rebuild the APK after page edits")
             check(build_info.get("sha256") in android_html,
@@ -1692,7 +1695,7 @@ def main():
             check(token in manifest_src, f"AndroidManifest.xml must contain: {token}")
     for token in ('applicationId "com.treytomes.tamaphony"', "versionCode 7", 'versionName "2.1.0"',
                   "minSdk 24", "targetSdk 35", "compileSdk 35", "syncWebAssets",
-                  'include "lcd-demo.html", "rules.js", "rules.json", "simulation.js", "sfx.js", "manifest.webmanifest"',
+                  'include "lcd-demo.html", "rules.js", "rules.json", "simulation.js", "save_files.js", "sfx.js", "manifest.webmanifest"',
                   'include "icons/**"', 'include "sprites/**"', 'exclude "sw.js"',
                   "TAMAPHONY_KEYSTORE", "TAMAPHONY_KEYSTORE_PASSWORD", "TAMAPHONY_KEY_ALIAS",
                   "TAMAPHONY_KEY_PASSWORD", "hasReleaseSigning", "if (hasReleaseSigning)"):
@@ -1756,11 +1759,11 @@ def main():
           "BACKLOG.md must not keep the Android app in the open ideas")
     for token in ("files/android/", "files/tamaphony/android.html", "independent Android app", "WebView shell",
                   "no INTERNET permission", "Google Play", "Play App Signing", "PRIVACY.md",
-                  "outside the repository", "androidApp", "`R01` to `R57`", "tamaphony-2.0.0.apk", "v2.0.0",
+                  "outside the repository", "androidApp", "`R01` to `R58`", "tamaphony-2.0.0.apk", "v2.0.0",
                   "tamaphony-2.1.0.apk", "v2.1.0", "build_web.py", "test_web_build.py", "web.yml", "--sync-site"):
         check(token in readme, f"README is missing the Android app fact: {token!r}")
-    check('"./android.html"' in sw and "tamaphony-v49" in sw,
-          "sw.js must cache ./android.html under tamaphony-v49")
+    check('"./android.html"' in sw and "tamaphony-v50" in sw,
+          "sw.js must cache ./android.html under tamaphony-v50")
     for token in ('id="gameAndroidLink"', 'href="android.html"', ".in-android-app .game-android"):
         check(token in html, f"lcd-demo.html must contain: {token}")
 
@@ -2757,7 +2760,7 @@ def main():
                   "facts.gauges.care.warnBelow", "facts.gauges.joy.warnBelow"):
         check(token in sim_src, f"simulation.js must implement the mess call detail: {token}")
     for token in ('const MESS_CALL_AFTER = F.mess.callAfterAwakeSeconds', 'const MESS_CALL = F.messCall',
-                  'MESS_CALL.tip', 'messAwakeTime: g.messAwakeTime', 's.messAwakeTime',
+                  'MESS_CALL.tip', 'messAwakeTime: pet.messAwakeTime', 's.messAwakeTime',
                   'g.messAwakeTime = 0', 'clearCallIfSatisfied()',
                   'callNote = calling && g.callReason !== "mess"',
                   'if (g.callReason === "hungry" || g.callReason === "bored")',
@@ -2784,7 +2787,7 @@ def main():
     for token in ("R56-MESS-CALL", "messCall", "Issue #30", "messAwakeTime", "hungry > mess > bored",
                   "tamaphony-v48"):
         check(token in readme, f"README must describe the mess call: {token}")
-    check("tamaphony-v49" in sw, "sw.js must use the current cache tamaphony-v49")
+    check("tamaphony-v50" in sw, "sw.js must use the current cache tamaphony-v50")
 
     # ---- Optional pet naming (R57, Issue #43) -----------------------------
     pet_identity = facts.get("petIdentity", {})
@@ -2817,7 +2820,7 @@ def main():
                   'function defaultPetName(egg)', 'function cleanPetName(raw)', 'function normalizePetName(raw, egg)',
                   'function newPetId(egg)', 'function currentPetName()', 'function openNameEditor()',
                   'function closeNameEditor()', 'function savePetName()', 'name: currentPetName(),',
-                  'petId: g.petId,', 'name: g.name,', 'cleanPetName(s.name) || shortName(sprite)',
+                  'petId: pet.petId,', 'name: pet.name,', 'cleanPetName(s.name) || shortName(sprite)',
                   'petId: newPetId(id),', 'name: defaultPetName(id),', 'currentPetName();',
                   'id="gameNameBtn"', 'id="petNameBtn"', 'id="nameEditor"', 'id="nameInput"',
                   'id="nameSave"', 'id="nameSkip"', 'class="name-pop"', 'class="name-btn"',
@@ -2847,6 +2850,78 @@ def main():
                   "name", "Name button", "hatch", "Pet screen", "Skip", "no prompt", "older saves",
                   "export", "Sprite demo", "tamaphony-v49"):
         check(token in readme, f"README must describe the optional pet naming: {token}")
+
+    # ---- Save files, preview and recovery copies (R58, Issue #44) ----------
+    sf_src = read(os.path.join(HERE, "save_files.js"))
+    test_sf_src = read(os.path.join(HERE, "test_save_files.js"))
+    main_java = read(os.path.join(android_dir, "app", "src", "main", "java", "com", "treytomes", "tamaphony", "MainActivity.java"))
+    save_facts = facts.get("saveFiles", {})
+    check(save_facts.get("format") == "tamaphony-save" and save_facts.get("formatVersion") == 1,
+          "saveFiles format must be tamaphony-save version 1")
+    check(save_facts.get("maxFileBytes") == 262144 and save_facts.get("maxSnapshots") == 3,
+          "saveFiles must cap files at 262144 bytes and keep at most 3 recovery copies")
+    check(save_facts.get("recoveryKey") == "tamaphony-recovery-v1" and
+          save_facts.get("pendingKey") == "tamaphony-save-pending-v1",
+          "saveFiles must name the recovery store and pending marker")
+    for token in ("Issue #44", "Grown-up area", "tamaphony-save", "Cancel", "Replace pet",
+                  "tamaphony-recovery-v1", "tamaphony-save-pending-v1", "interrupted write",
+                  "unavailable storage", "Android", "offline", "126", "tamaphony-v50"):
+        check(token in save_facts.get("note", ""), f"saveFiles.note must state: {token}")
+    r58 = next((r for r in rules["rules"] if r["id"] == "R58-SAVE-FILES"), {})
+    r58_text = json.dumps(r58, ensure_ascii=False)
+    check(r58.get("scope") == "play", "R58-SAVE-FILES must have scope play")
+    for token in ("R58-SAVE-FILES", "saveFiles", "Issue #44", "tamaphony-save", "formatVersion",
+                  "tamaphony-recovery-v1", "tamaphony-save-pending-v1", "Grown-up area", "Cancel",
+                  "Replace pet", "preview", "interrupted write", "unavailable storage", "MainActivity.java",
+                  "save_files.js", "test_save_files.js", "126", "tamaphony-v50"):
+        check(token in r58_text, f"R58-SAVE-FILES must state: {token}")
+    for token in ("tamaphony-save", "MAX_FILE_BYTES", "MAX_SNAPSHOTS", "parseExportText", "rotateRecovery",
+                  "buildRecoverySnapshot", "exportFilename", "module.exports"):
+        check(token in sf_src, f"save_files.js must contain: {token}")
+    for token in ("localStorage", "document.", "window.", "fetch(", "XMLHttpRequest"):
+        check(token not in sf_src, f"save_files.js must stay plain logic without: {token}")
+    for token in ('<script src="save_files.js"></script>', 'id="menuGrownup"', 'id="grownupView"',
+                  'id="savePreview"', 'id="savePreviewCancel"', 'id="savePreviewConfirm"',
+                  'id="importFile"', 'id="recoveryList"', 'function exportSaveFile',
+                  'function handleImportText', 'function openSavePreview', 'function confirmSavePreview',
+                  'function captureRecovery', 'function recoverPendingWrite', "before-new-egg",
+                  "before-import", "before-restore", "window.tamaphonyFileResult",
+                  "tamaphony-recovery-v1", "tamaphony-save-pending-v1"):
+        check(token in html, f"lcd-demo.html must implement the save file wiring: {token}")
+    for token in ("versioned export round trip and preview before replacing",
+                  "bad, oversized and cancelled files change nothing",
+                  "older pet saves migrate inside an imported file",
+                  "recovery copies rotate, stay bounded and show in the grown-up area",
+                  "restore preview and confirm keep a backup of the current pet",
+                  "interrupted writes roll back and recover on open",
+                  "unavailable storage keeps the game playable and refuses replacement",
+                  "Android bridge and browser handoff",
+                  "save file helpers validate and bound recovery data"):
+        check(token in test_sf_src, f"test_save_files.js must test: {token}")
+    for token in ("onShowFileChooser", "ACTION_OPEN_DOCUMENT", "setAllowContentAccess(true)",
+                  "TamaphonyFiles", "ACTION_CREATE_DOCUMENT", "saveFile", "onActivityResult",
+                  "openOutputStream"):
+        check(token in main_java, f"MainActivity.java must implement the save file handoff: {token}")
+    check("save_files.js" in app_gradle and "save_files.js" in android_workflow and
+          "test_save_files.js" in web_workflow,
+          "Android and web builds must carry save_files.js and test_save_files.js")
+    check("### Started in this pass (save files, Issue #44)" in rules_md,
+          "RULES.md must record the save files pass")
+    for token in ("R58-SAVE-FILES", "saveFiles", "Issue #44", "Grown-up area", "Cancel",
+                  "Replace pet", "tamaphony-recovery-v1", "tamaphony-save-pending-v1",
+                  "interrupted write", "unavailable storage", "save_files.js", "test_save_files.js",
+                  "MainActivity.java", "tamaphony-v50"):
+        check(token in rules_md, f"RULES.md must describe the save file details: {token}")
+    check("Save files, preview and recovery copies" in backlog and
+          "[#44](https://github.com/treytomes/tamaphony/issues/44)" in backlog,
+          "BACKLOG.md must record the save file task with Issue #44")
+    for token in ("R58-SAVE-FILES", "saveFiles", "Issue #44", "Grown-up area", "Cancel", "Replace pet",
+                  "tamaphony-recovery-v1", "tamaphony-save-pending-v1", "save_files.js",
+                  "test_save_files.js", "126", "tamaphony-v50"):
+        check(token in readme, f"README must describe the save files: {token}")
+    for token in ("Issue #44", "onShowFileChooser", "ACTION_OPEN_DOCUMENT", "TamaphonyFiles.saveFile",
+                  "ACTION_CREATE_DOCUMENT", "No permission", "138 assets"):
+        check(token in android_md, f"files/android/README.md must describe the save file handoff: {token}")
 
     return report()
 

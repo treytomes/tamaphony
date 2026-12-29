@@ -38,6 +38,7 @@ WEB_FILES = (
     "rules.js",
     "rules.json",
     "simulation.js",
+    "save_files.js",
     "sfx.js",
     "sw.js",
     "manifest.json",

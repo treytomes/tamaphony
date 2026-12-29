@@ -18,6 +18,7 @@ const HERE = __dirname;
 const HTML = fs.readFileSync(path.join(HERE, "lcd-demo.html"), "utf8");
 const RULES_SOURCE = fs.readFileSync(path.join(HERE, "rules.js"), "utf8");
 const SIM_SOURCE = fs.readFileSync(path.join(HERE, "simulation.js"), "utf8");
+const SAVE_FILES_SOURCE = fs.readFileSync(path.join(HERE, "save_files.js"), "utf8");
 const RULES = JSON.parse(fs.readFileSync(path.join(HERE, "rules.json"), "utf8"));
 const MANIFEST = JSON.parse(fs.readFileSync(path.join(HERE, "manifest.json"), "utf8"));
 const SAVE_KEY = RULES.facts.save.key;
@@ -250,6 +251,7 @@ function makeRandom(seed) {
 
 function makeFakeDom() {
   const elements = new Map();
+  const downloads = [];
   const spriteNames = new Map(MANIFEST.sprites.map((sprite) => [sprite.id, sprite.name]));
   const listeners = {};
   const eggs = ["egg-dawn", "egg-moss", "egg-star"].map((eggId) => {
@@ -278,7 +280,11 @@ function makeFakeDom() {
       return elements.get(id);
     },
     createElement(tag) {
-      return new FakeElement(tag);
+      const el = new FakeElement(tag);
+      if (String(tag).toLowerCase() === "a") {
+        el.click = () => { downloads.push({ download: el.download || "", href: el.href || "" }); };
+      }
+      return el;
     },
     querySelector(selector) {
       if (selector === ".game-egg") return eggs[0];
@@ -309,7 +315,7 @@ function makeFakeDom() {
   ["playView", "petView", "guideView", "demoView"].forEach((id) => {
     document.getElementById(id).hidden = id !== "playView";
   });
-  return { document, elements, eggs, tabs, spriteNames, listeners };
+  return { document, elements, eggs, tabs, spriteNames, listeners, downloads };
 }
 
 function createGame(options) {
@@ -369,15 +375,43 @@ function createGame(options) {
         return clock.ms;
       },
     },
-    Date: {
-      now() {
-        return clock.ms;
-      },
-    },
     Math: Object.create(Math),
+  };
+  const RealDate = Date;
+  class FakeDate extends RealDate {
+    constructor(...args) {
+      if (args.length === 0) super(clock.ms);
+      else super(...args);
+    }
+    static now() {
+      return clock.ms;
+    }
+  }
+  sandbox.Date = FakeDate;
+  const blobTexts = new Map();
+  let blobSeq = 0;
+  class FakeBlob {
+    constructor(parts, options) {
+      this.parts = parts || [];
+      this.type = options && options.type ? options.type : "";
+      this.text = this.parts.map((part) => String(part)).join("");
+    }
+  }
+  sandbox.Blob = FakeBlob;
+  sandbox.URL = {
+    createObjectURL(blob) {
+      blobSeq += 1;
+      const href = "blob:tamaphony/" + blobSeq;
+      blobTexts.set(href, blob && typeof blob.text === "string" ? blob.text : String(blob));
+      return href;
+    },
+    revokeObjectURL(href) {
+      // Keep the text for tests after the page revokes the URL.
+    },
   };
   sandbox.Math.random = random;
   if (snapshotSession) sandbox.__tamaTestSession = snapshotSession;
+  if (options.androidFiles) sandbox.TamaphonyFiles = options.androidFiles;
   let activeTrace = null;
   if (options.trace) {
     activeTrace = options.trace === true ? SIM_HOST.createTrace(options.traceOptions) : options.trace;
@@ -405,6 +439,7 @@ function createGame(options) {
   const context = vm.createContext(sandbox);
   vm.runInContext(RULES_SOURCE, context, { filename: "rules.js" });
   vm.runInContext(SIM_SOURCE, context, { filename: "simulation.js" });
+  vm.runInContext(SAVE_FILES_SOURCE, context, { filename: "save_files.js" });
   vm.runInContext(instrumentPlayScript(playScript()), context, { filename: "lcd-demo-play.js" });
 
   function start() {
@@ -483,6 +518,10 @@ function createGame(options) {
     dom,
     document,
     sandbox,
+    downloads: dom.downloads,
+    blobText(href) {
+      return blobTexts.has(href) ? blobTexts.get(href) : null;
+    },
     save,
     el,
     text,

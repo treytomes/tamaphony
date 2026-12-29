@@ -10,7 +10,7 @@ key is held privately by the owner outside the repository.
 
 - `MainActivity.java` is a full-screen WebView. At build time Gradle copies the
   published game files from `files/tamaphony` into `assets/www` (page,
-  `rules.js`, `rules.json`, `simulation.js`, `sfx.js`, `manifest.webmanifest`, 5 icons and 126
+  `rules.js`, `rules.json`, `simulation.js`, `save_files.js`, `sfx.js`, `manifest.webmanifest`, 5 icons and 126
   sprites). `sw.js` and `android.html` are left out.
 - The shell serves those files from the local HTTPS origin
   `https://appassets.androidplatform.net/` (entry `/lcd-demo.html`). No remote
@@ -26,6 +26,18 @@ key is held privately by the owner outside the repository.
   ads, no analytics and no accounts. `allowBackup` is false, so the save stays
   on the device.
 - Offline play: all assets are inside the APK.
+
+### Save file handoff (Issue #44)
+
+Save files use the system file picker and stay offline. For loading, `MainActivity.java`
+overrides `onShowFileChooser` and opens `ACTION_OPEN_DOCUMENT` with local files only; the
+chosen document goes to the page's file input. For saving, the page calls the small
+`TamaphonyFiles.saveFile(name, text)` JavaScript bridge, which opens
+`ACTION_CREATE_DOCUMENT` and writes the UTF-8 text to the chosen document. The bridge only
+hands file text between the WebView and the system picker: format, validation, migration,
+preview, recovery copies and rollback logic stay in JavaScript (`save_files.js` and
+`lcd-demo.html`). No permission, network access or storage logic is added to the native shell.
+
 - Saving: DOM storage is on; the pet saves to `localStorage` as on the web.
   On pause the shell sends a `pagehide` event so the pet saves before the
   WebView pauses. A killed app reloads through the normal save and offline
@@ -100,7 +112,7 @@ cd files/android
 ```
 
 `.github/workflows/android.yml` runs this debug build, checks the package,
-version, no permissions and 137 assets, runs `audit_rules.py`, and uploads the
+version, no permissions and 138 assets, runs `audit_rules.py`, and uploads the
 debug APK. It has no release secrets.
 
 `assembleRelease` signs only when all four environment values are supplied
@@ -197,7 +209,7 @@ What to check for release v2.1.0:
 - [ ] The protected release job builds with the new key and its signer matches
       `ANDROID_RELEASE_SIGNER_SHA256` (not the retired signer).
 - [ ] `apksigner verify` passes with APK Signature Scheme v2.
-- [ ] The APK asks for no permissions, holds 137 assets and matches
+- [ ] The APK asks for no permissions, holds 138 assets and matches
       `files/tamaphony`.
 - [ ] On a phone: update v2.0.0 to v2.1.0 and confirm the saved pet stays.
 - [ ] On a phone: uninstall an old-key app, install v2.1.0 fresh, hatch an egg,

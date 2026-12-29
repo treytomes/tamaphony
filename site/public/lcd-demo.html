@@ -261,6 +261,43 @@
     overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 0 32px;
   }
   #demoView .wrap { min-height: 0; padding: 8px 16px 24px; }
+  #grownupView {
+    max-width: none; height: calc(100dvh - var(--topbar-h));
+    overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 0 32px;
+    scroll-padding-bottom: 72px;
+  }
+  #grownupView .grownup-body { max-width: 720px; margin: 0 auto; padding: 12px 12px 28px; display: grid; gap: 12px; }
+  .grownup-lead { margin: 0; color: #6b7280; font-size: 12.5px; line-height: 1.45; }
+  .grownup-action { justify-self: start; min-height: 48px; padding: 8px 16px; }
+  .grownup-file {
+    width: 100%; min-height: 48px; padding: 8px 10px; font: inherit; font-size: 13px; color: var(--ink);
+    background: #fff; border: 2px solid var(--line); border-radius: 12px;
+  }
+  .grownup-msg { margin: 0; min-height: 18px; color: #365636; font-size: 12.5px; line-height: 1.4; }
+  .grownup-msg.bad { color: #a52a2a; font-weight: 600; }
+  .recovery-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+  .recovery-list:empty { display: none; }
+  .recovery-item {
+    display: grid; gap: 6px; padding: 10px 12px; border-radius: 12px;
+    background: #fff; border: 1px solid var(--line);
+  }
+  .recovery-head { display: grid; gap: 2px; }
+  .recovery-head b { font-size: 13.5px; }
+  .recovery-head span { font-size: 11.5px; color: #6b7280; }
+  .recovery-item small { font-size: 11.5px; color: #8a8168; }
+  .recovery-item .btn { justify-self: start; min-height: 44px; padding: 6px 14px; }
+  .save-preview-box { width: min(100%, 380px); }
+  .preview-grid { display: grid; gap: 8px; }
+  .preview-side {
+    display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px;
+    background: #fff; border: 1px solid var(--line);
+  }
+  .preview-side span { font-size: 10.5px; font-weight: 700; letter-spacing: .5px; color: #8a8168; text-transform: uppercase; }
+  .preview-side b { font-size: 14px; color: var(--ink); }
+  .preview-side small { font-size: 11.5px; color: #6b7280; }
+  .preview-note { margin: 0; color: #6b7280; font-size: 12px; line-height: 1.4; }
+  .preview-error { margin: 0; color: #a52a2a; font-size: 12.5px; font-weight: 600; line-height: 1.4; }
+  .preview-error[hidden] { display: none !important; }
   .demo-bar {
     position: sticky; top: 0; z-index: 6; height: 52px;
     display: flex; align-items: center; gap: 6px; padding: 0 8px;
@@ -858,6 +895,7 @@
       </button>
       <div class="menu" id="appMenu" role="menu" hidden>
         <button type="button" class="menu-item" id="menuDemo" role="menuitem">Sprite demo</button>
+        <button type="button" class="menu-item" id="menuGrownup" role="menuitem">Grown-up: save files</button>
         <a class="menu-item game-android" id="gameAndroidLink" href="android.html" role="menuitem">Download for Android</a>
       </div>
     </div>
@@ -1173,13 +1211,45 @@
   </header>
   <div class="guide-list" id="gameTip">
 <!-- GUIDE_START -->
-<details class="guide-card" open><summary>How to play</summary><div class="guide-body"><section class="guide-section"><h3 class="guide-heading">Growth</h3><p class="guide-lead">New pets start as an egg. A full egg-to-adult run takes 3 min 10 s.</p><div class="guide-stages" aria-label="Growth stages"><span class="guide-stage"><b>Egg</b><small>10 s</small></span><span class="guide-stage"><b>Baby</b><small>30 s</small></span><span class="guide-stage"><b>Child</b><small>1 min</small></span><span class="guide-stage"><b>Teen</b><small>1 min 30 s</small></span><span class="guide-stage"><b>Adult</b></span></div></section><section class="guide-section"><h3 class="guide-heading">Getting around</h3><ul class="guide-points"><li>Use the Play, Pet and Guide tabs at the bottom; Sprite demo and the Android download are in the top menu.</li><li>Open the cards below for Feed, Play, growth, sleep, offline time and the room.</li></ul></section></div></details>
+<details class="guide-card" open><summary>How to play</summary><div class="guide-body"><section class="guide-section"><h3 class="guide-heading">Growth</h3><p class="guide-lead">New pets start as an egg. A full egg-to-adult run takes 3 min 10 s.</p><div class="guide-stages" aria-label="Growth stages"><span class="guide-stage"><b>Egg</b><small>10 s</small></span><span class="guide-stage"><b>Baby</b><small>30 s</small></span><span class="guide-stage"><b>Child</b><small>1 min</small></span><span class="guide-stage"><b>Teen</b><small>1 min 30 s</small></span><span class="guide-stage"><b>Adult</b></span></div></section><section class="guide-section"><h3 class="guide-heading">Getting around</h3><ul class="guide-points"><li>Use the Play, Pet and Guide tabs at the bottom; Sprite demo and the Android download are in the top menu.</li><li>Save files are in the Grown-up area in the top menu. A save file keeps your pet, memories and unlocked forms; loading shows what will change before anything is replaced.</li><li>Open the cards below for Feed, Play, growth, sleep, offline time and the room.</li></ul></section></div></details>
 <details class="guide-card" data-kind="feed"><summary>Feed</summary><div class="guide-body"><p class="guide-sub">+ care over time, + a little joy</p><ul class="guide-points"><li>Feed fills the stomach; digestion adds Care over time.</li><li>Three quick Feeds make a 12 s tummy ache: Feed gives +1 Joy instead of +3 until it passes.</li><li>Feed 3 times → mess; tap the mess to clean it.</li></ul></div></details>
 <details class="guide-card" data-kind="play"><summary>Play</summary><div class="guide-body"><p class="guide-sub">+ joy, costs a little care</p><ul class="guide-points"><li>Play starts a 3-hop rhythm toy: tap the pet or Play when it hops.</li><li>A good hit gives +10 Joy; a miss gives +4 Joy.</li><li>Play has an 8 s cooldown from the start of each round: Play is refused with "Catch your breath!" until it ends.</li></ul></div></details>
 <details class="guide-card"><summary>Growth, traits and memories</summary><div class="guide-body"><ul class="guide-points"><li>Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ 65, mixed ≥ 45, poor &lt; 45.</li><li>All three good → secret Monarch.</li><li>Each trait also changes one small number.</li><li>While a stage grows, the Care card shows its live stage average and grade: good ≥ 65, mixed ≥ 45, poor &lt; 45.</li><li>Each lineage has a favorite: Dawn loves the sunrise snack (Feed), Moss loves leaf chase (Play), Star loves star tag (Play).</li><li>A favorite gives +4 Joy and a happy bounce.</li><li>First Feed, first Play, first clean and first full Care each flash a one-time celebration.</li><li>Each pet that becomes an angel goes into a short memory list, and the next new egg starts with +5 Joy and an "In memory of..." flash.</li><li>Each pet has a saved name. A new egg gets a friendly default name, and you can choose Name at hatch or on the Pet screen.</li></ul></div></details>
 <details class="guide-card"><summary>Calls, sleep and offline time</summary><div class="guide-body"><ul class="guide-points"><li>Care or Joy under 30 → the pet calls; tap the pet to answer.</li><li>After 100 s awake with a mess, the pet calls until you clean it. A hungry call comes first, and a mess call outranks a bored call.</li><li>After 100 s awake, a 20 s nap: Care drains slower, Joy refills; tap to wake.</li><li>When the pet sleeps, the screen dims like a night light: the grid and room go soft, the Zzz mark stays visible, and the screen comes back when the pet wakes.</li><li>If the page is closed, the pet stays in its stage and its growth timers pause (up to 8 hours), but it still loses Care at 0.1 per second (10 times slower) and can become an angel while you are away.</li></ul></div></details>
 <details class="guide-card"><summary>The room</summary><div class="guide-body"><ul class="guide-points"><li>Props grow with the pet: a rattle as a baby, a potted plant as a child and a window as a teen; an adult keeps all three.</li><li>When the pet is awake and healthy, it hops between a few spots near the middle and takes a short wander when happy. Movement stops during sleep and the sick blink, pauses during a rhythm round, and turns off with reduced motion.</li><li>The mess now sits on the floor of the room: tap the pile to clean it.</li><li>Each pet line has its own room: Dawn a sunrise hill, Moss a meadow with a plant, and Star a night sky with a moon and stars.</li><li>The room has a floor along the bottom: a food bowl shows during Feed, a pillow at nap time and a ball during Play.</li><li>The screen grid now matches the pet's pixels: each grid cell is one pet pixel, and the floor and props sit on the same grid.</li></ul></div></details>
 <!-- GUIDE_END -->
+  </div>
+</section>
+
+<section id="grownupView" class="view screen" role="region" aria-label="Grown-up area" hidden>
+  <div class="demo-bar">
+    <button type="button" class="back-btn" id="grownupBack" aria-label="Back" title="Back">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 2 4 8l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Back</span>
+    </button>
+    <b id="grownupTitle">Grown-up area</b>
+  </div>
+  <div class="grownup-body">
+    <p class="grownup-lead">Save files are for grown-ups. Keep these tools away from everyday play.</p>
+    <section class="pet-card" aria-label="Save a copy">
+      <h2>Save a copy</h2>
+      <p class="pet-line">Keep a file with your pet, memories and unlocked forms. It works offline.</p>
+      <button type="button" class="btn feed grownup-action" id="saveExportBtn">Save a copy</button>
+      <p class="grownup-msg" id="saveExportMsg" role="status"></p>
+    </section>
+    <section class="pet-card" aria-label="Load a save file">
+      <h2>Load a save file</h2>
+      <p class="pet-line">Choose a Tamaphony save file. You will see what will be replaced before anything changes.</p>
+      <input class="grownup-file" id="importFile" type="file" accept=".json,application/json" aria-label="Choose a save file">
+      <p class="grownup-msg" id="saveImportMsg" role="status"></p>
+    </section>
+    <section class="pet-card" aria-label="Recovery copies">
+      <h2>Recovery copies</h2>
+      <p class="pet-line">The newest 3 copies are kept automatically before changes and at big moments. Preview a copy before restoring it.</p>
+      <ul class="recovery-list" id="recoveryList"></ul>
+      <p class="pet-line" id="recoveryEmpty">No recovery copies yet.</p>
+      <p class="grownup-msg" id="saveRestoreMsg" role="status"></p>
+    </section>
   </div>
 </section>
 
@@ -1476,6 +1546,31 @@
   </div>
 </div>
 
+<div class="name-pop" id="savePreview" role="alertdialog" aria-modal="true" aria-labelledby="savePreviewTitle" hidden>
+  <div class="name-box save-preview-box">
+    <h2 id="savePreviewTitle">Load this save file?</h2>
+    <p class="name-hint">Nothing changes until you choose Replace.</p>
+    <div class="preview-grid">
+      <div class="preview-side">
+        <span>Your pet now</span>
+        <b id="savePreviewCurrent">Dawn · Egg · Dawn line</b>
+        <small id="savePreviewCurrentMemories">0 memories · 0 unlocked forms</small>
+      </div>
+      <div class="preview-side">
+        <span id="savePreviewIncomingLabel">From this file</span>
+        <b id="savePreviewIncoming">Dawn · Egg · Dawn line</b>
+        <small id="savePreviewIncomingMemories">0 memories · 0 unlocked forms</small>
+      </div>
+    </div>
+    <p class="preview-note" id="savePreviewNote">A recovery copy of your current pet is kept first.</p>
+    <p class="preview-error" id="savePreviewError" role="alert" hidden></p>
+    <div class="confirm-buttons">
+      <button type="button" class="btn" id="savePreviewCancel">Cancel</button>
+      <button type="button" class="btn feed" id="savePreviewConfirm">Replace pet</button>
+    </div>
+  </div>
+</div>
+
 <nav class="bottombar" id="bottomBar" role="tablist" aria-label="App sections">
   <button type="button" class="tab-btn active" id="tabPlay" role="tab" aria-selected="true" aria-controls="playView" data-view="play">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 8.5l6 3.5-6 3.5z" fill="currentColor"/></svg>
@@ -1493,6 +1588,7 @@
 
 <script src="rules.js"></script>
 <script src="simulation.js"></script>
+<script src="save_files.js"></script>
 <script src="sfx.js"></script>
 <script>
 (() => {
@@ -1905,8 +2001,10 @@
   const lcd = $("gameLcd");
   const R = window.TamaphonyRules;
   const Sim = window.TamaphonySimulation;
+  const SF = window.TamaphonySaveFiles;
   if (!R) throw new Error("rules.js must load before Play");
   if (!Sim) throw new Error("simulation.js must load before Play");
+  if (!SF) throw new Error("save_files.js must load before Play");
   const F = R.facts;
   const CARE = F.gauges.care;
   const JOY = F.gauges.joy;
@@ -1963,6 +2061,30 @@
     fallbackName: "Friend",
     tip: "Each pet has a saved name. A new egg gets a friendly default name, and you can choose Name at hatch or on the Pet screen.",
   };
+  // R58: save files and recovery copies. Keep the page usable with an older cached rules.js.
+  const SAVE_FILES = F.saveFiles || {
+    issue: 44,
+    format: "tamaphony-save",
+    formatVersion: 1,
+    maxFileBytes: 262144,
+    recoveryVersion: 1,
+    recoveryKey: "tamaphony-recovery-v1",
+    maxSnapshots: 3,
+    pendingKey: "tamaphony-save-pending-v1",
+    collectionKey: "tamaphony-collection-v1",
+    collectionVersion: 1,
+    downloadPrefix: "tamaphony-save-",
+    reasons: {
+      "hatch": "When the egg hatched",
+      "evolve": "When the pet grew",
+      "angel": "When the pet became an angel",
+      "before-new-egg": "Before starting a new egg",
+      "before-import": "Before loading a save file",
+      "before-restore": "Before restoring a copy",
+    },
+    grownUpTitle: "Grown-up area",
+    tip: "Save files are in the Grown-up area in the top menu. A save file keeps your pet, memories and unlocked forms; loading shows what will change before anything is replaced.",
+  };
   const GRADES = F.grades.scale;
   const GROWING_STAGES = F.progression.gradedStages;
   const ROUTE_LENGTH = F.progression.routeLengthByStage;
@@ -2003,6 +2125,9 @@
   let hopTimer = 0;             // R37 pet hop animation timer
   let bowlTimer = 0;            // R52 feed bowl show timer (visual only, not saved)
   let nameOpen = false;         // R57 name editor open state (not saved)
+  let savePreview = null;       // R58 file or recovery copy waiting for Replace (not saved)
+  let recoverySeq = 0;          // R58 local recovery copy id sequence (not saved)
+  let shownRecovery = [];       // R58 recovery copies currently listed (not saved)
   let move = { timer: 0, spot: 0, wander: null, wanderIndex: -1, step: 0 }; // R49 pet movement (visual only, not saved)
   const reducedMotionQuery = window.matchMedia
     ? window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -2110,28 +2235,32 @@
 
   // R39: memories after an angel. A short local list of name, lineage, traits and lifespan.
   function freshMemoryList() { return { v: MEMORIES.version, list: [] }; }
+  function normalizeMemoryData(data) {
+    if (!data || typeof data !== "object" || data.v !== MEMORIES.version || !Array.isArray(data.list)) {
+      return freshMemoryList();
+    }
+    const list = [];
+    data.list.forEach((m) => {
+      if (!m || typeof m !== "object") return;
+      if (typeof m.name !== "string" || !m.name.trim()) return;
+      if (!F.lineages[m.lineage]) return;
+      const traits = Array.isArray(m.traits) ? m.traits.filter((t) => TRAIT_NAMES.includes(t)).slice(0, 3) : [];
+      list.push({
+        name: m.name.trim().slice(0, 40),
+        lineage: m.lineage,
+        traits,
+        lifespanSeconds: Math.round(clampNumber(m.lifespanSeconds, 0, 86400, 0)),
+        given: m.given === true,
+      });
+    });
+    return { v: MEMORIES.version, list: list.slice(-MEMORIES.maxEntries) };
+  }
   function loadMemories() {
     let raw;
     try { raw = localStorage.getItem(MEMORIES.storageKey); } catch (e) { return freshMemoryList(); }
     if (!raw) return freshMemoryList();
     try {
-      const data = JSON.parse(raw);
-      if (!data || typeof data !== "object" || data.v !== MEMORIES.version || !Array.isArray(data.list)) return freshMemoryList();
-      const list = [];
-      data.list.forEach((m) => {
-        if (!m || typeof m !== "object") return;
-        if (typeof m.name !== "string" || !m.name.trim()) return;
-        if (!F.lineages[m.lineage]) return;
-        const traits = Array.isArray(m.traits) ? m.traits.filter((t) => TRAIT_NAMES.includes(t)).slice(0, 3) : [];
-        list.push({
-          name: m.name.trim().slice(0, 40),
-          lineage: m.lineage,
-          traits,
-          lifespanSeconds: Math.round(clampNumber(m.lifespanSeconds, 0, 86400, 0)),
-          given: m.given === true,
-        });
-      });
-      return { v: MEMORIES.version, list: list.slice(-MEMORIES.maxEntries) };
+      return normalizeMemoryData(JSON.parse(raw));
     } catch (e) {
       return freshMemoryList();
     }
@@ -2141,6 +2270,26 @@
       localStorage.setItem(MEMORIES.storageKey, JSON.stringify({ v: MEMORIES.version, list: mem.list.slice(-MEMORIES.maxEntries) }));
     } catch (e) {
       // Storage can be blocked or full. The game still works without a memory list.
+    }
+  }
+  // R58: unlocked collection data (forms reached in Play). Issue #45 will fill this list.
+  function freshCollection() { return { v: SAVE_FILES.collectionVersion || 1, forms: [] }; }
+  function normalizeCollectionData(data) {
+    const fresh = freshCollection();
+    if (!data || typeof data !== "object" || Array.isArray(data) || data.v !== fresh.v) return fresh;
+    const forms = Array.isArray(data.forms)
+      ? data.forms.filter((id) => typeof id === "string" && Object.prototype.hasOwnProperty.call(NAMES, id))
+      : [];
+    return { v: fresh.v, forms: Array.from(new Set(forms)).slice(0, SF.MAX_COLLECTION_FORMS) };
+  }
+  function loadCollection() {
+    let raw;
+    try { raw = localStorage.getItem(SAVE_FILES.collectionKey); } catch (e) { return freshCollection(); }
+    if (!raw) return freshCollection();
+    try {
+      return normalizeCollectionData(JSON.parse(raw));
+    } catch (e) {
+      return freshCollection();
     }
   }
   function recordMemory() {
@@ -2194,42 +2343,50 @@
   }
 
   // ---- browser save (localStorage) ----
+  // R58: one builder makes the saved pet for autosave, export and recovery copies.
+  function buildPetSave(pet, careNow, joyNow, savedAt) {
+    return {
+      v: 1,
+      egg: pet.egg,
+      petId: pet.petId,
+      name: pet.name,
+      stage: pet.stage,
+      timer: pet.timer,
+      path: pet.path,
+      careSum: pet.careSum,
+      careTime: pet.careTime,
+      zeroTime: pet.zeroTime,
+      dirty: pet.dirty,
+      feedCount: pet.feedCount,
+      messAwakeTime: pet.messAwakeTime,
+      callReason: pet.callReason,
+      callTime: pet.callTime,
+      callCooldown: pet.callCooldown,
+      fullness: pet.fullness,
+      stuffyTimer: pet.stuffyTimer,
+      playCooldown: pet.playCooldown,
+      asleep: pet.asleep,
+      sleepTimer: pet.sleepTimer,
+      sleepiness: pet.sleepiness,
+      stagePlayed: pet.stagePlayed,
+      shyBonus: pet.shyBonus,
+      giftTimer: pet.giftTimer,
+      checkpoints: pet.checkpoints,
+      age: pet.age,
+      memorial: pet.memorial,
+      care: careNow,
+      joy: joyNow,
+      savedAt: savedAt,
+    };
+  }
+  function currentSaveObject(savedAt) {
+    if (!g) return null;
+    return buildPetSave(g, care, joy, typeof savedAt === "number" ? savedAt : Date.now());
+  }
   function saveGame() {
     if (!g || offline) return;
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify({
-        v: 1,
-        egg: g.egg,
-        petId: g.petId,
-        name: g.name,
-        stage: g.stage,
-        timer: g.timer,
-        path: g.path,
-        careSum: g.careSum,
-        careTime: g.careTime,
-        zeroTime: g.zeroTime,
-        dirty: g.dirty,
-        feedCount: g.feedCount,
-        messAwakeTime: g.messAwakeTime,
-        callReason: g.callReason,
-        callTime: g.callTime,
-        callCooldown: g.callCooldown,
-        fullness: g.fullness,
-        stuffyTimer: g.stuffyTimer,
-        playCooldown: g.playCooldown,
-        asleep: g.asleep,
-        sleepTimer: g.sleepTimer,
-        sleepiness: g.sleepiness,
-        stagePlayed: g.stagePlayed,
-        shyBonus: g.shyBonus,
-        giftTimer: g.giftTimer,
-        checkpoints: g.checkpoints,
-        age: g.age,
-        memorial: g.memorial,
-        care: care,
-        joy: joy,
-        savedAt: Date.now(),
-      }));
+      localStorage.setItem(SAVE_KEY, JSON.stringify(currentSaveObject()));
       localStorage.removeItem(LEGACY_SAVE_KEY);
     } catch (e) {
       // Storage can be blocked or full. The game still works without a save.
@@ -2245,19 +2402,16 @@
   }
 
   // Read and check a saved pet. Rebuild the form from egg + stage + care route.
-  function loadGame() {
-    let raw;
-    try { raw = localStorage.getItem(SAVE_KEY) || localStorage.getItem(LEGACY_SAVE_KEY); } catch (e) { return false; }
-    if (!raw) return false;
+  // R58: returns a fresh candidate so import can validate before replacing anything.
+  function buildPetFromSave(s) {
     try {
-      const s = JSON.parse(raw);
-      if (!s || s.v !== F.save.version || !GAME_EGGS[s.egg]) return false;
-      if (!Object.prototype.hasOwnProperty.call(F.stages, s.stage)) return false;
-      if (!Array.isArray(s.path)) return false;
+      if (!s || typeof s !== "object" || s.v !== F.save.version || !GAME_EGGS[s.egg]) return null;
+      if (!Object.prototype.hasOwnProperty.call(F.stages, s.stage)) return null;
+      if (!Array.isArray(s.path)) return null;
       const path = s.path.slice(0, 3);
-      if (path.length !== s.path.length || path.some((x) => !GRADES.includes(x))) return false;
+      if (path.length !== s.path.length || path.some((x) => !GRADES.includes(x))) return null;
       const need = ROUTE_LENGTH[s.stage];
-      if (need !== undefined && path.length !== need) return false;
+      if (need !== undefined && path.length !== need) return null;
 
       const info = GAME_EGGS[s.egg];
       const lin = info.lin;
@@ -2366,15 +2520,14 @@
         perfect = path.every((x) => x === "good");
         sprite = perfect ? MONARCH_SPRITE : formId("adult", lin, path);
       }
-      if (!NAMES[sprite]) return false;
+      if (!NAMES[sprite]) return null;
       // R57: identity is optional in older saves. Keep the current visible name and add an id silently.
       const petId = typeof s.petId === "string" && s.petId.trim()
         ? s.petId.trim().slice(0, PET_IDENTITY.maxIdLength)
         : newPetId(s.egg);
       const name = cleanPetName(s.name) || shortName(sprite);
-      cancelRhythm(); // R37: a round is not saved, so loading starts no round.
 
-      g = {
+      const pet = {
         egg: s.egg,
         petId,
         name,
@@ -2407,23 +2560,46 @@
         memorial,
         perfect,
       };
-      if (!["baby", "child", "teen"].some((k) => g.grades[k] && TRAITS[k][g.grades[k]].effect.type === "gift")) g.giftTimer = 0;
-      if (!["baby", "child", "teen"].some((k) => g.grades[k] && TRAITS[k][g.grades[k]].effect.type === "careCushion")) g.shyBonus = false;
-      care = savedCare;
-      joy = savedJoy;
-      sickWarned = care <= 0;
-      gLast = performance.now();
-      lastSave = gLast;
-      closeNameEditor();
-      document.querySelectorAll(".game-egg").forEach((b) =>
-        b.classList.toggle("active", b.dataset.gameEgg === g.egg)
-      );
-      lessonShown = "";
-      // R29: run the game clocks for time that passed while the page was closed.
+      if (!["baby", "child", "teen"].some((k) => pet.grades[k] && TRAITS[k][pet.grades[k]].effect.type === "gift")) pet.giftTimer = 0;
+      if (!["baby", "child", "teen"].some((k) => pet.grades[k] && TRAITS[k][pet.grades[k]].effect.type === "careCushion")) pet.shyBonus = false;
+      // R58: import resumes from now, so the file's age does not cause offline decay.
       const savedAt = typeof s.savedAt === "number" && Number.isFinite(s.savedAt) ? s.savedAt : null;
-      const away = savedAt === null || g.stage === "angel"
+      return { pet, care: savedCare, joy: savedJoy, savedAt };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // R37/R57: install a built pet as the live pet (a round is not saved, so loading starts no round).
+  function installPet(built) {
+    if (!built || !built.pet) return;
+    cancelRhythm();
+    g = built.pet;
+    care = built.care;
+    joy = built.joy;
+    sickWarned = care <= 0;
+    gLast = performance.now();
+    lastSave = gLast;
+    closeNameEditor();
+    document.querySelectorAll(".game-egg").forEach((b) =>
+      b.classList.toggle("active", b.dataset.gameEgg === g.egg)
+    );
+    lessonShown = "";
+  }
+
+  function loadGame() {
+    recoverPendingWrite();
+    let raw;
+    try { raw = localStorage.getItem(SAVE_KEY) || localStorage.getItem(LEGACY_SAVE_KEY); } catch (e) { return false; }
+    if (!raw) return false;
+    try {
+      const built = buildPetFromSave(JSON.parse(raw));
+      if (!built) return false;
+      installPet(built);
+      // R29: run the game clocks for time that passed while the page was closed.
+      const away = built.savedAt === null || g.stage === "angel"
         ? 0
-        : clampNumber((Date.now() - savedAt) / 1000, 0, OFFLINE.maxSeconds, 0);
+        : clampNumber((Date.now() - built.savedAt) / 1000, 0, OFFLINE.maxSeconds, 0);
       if (away > 0) applyOffline(away);
       saveGame();
       flashGame(away > 0 ? "Welcome back! " + formatAway(away) + " away." : "Welcome back!");
@@ -2432,6 +2608,360 @@
     } catch (e) {
       return false;
     }
+  }
+
+  // ---- R58: save files, preview and recovery copies ----
+  function storageGet(key) {
+    try { return localStorage.getItem(key); } catch (e) { return null; }
+  }
+  function setGrownupMessage(id, text, bad) {
+    const el = $(id);
+    if (!el) return;
+    el.textContent = text || "";
+    el.className = "grownup-msg" + (bad ? " bad" : "");
+  }
+  function clearGrownupMessages() {
+    ["saveExportMsg", "saveImportMsg", "saveRestoreMsg"].forEach((id) => setGrownupMessage(id, ""));
+  }
+  function clearImportInput() {
+    const input = $("importFile");
+    if (input) {
+      try { input.value = ""; } catch (e) { /* ignore */ }
+    }
+  }
+  function petLabel(pet) {
+    return pet.name + " · " + STAGE_WORD[pet.stage] + " · " + LIN_LABEL[pet.lineage] + " line";
+  }
+  function memoryCount(mem) { return mem && Array.isArray(mem.list) ? mem.list.length : 0; }
+  function collectionCount(col) { return col && Array.isArray(col.forms) ? col.forms.length : 0; }
+  function countLabel(n, word) {
+    if (n === 1) return n + " " + word;
+    return n + " " + (word === "memory" ? "memories" : word + "s");
+  }
+  function recoveryReasonLabel(reason) {
+    return (SAVE_FILES.reasons && SAVE_FILES.reasons[reason]) || "Recovery copy";
+  }
+  function newRecoveryId(now) {
+    recoverySeq += 1;
+    return "copy-" + Math.round(now).toString(36) + "-" + recoverySeq.toString(36);
+  }
+  function readRecoveryStore() {
+    let raw = null;
+    try { raw = localStorage.getItem(SAVE_FILES.recoveryKey); } catch (e) {
+      return { ok: false, store: SF.freshRecoveryStore() };
+    }
+    return { ok: true, store: SF.parseRecoveryStore(raw, SAVE_FILES.maxSnapshots) };
+  }
+  function captureRecovery(reason, required) {
+    if (!g) return { ok: false, error: "There is no pet to back up. Nothing was changed." };
+    const now = Date.now();
+    const snapshot = SF.buildRecoverySnapshot({
+      id: newRecoveryId(now),
+      reason: reason,
+      savedAt: now,
+      summary: petLabel(g),
+      pet: currentSaveObject(now),
+      memories: loadMemories(),
+      collection: loadCollection(),
+    });
+    if (!snapshot) return { ok: false, error: "Could not make a recovery copy. Nothing was changed." };
+    try {
+      const read = readRecoveryStore();
+      if (!read.ok) throw new Error("storage unavailable");
+      const store = SF.rotateRecovery(read.store, snapshot, SAVE_FILES.maxSnapshots);
+      localStorage.setItem(SAVE_FILES.recoveryKey, JSON.stringify(store));
+      return { ok: true, snapshot: snapshot };
+    } catch (e) {
+      return {
+        ok: false,
+        error: "Your browser storage is unavailable or full, so no recovery copy could be kept. Nothing was changed.",
+      };
+    }
+  }
+  function milestoneRecovery(reason) {
+    if (offline || !g) return;
+    const result = captureRecovery(reason, false);
+    if (result.ok && currentView === "grownup") refreshRecoveryList();
+  }
+  // R58: a pending marker left by an interrupted write restores the linked recovery copy on open.
+  function recoverPendingWrite() {
+    let raw = null;
+    try { raw = localStorage.getItem(SAVE_FILES.pendingKey); } catch (e) { return false; }
+    if (!raw) return false;
+    let marker = null;
+    try { marker = JSON.parse(raw); } catch (e) { marker = null; }
+    try {
+      const read = readRecoveryStore();
+      let snapshot = null;
+      if (read.ok && read.store.snapshots.length) {
+        snapshot = (marker && typeof marker.backupId === "string"
+          ? read.store.snapshots.find((item) => item.id === marker.backupId)
+          : null) || read.store.snapshots[read.store.snapshots.length - 1];
+      }
+      if (snapshot) {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot.pet));
+        localStorage.setItem(MEMORIES.storageKey, JSON.stringify(snapshot.memories));
+        localStorage.setItem(SAVE_FILES.collectionKey, JSON.stringify(snapshot.collection));
+        localStorage.removeItem(LEGACY_SAVE_KEY);
+      }
+      localStorage.removeItem(SAVE_FILES.pendingKey);
+      return !!snapshot;
+    } catch (e) {
+      return false;
+    }
+  }
+  function buildImportCandidate(data) {
+    if (!data || typeof data !== "object") return { ok: false, error: "This save has no pet to load." };
+    const built = buildPetFromSave(data.pet);
+    if (!built) return { ok: false, error: "The pet in this file is not valid. Nothing was changed." };
+    return {
+      ok: true,
+      pet: built.pet,
+      care: built.care,
+      joy: built.joy,
+      memories: normalizeMemoryData(data.memories),
+      collection: normalizeCollectionData(data.collection),
+      exportedAt: typeof data.exportedAt === "number" && Number.isFinite(data.exportedAt) ? data.exportedAt : null,
+    };
+  }
+  function replaceWithCandidate(candidate, reason) {
+    const backup = captureRecovery(reason, true);
+    if (!backup.ok) return backup;
+    const oldSave = storageGet(SAVE_KEY);
+    const oldLegacy = storageGet(LEGACY_SAVE_KEY);
+    const oldMemories = storageGet(MEMORIES.storageKey);
+    const oldCollection = storageGet(SAVE_FILES.collectionKey);
+    const now = Date.now();
+    const petRaw = JSON.stringify(buildPetSave(candidate.pet, candidate.care, candidate.joy, now));
+    const memoriesRaw = JSON.stringify(candidate.memories);
+    const collectionRaw = JSON.stringify(candidate.collection);
+    try {
+      localStorage.setItem(SAVE_FILES.pendingKey, JSON.stringify({ v: 1, backupId: backup.snapshot.id, startedAt: now }));
+      localStorage.setItem(SAVE_KEY, petRaw);
+      localStorage.setItem(MEMORIES.storageKey, memoriesRaw);
+      localStorage.setItem(SAVE_FILES.collectionKey, collectionRaw);
+      localStorage.removeItem(LEGACY_SAVE_KEY);
+      localStorage.removeItem(SAVE_FILES.pendingKey);
+    } catch (e) {
+      try {
+        if (oldSave === null) localStorage.removeItem(SAVE_KEY); else localStorage.setItem(SAVE_KEY, oldSave);
+        if (oldLegacy === null) localStorage.removeItem(LEGACY_SAVE_KEY); else localStorage.setItem(LEGACY_SAVE_KEY, oldLegacy);
+        if (oldMemories === null) localStorage.removeItem(MEMORIES.storageKey); else localStorage.setItem(MEMORIES.storageKey, oldMemories);
+        if (oldCollection === null) localStorage.removeItem(SAVE_FILES.collectionKey); else localStorage.setItem(SAVE_FILES.collectionKey, oldCollection);
+        localStorage.removeItem(SAVE_FILES.pendingKey);
+      } catch (rollbackError) { /* the pending marker lets the next open recover */ }
+      return { ok: false, error: "Could not save this change. Your pet was not changed." };
+    }
+    return { ok: true, backupId: backup.snapshot.id };
+  }
+  function openSavePreview(request) {
+    if (!request || !request.candidate) return;
+    savePreview = request;
+    const candidate = request.candidate;
+    $("savePreviewTitle").textContent = request.source === "snapshot" ? "Restore this recovery copy?" : "Load this save file?";
+    $("savePreviewCurrent").textContent = g ? petLabel(g) : "No pet";
+    $("savePreviewCurrentMemories").textContent =
+      countLabel(memoryCount(loadMemories()), "memory") + " · " + countLabel(collectionCount(loadCollection()), "unlocked form");
+    $("savePreviewIncomingLabel").textContent = request.source === "snapshot" ? "From this copy" : "From this file";
+    $("savePreviewIncoming").textContent = petLabel(candidate.pet);
+    let incomingMeta = countLabel(memoryCount(candidate.memories), "memory") + " · " +
+      countLabel(collectionCount(candidate.collection), "unlocked form");
+    if (candidate.exportedAt) {
+      const when = SF.formatDate(candidate.exportedAt);
+      if (when) incomingMeta += " · " + (request.source === "snapshot" ? "made " : "saved ") + when;
+    }
+    $("savePreviewIncomingMemories").textContent = incomingMeta;
+    $("savePreviewNote").textContent = "A recovery copy of your current pet is kept first." +
+      (request.warnings && request.warnings.length ? " " + request.warnings.join(" ") : "");
+    $("savePreviewConfirm").textContent = request.source === "snapshot" ? "Restore copy" : "Replace pet";
+    const err = $("savePreviewError");
+    err.textContent = "";
+    err.hidden = true;
+    $("savePreview").hidden = false;
+    const cancel = $("savePreviewCancel");
+    if (cancel && cancel.focus) cancel.focus();
+  }
+  function closeSavePreview() {
+    savePreview = null;
+    const box = $("savePreview");
+    if (box) box.hidden = true;
+    const err = $("savePreviewError");
+    if (err) { err.hidden = true; err.textContent = ""; }
+  }
+  function confirmSavePreview() {
+    if (!savePreview) return;
+    const request = savePreview;
+    const err = $("savePreviewError");
+    const result = replaceWithCandidate(request.candidate, request.source === "snapshot" ? "before-restore" : "before-import");
+    if (!result.ok) {
+      err.textContent = result.error;
+      err.hidden = false;
+      return;
+    }
+    installPet({ pet: request.candidate.pet, care: request.candidate.care, joy: request.candidate.joy, savedAt: null });
+    lastSave = performance.now();
+    renderGame();
+    const name = request.candidate.pet.name;
+    closeSavePreview();
+    clearImportInput();
+    if (request.source === "snapshot") {
+      setGrownupMessage("saveRestoreMsg", "Restored " + name + ".");
+      flashGame("Restored " + name + "!");
+    } else {
+      setGrownupMessage("saveImportMsg", "Loaded " + name + ".");
+      flashGame("Loaded " + name + "!");
+    }
+    refreshRecoveryList();
+    sfx("select", true);
+  }
+  function exportSaveFile() {
+    if (!g) return;
+    clearGrownupMessages();
+    const now = Date.now();
+    const envelope = SF.buildExport({
+      pet: currentSaveObject(now),
+      memories: loadMemories(),
+      collection: loadCollection(),
+    }, now);
+    if (!envelope) {
+      setGrownupMessage("saveExportMsg", "Could not make a save file. Nothing was changed.", true);
+      return;
+    }
+    const text = SF.serializeExport(envelope);
+    if (text.length > SAVE_FILES.maxFileBytes) {
+      setGrownupMessage("saveExportMsg", "Could not make a save file: it is too large.", true);
+      return;
+    }
+    const filename = SF.exportFilename(now, SAVE_FILES.downloadPrefix);
+    const bridge = window.TamaphonyFiles;
+    if (bridge && typeof bridge.saveFile === "function") {
+      try {
+        const accepted = bridge.saveFile(filename, text);
+        if (accepted !== false) {
+          setGrownupMessage("saveExportMsg", "Choose where to save " + filename + ".");
+          return;
+        }
+      } catch (e) { /* fall back to the browser download */ }
+    }
+    try {
+      const blob = new Blob([text], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      link.style.display = "none";
+      document.body.appendChild(link);
+      link.click();
+      if (link.remove) link.remove();
+      URL.revokeObjectURL(url);
+      setGrownupMessage("saveExportMsg", "Save file ready: " + filename + ".");
+    } catch (e) {
+      setGrownupMessage("saveExportMsg", "This browser could not make a download. Nothing was changed.", true);
+    }
+  }
+  window.tamaphonyFileResult = function (ok, name) {
+    if (ok) setGrownupMessage("saveExportMsg", "Saved " + (name || "the save file") + ".");
+    else setGrownupMessage("saveExportMsg", "Save cancelled. Nothing was changed.");
+  };
+  function readFileText(file) {
+    if (file && typeof file.text === "function") return file.text();
+    return new Promise((resolve, reject) => {
+      try {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.onerror = () => reject(reader.error || new Error("read failed"));
+        reader.readAsText(file);
+      } catch (e) { reject(e); }
+    });
+  }
+  function handleImportText(text) {
+    clearGrownupMessages();
+    const parsed = SF.parseExportText(text, { maxBytes: SAVE_FILES.maxFileBytes });
+    if (!parsed.ok) {
+      setGrownupMessage("saveImportMsg", parsed.error, true);
+      return;
+    }
+    const candidate = buildImportCandidate(parsed.envelope);
+    if (!candidate.ok) {
+      setGrownupMessage("saveImportMsg", candidate.error, true);
+      return;
+    }
+    candidate.exportedAt = parsed.envelope.exportedAt || null;
+    openSavePreview({ source: "file", candidate: candidate, warnings: parsed.warnings });
+  }
+  function onImportFilePicked() {
+    const input = $("importFile");
+    const file = input && input.files && input.files[0];
+    if (!file) return; // cancelled: nothing changes
+    clearGrownupMessages();
+    if (file.size !== undefined && file.size > SAVE_FILES.maxFileBytes) {
+      setGrownupMessage("saveImportMsg", "This file is too large to be a Tamaphony save file.", true);
+      clearImportInput();
+      return;
+    }
+    readFileText(file).then((text) => {
+      handleImportText(text);
+      clearImportInput();
+    }).catch(() => {
+      setGrownupMessage("saveImportMsg", "Could not read this file. Nothing was changed.", true);
+      clearImportInput();
+    });
+  }
+  function makeRecoveryItem(snapshot, index) {
+    const li = document.createElement("li");
+    li.className = "recovery-item";
+    const head = document.createElement("div");
+    head.className = "recovery-head";
+    const who = document.createElement("b");
+    who.textContent = snapshot.summary || "Saved pet";
+    const when = document.createElement("span");
+    const date = SF.formatDate(snapshot.savedAt);
+    when.textContent = recoveryReasonLabel(snapshot.reason) + (date ? " · " + date : "");
+    const meta = document.createElement("small");
+    meta.textContent = countLabel(memoryCount(snapshot.memories), "memory") + " · " +
+      countLabel(collectionCount(snapshot.collection), "unlocked form");
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn";
+    btn.textContent = "Preview";
+    btn.addEventListener("click", () => previewRecoveryAt(index));
+    head.append(who, when);
+    li.append(head, meta, btn);
+    return li;
+  }
+  function refreshRecoveryList() {
+    const ul = $("recoveryList");
+    const empty = $("recoveryEmpty");
+    if (!ul) return;
+    const read = readRecoveryStore();
+    if (!read.ok) {
+      shownRecovery = [];
+      ul.replaceChildren();
+      if (empty) { empty.textContent = "Recovery copies need browser storage."; empty.hidden = false; }
+      return;
+    }
+    const list = read.store.snapshots.slice().reverse();
+    shownRecovery = list;
+    ul.replaceChildren(...list.map((snap, i) => makeRecoveryItem(snap, i)));
+    if (empty) {
+      empty.textContent = "No recovery copies yet. A copy is kept before changes and at big moments.";
+      empty.hidden = list.length > 0;
+    }
+  }
+  function openRestorePreview(snapshot) {
+    clearGrownupMessages();
+    const candidate = buildImportCandidate(snapshot);
+    if (!candidate.ok) {
+      setGrownupMessage("saveRestoreMsg", "This recovery copy is damaged and cannot be restored. Nothing was changed.", true);
+      return;
+    }
+    candidate.exportedAt = snapshot.savedAt || null;
+    openSavePreview({ source: "snapshot", candidate: candidate, warnings: [] });
+  }
+  function previewRecoveryAt(index) {
+    const snap = shownRecovery[index];
+    if (!snap) return;
+    openRestorePreview(snap);
   }
 
   // R57: the name editor opens only from a Name button. It never opens by itself.
@@ -2694,6 +3224,7 @@
     if (event.type === "hatch") {
       cancelRhythm();
       saveGame();
+      milestoneRecovery("hatch");
       flashGame("Hatched!");
       popPet();
       sfx("hatch", false, g.sprite);
@@ -2702,6 +3233,7 @@
     if (event.type === "evolve") {
       cancelRhythm(); // R37: growing to a new stage ends an active rhythm round.
       saveGame();
+      milestoneRecovery("evolve");
       setLesson(event.from, event.grade, true);
       flashGame("Learned: " + event.trait);
       popPet();
@@ -2726,6 +3258,7 @@
       recordMemory(); // R39: keep a short memory of this angel.
       flashGame("Oh no...");
       saveGame();
+      milestoneRecovery("angel");
       sfx("angel", false, ANGEL_SPRITE);
       return;
     }
@@ -3346,9 +3879,10 @@
 
   // ---- app shell: tabs, menu and views (R55) ----
   const tabs = [...document.querySelectorAll(".tab-btn")];
-  const views = { play: $("playView"), pet: $("petView"), guide: $("guideView"), demo: $("demoView") };
+  const views = { play: $("playView"), pet: $("petView"), guide: $("guideView"), grownup: $("grownupView"), demo: $("demoView") };
   let currentView = "play";
   let demoReturn = "play";
+  let grownupReturn = "play";
   const menuBtn = $("menuBtn");
   const appMenu = $("appMenu");
   function closeMenu() {
@@ -3361,6 +3895,8 @@
     const prev = currentView;
     currentView = name;
     if (name === "demo" && prev !== "demo" && views[prev]) demoReturn = prev;
+    if (name === "grownup" && prev !== "grownup" && views[prev]) grownupReturn = prev;
+    if (name !== "grownup") closeSavePreview();
     document.body.classList.toggle("in-demo", name === "demo");
     if (name !== "play" && document.fullscreenElement) {
       const exit = document.exitFullscreen();
@@ -3376,6 +3912,12 @@
     // R37: leaving Play ends an active rhythm round.
     if (prev === "play" && name !== "play") cancelRhythm();
     if (name === "demo") saveGame();
+    if (name === "grownup") {
+      closeSavePreview();
+      clearGrownupMessages();
+      clearImportInput();
+      refreshRecoveryList();
+    }
     if (name === "play") {
       gLast = performance.now();
       layoutGrid(); // R53: the screen grid follows the display size.
@@ -3406,9 +3948,22 @@
     });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
     $("menuDemo").addEventListener("click", () => { closeMenu(); showView("demo"); });
+    $("menuGrownup").addEventListener("click", () => { closeMenu(); showView("grownup"); });
   }
   const demoBack = $("demoBack");
   if (demoBack) demoBack.addEventListener("click", () => showView(demoReturn));
+  const grownupBack = $("grownupBack");
+  if (grownupBack) grownupBack.addEventListener("click", () => showView(grownupReturn));
+  $("saveExportBtn").addEventListener("click", exportSaveFile);
+  $("importFile").addEventListener("change", onImportFilePicked);
+  $("savePreviewCancel").addEventListener("click", closeSavePreview);
+  $("savePreviewConfirm").addEventListener("click", confirmSavePreview);
+  $("savePreview").addEventListener("click", (e) => {
+    if (e.target === $("savePreview")) closeSavePreview();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && savePreview) closeSavePreview();
+  });
   const gameHatch = $("gameHatch");
   if (gameHatch) gameHatch.addEventListener("click", () => {
     // R55: angel state opens the Pet tab at the New egg card.
@@ -3449,6 +4004,7 @@
   // R55: clearing a living pet asks first; after a new egg starts, the Play tab opens.
   let pendingNewEgg = null;
   function doNewEgg(kind, egg) {
+    if (g) captureRecovery("before-new-egg", false);
     clearSavedPet();
     if (kind === "fresh") startGame(g ? g.egg : "egg-dawn", { action: "fresh" });
     else startGame(egg, { action: "hatch" });
@@ -3549,6 +4105,7 @@
             heading: "Getting around",
             points: [
               APP_SHELL.tip,
+              SAVE_FILES.tip,
               "Open the cards below for Feed, Play, growth, sleep, offline time and the room."
             ]
           }

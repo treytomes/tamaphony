@@ -1169,6 +1169,7 @@ def build_demo_options():
                     "heading": "Getting around",
                     "points": [
                         FACTS["appShell"]["tip"],
+                        FACTS["saveFiles"]["tip"],
                         "Open the cards below for Feed, Play, growth, sleep, offline time and the room.",
                     ],
                 },
