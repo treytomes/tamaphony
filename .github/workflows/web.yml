@@ -38,6 +38,9 @@ jobs:
       - name: Test the optional decision trace
         run: node files/tamaphony/test_trace.js
 
+      - name: Test the R20 executable rule pilot
+        run: node files/tamaphony/test_r20_rule.js
+
       - name: Test gameplay in the real Play page
         run: node files/tamaphony/test_gameplay.js
 
