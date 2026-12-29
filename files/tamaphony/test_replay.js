@@ -41,6 +41,8 @@ function baseSnapshot(overrides) {
     {
       v: F.save.version,
       egg: "egg-dawn",
+      petId: "pet-dawn-test",
+      name: "Dawn",
       stage: "baby",
       timer: F.stages.baby.playSeconds,
       path: [],
@@ -92,7 +94,7 @@ function scenario(name, fn) {
 // ---- scenarios -----------------------------------------------------------
 
 scenario("snapshot field classes are explicit and validation does not mutate the fixture", () => {
-  for (const field of ["v", "egg", "stage", "path", "care", "joy", "checkpoints", "savedAt"]) {
+  for (const field of ["v", "egg", "petId", "name", "stage", "path", "care", "joy", "checkpoints", "savedAt"]) {
     assert.ok(PERSISTED_FIELDS.includes(field), "persisted field " + field);
   }
   for (const field of DERIVED_FIELDS) {
@@ -119,6 +121,8 @@ scenario("snapshot field classes are explicit and validation does not mutate the
   assert.equal(JSON.stringify(fixture), before, "validation and preparation must not mutate the fixture");
   assert.notStrictEqual(validated, fixture, "validated snapshot is a clone");
   assert.notStrictEqual(prepared.pet.path, fixture.path, "pet path is a clone");
+  assert.equal(prepared.pet.petId, "pet-dawn-test", "petId is kept");
+  assert.equal(prepared.pet.name, "Dawn", "name is kept");
   assert.equal(prepared.pet.lineage, "dawn", "lineage is derived");
   assert.equal(prepared.pet.sprite, "child-dawn-mixed", "sprite is derived");
   assert.deepStrictEqual(prepared.pet.grades, { baby: "mixed", child: null, teen: null }, "grades are derived");
@@ -131,6 +135,10 @@ scenario("snapshot field classes are explicit and validation does not mutate the
 scenario("invalid fixtures report clear errors and never start a new pet", () => {
   const cases = [
     { name: "unknown egg", change: { egg: "egg-lava" }, field: "egg" },
+    { name: "empty pet id", change: { petId: "  " }, field: "petId" },
+    { name: "long pet id", change: { petId: "x".repeat(F.petIdentity.maxIdLength + 1) }, field: "petId" },
+    { name: "empty name", change: { name: "  " }, field: "name" },
+    { name: "long name", change: { name: "x".repeat(F.petIdentity.maxNameLength + 1) }, field: "name" },
     { name: "unknown stage", change: { stage: "toddler" }, field: "stage" },
     { name: "baby path length", change: { path: ["good"] }, field: "path" },
     { name: "child path length", change: { stage: "child", path: [] }, field: "path" },
@@ -160,6 +168,12 @@ scenario("invalid fixtures report clear errors and never start a new pet", () =>
   const missingCheckpoint = baseSnapshot();
   delete missingCheckpoint.checkpoints.clean;
   cases.push({ name: "missing checkpoint flag", snapshot: missingCheckpoint, field: "checkpoints.clean" });
+  const missingName = baseSnapshot();
+  delete missingName.name;
+  cases.push({ name: "missing name", snapshot: missingName, field: "name" });
+  const missingPetId = baseSnapshot();
+  delete missingPetId.petId;
+  cases.push({ name: "missing pet id", snapshot: missingPetId, field: "petId" });
   const angel = baseSnapshot({ stage: "angel", timer: 0, care: 78, joy: 70, zeroTime: F.timers.sickToAngelSeconds });
   cases.push({ name: "angel Care", snapshot: angel, field: "care" });
 
@@ -246,6 +260,9 @@ scenario("time zero starts exactly at the snapshot without a tick, save or offli
   close(saved.timer, 16.1, 0.2, "offline growth timer pauses");
   close(saved.careTime, 44, 0.6, "offline catch-up still samples Care");
   assert.ok(saved.care < 64.1, "offline catch-up still decays Care");
+  assert.ok(typeof saved.petId === "string" && saved.petId.length > 0, "legacy save gets a petId silently");
+  assert.equal(saved.name, "Ember", "legacy save keeps its current visible short form name");
+  assert.equal(resumed.snapshot().name, "Ember", "legacy pet name stays with the loaded pet");
   assert.notEqual(resumed.snapshot().care, 64.1, "resumed game differs from the exact injection");
 });
 

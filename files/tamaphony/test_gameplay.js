@@ -701,6 +701,104 @@ scenario("complete egg-to-adult path", () => {
   assertBounds(adult, "adult");
 });
 
+scenario("optional name at hatch and on the Pet screen", () => {
+  const game = createGame({ storage: makeStorage(), clock: { ms: DAY }, seed: 43 });
+  let saved = game.flush();
+  assertEqual(saved.name, "Dawn", "new egg default name");
+  assertTrue(typeof saved.petId === "string" && saved.petId.length > 0, "new egg gets a petId");
+  assertEqual(game.el("gameNameBtn").hidden, true, "Play Name button waits for hatch");
+  assertEqual(game.el("petNameBtn").hidden, false, "Pet screen Name button is available");
+  assertEqual(game.el("nameEditor").hidden, true, "no name prompt opens at start");
+
+  game.advance(10.1);
+  saved = game.flush();
+  assertEqual(saved.stage, "baby", "hatch stage");
+  assertEqual(saved.name, "Dawn", "default name after hatch");
+  assertEqual(game.el("gameNameBtn").hidden, false, "Play Name button appears at hatch");
+  assertEqual(game.el("nameEditor").hidden, true, "no name prompt opens at hatch");
+  assertEqual(game.text("gamePetName"), "Dawn", "header uses the saved name");
+  assertTrue(game.text("gameStatus").startsWith("Dawn "), "status uses the saved name");
+
+  game.click("gameNameBtn");
+  assertEqual(game.el("nameEditor").hidden, false, "Name opens the editor");
+  assertEqual(game.el("nameInput").value, "Dawn", "editor starts with the current name");
+  const timerBefore = saved.timer;
+  game.advance(1);
+  close(game.flush().timer, timerBefore - 1, 0.2, "the game keeps running while Name is open");
+  game.el("nameInput").value = "  Pip  ";
+  game.click("nameSave");
+  saved = game.flush();
+  assertEqual(saved.name, "Pip", "Save trims and stores the name");
+  assertEqual(game.el("nameEditor").hidden, true, "editor closes after Save");
+  assertEqual(game.text("gamePetName"), "Pip", "header uses the new name");
+  assertTrue(game.text("gameStatus").startsWith("Pip "), "status uses the new name");
+
+  game.click("petNameBtn");
+  game.el("nameInput").value = "Skip me";
+  game.click("nameSkip");
+  assertEqual(game.flush().name, "Pip", "Skip keeps the old name");
+
+  game.click("gameNameBtn");
+  game.el("nameInput").value = "   ";
+  game.click("nameSave");
+  assertEqual(game.flush().name, "Dawn", "empty Save uses the friendly default");
+
+  game.click("gameNameBtn");
+  game.el("nameInput").value = "x".repeat(FACTS.petIdentity.maxNameLength + 6);
+  game.click("nameSave");
+  assertEqual(game.flush().name.length, FACTS.petIdentity.maxNameLength, "long Save is capped");
+
+  game.click("gameNameBtn");
+  game.el("nameInput").value = "Pip";
+  game.click("nameSave");
+  const idBefore = game.flush().petId;
+  const grown = gameFromSave({
+    stage: "child", path: ["good"], timer: FACTS.stages.child.playSeconds,
+    name: "Pip", petId: idBefore, care: 70, joy: 70, careTime: 10, careSum: 700, age: 50,
+  });
+  const grownSave = grown.flush();
+  assertEqual(grownSave.name, "Pip", "name survives reload");
+  assertEqual(grownSave.petId, idBefore, "petId survives reload");
+  assertEqual(grown.text("gamePetName"), "Pip", "form change keeps the name");
+  assertTrue(grown.text("petSummary").startsWith("Pip · Child"), "Pet summary keeps the name");
+  assertEqual(grown.el("nameEditor").hidden, true, "reload opens no name prompt");
+
+  const older = baseSave({ stage: "baby", timer: 20, age: 15 });
+  delete older.petId;
+  delete older.name;
+  const migrated = gameFromSave(older);
+  const migratedSave = migrated.flush();
+  assertTrue(typeof migratedSave.petId === "string" && migratedSave.petId.length > 0, "old save gets a petId");
+  assertEqual(migratedSave.name, "Ember", "old save keeps its visible short form name");
+  assertEqual(migrated.el("nameEditor").hidden, true, "old save opens no name prompt");
+  assertEqual(migrated.el("gameNameBtn").hidden, false, "old baby can open Name on Play");
+
+  const eggs = gameFromSave({
+    stage: "angel", timer: 0, care: 0, joy: 70, zeroTime: FACTS.timers.sickToAngelSeconds,
+    path: [], name: "Old", petId: "pet-old",
+  });
+  eggs.dom.eggs[0].click();
+  const firstEgg = eggs.flush();
+  assertEqual(firstEgg.name, "Dawn", "Dawn egg default name");
+  eggs.dom.eggs[1].click();
+  eggs.click("newEggOk");
+  const secondEgg = eggs.flush();
+  assertEqual(secondEgg.egg, "egg-moss", "Moss egg starts");
+  assertEqual(secondEgg.name, "Moss", "Moss egg default name");
+  assertTrue(firstEgg.petId !== secondEgg.petId, "new eggs get distinct petIds");
+
+  const memoryGame = gameFromSave({
+    stage: "baby", timer: 20, name: "Pip", petId: "pet-pip-memory",
+    care: 0, joy: 50, zeroTime: FACTS.timers.sickToAngelSeconds - 0.1, age: 15,
+  });
+  memoryGame.advance(0.2);
+  const memorySave = memoryGame.flush();
+  assertEqual(memorySave.stage, "angel", "named pet reaches angel");
+  assertEqual(memorySave.name, "Pip", "angel save keeps the name");
+  const memories = JSON.parse(memoryGame.storage.getItem(FACTS.memories.storageKey));
+  assertEqual(memories.list[memories.list.length - 1].name, "Pip", "memory records the saved name");
+});
+
 scenario("a deliberately wrong expected grade fails with the scenario name", () => {
   let error = null;
   try {

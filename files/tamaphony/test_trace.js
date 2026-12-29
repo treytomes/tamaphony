@@ -77,6 +77,8 @@ function baseSnapshot(overrides) {
     {
       v: F.save.version,
       egg: "egg-dawn",
+      petId: "pet-dawn-trace",
+      name: "Dawn",
       stage: "baby",
       timer: F.stages.baby.playSeconds,
       path: [],

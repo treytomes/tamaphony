@@ -174,9 +174,10 @@ def main():
         "R45-LIVE-AVERAGE", "R46-ADULT-WARNING", "R47-OFFLINE-GROWTH", "R48-ROOM-PROPS",
         "R49-PET-MOVEMENT", "R50-MESS-ROOM", "R51-LINE-HOME", "R52-FLOOR-ROOM",
         "R53-ALIGN-GRID", "R54-SLEEP-DIM", "R55-APP-SHELL", "R56-MESS-CALL",
+        "R57-PET-IDENTITY",
     ]
     check(rule_ids[-len(added_rules):] == added_rules,
-          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement, mess room, line home, floor room, align grid sleep dim, app shell and mess call rules R19-R56")
+          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement, mess room, line home, floor room, align grid sleep dim, app shell, mess call and pet identity rules R19-R57")
     for rule in rules["rules"]:
         if rule["id"] in added_rules:
             want_scope = "both" if rule["id"] in ("R40-PATH-CHECK", "R41-PLAYTEST-PASS", "R43-ANDROID-APP", "R44-GRADE-LINE", "R55-APP-SHELL") else "play"
@@ -189,7 +190,8 @@ def main():
                 "Offline time skips growth stages", "Add props as the pet grows", "Let the pet move around the screen",
                 "Show the mess in the room", "A home for each pet line", "Pixel floor in the extra room",
                 "Align the screen grid with the pet pixels", "Dim the screen during sleep",
-                "Redesign the app shell for a normal Android app look", "Call after 100 dirty awake seconds"):
+                "Redesign the app shell for a normal Android app look", "Call after 100 dirty awake seconds",
+                "Optional pet naming"):
         check(done in backlog, f"BACKLOG.md must record the done task: {done}")
     check(len(re.findall(r"- \[ \] (.+)", backlog)) == 0,
           "BACKLOG.md must not keep built ideas as open checkboxes")
@@ -1282,8 +1284,8 @@ def main():
         f"then a {call['cooldownSeconds']}-second cooldown.",
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
-        "`R01` to `R56`", "BACKLOG.md",
-        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, petMovement, messRoom, messCall, lineHome, floor, grid, sleepDim, appShell, rulePilot, grades",
+        "`R01` to `R57`", "BACKLOG.md",
+        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, petMovement, messRoom, messCall, lineHome, floor, grid, sleepDim, appShell, petIdentity, rulePilot, grades",
         "The `gradeLine` fact block records the Feed-only grade line change (Issue #15), the re-graded playtest runs and the 230-second simulation rerun.",
         "The `liveAverage` fact block records the live stage average display (Issue #16).",
         "The `adultStatus` fact block records the adult warning status order (Issue #17).",
@@ -1371,7 +1373,7 @@ def main():
     for token in ("R39-MEMORY-ANGEL", "tamaphony-angels-v1", "memories.headStartJoy", "memories.maxEntries",
                   "In memory of", "gameMemory", "lifespan", "traits", "Sprite demo"):
         check(token in rules_md, f"RULES.md must describe the memories details: {token}")
-    check("`R01` to `R56`" in rules_md, "RULES.md must number the rules R01 to R55")
+    check("`R01` to `R57`" in rules_md, "RULES.md must number the rules R01 to R57")
     check("growth path check" in rules_md, "RULES.md must list growth path check in the facts")
     check("### Added in this pass (growth path check)" in rules_md,
           "RULES.md must record the growth path check pass")
@@ -1563,7 +1565,7 @@ def main():
             check(old_token not in site_android, f"site/public/android.html must not show the old download: {old_token}")
     site_sw_path = os.path.join(site_public, "sw.js")
     if os.path.isfile(site_sw_path):
-        check("tamaphony-v48" in read(site_sw_path), "site/public/sw.js must use tamaphony-v48")
+        check("tamaphony-v49" in read(site_sw_path), "site/public/sw.js must use tamaphony-v49")
     site_version_path = os.path.join(site_public, "version.json")
     if os.path.isfile(site_version_path):
         check(json.loads(read(site_version_path)).get("version") == "2.1.0",
@@ -1754,11 +1756,11 @@ def main():
           "BACKLOG.md must not keep the Android app in the open ideas")
     for token in ("files/android/", "files/tamaphony/android.html", "independent Android app", "WebView shell",
                   "no INTERNET permission", "Google Play", "Play App Signing", "PRIVACY.md",
-                  "outside the repository", "androidApp", "`R01` to `R56`", "tamaphony-2.0.0.apk", "v2.0.0",
+                  "outside the repository", "androidApp", "`R01` to `R57`", "tamaphony-2.0.0.apk", "v2.0.0",
                   "tamaphony-2.1.0.apk", "v2.1.0", "build_web.py", "test_web_build.py", "web.yml", "--sync-site"):
         check(token in readme, f"README is missing the Android app fact: {token!r}")
-    check('"./android.html"' in sw and "tamaphony-v48" in sw,
-          "sw.js must cache ./android.html under tamaphony-v48")
+    check('"./android.html"' in sw and "tamaphony-v49" in sw,
+          "sw.js must cache ./android.html under tamaphony-v49")
     for token in ('id="gameAndroidLink"', 'href="android.html"', ".in-android-app .game-android"):
         check(token in html, f"lcd-demo.html must contain: {token}")
 
@@ -2782,7 +2784,69 @@ def main():
     for token in ("R56-MESS-CALL", "messCall", "Issue #30", "messAwakeTime", "hungry > mess > bored",
                   "tamaphony-v48"):
         check(token in readme, f"README must describe the mess call: {token}")
-    check("tamaphony-v48" in sw, "sw.js must use the current cache tamaphony-v48")
+    check("tamaphony-v49" in sw, "sw.js must use the current cache tamaphony-v49")
+
+    # ---- Optional pet naming (R57, Issue #43) -----------------------------
+    pet_identity = facts.get("petIdentity", {})
+    for key in ("issue", "maxNameLength", "maxIdLength", "defaults", "fallbackName",
+                "nameAtHatch", "nameOnPetScreen", "forcedPrompt", "tip", "note"):
+        check(key in pet_identity, f"petIdentity fact is missing {key}")
+    check(pet_identity.get("issue") == 43, "petIdentity must record Issue #43")
+    check(pet_identity.get("maxNameLength") == 20 and pet_identity.get("maxIdLength") == 64,
+          "petIdentity must cap names at 20 characters and ids at 64")
+    check(pet_identity.get("defaults") == {"egg-dawn": "Dawn", "egg-moss": "Moss", "egg-star": "Star"},
+          "petIdentity defaults must be Dawn, Moss and Star")
+    check(pet_identity.get("fallbackName") == "Friend", "petIdentity fallback name must be Friend")
+    check(pet_identity.get("nameAtHatch") is True and pet_identity.get("nameOnPetScreen") is True and
+          pet_identity.get("forcedPrompt") is False,
+          "petIdentity must offer Name at hatch and on the Pet screen with no forced prompt")
+    for token in ("Issue #43", "optional", "Dawn", "Moss", "Star", "Name button", "hatch",
+                  "Pet screen", "Skip", "no prompt", "petId", "name", "separate", "growth",
+                  "reload", "memories", "angel", "Older saves", "export", "Sprite demo",
+                  "tamaphony-v49"):
+        check(token in pet_identity.get("note", ""), f"petIdentity.note must state: {token}")
+    r57 = next((r for r in rules["rules"] if r["id"] == "R57-PET-IDENTITY"), {})
+    r57_text = json.dumps(r57, ensure_ascii=False)
+    check(r57.get("scope") == "play", "R57-PET-IDENTITY must have scope play")
+    for token in ("R57-PET-IDENTITY", "petIdentity", "Issue #43", "petId", "name",
+                  "separate from egg, sprite, lineage, stage and path", "Dawn", "Moss", "Star",
+                  "No prompt", "Name button", "Pet screen", "Save and Skip", "20", "Older saves",
+                  "replay_interface.js", "Sprite demo", "tamaphony-v49"):
+        check(token in r57_text, f"R57-PET-IDENTITY must state: {token}")
+    for token in ('const IDENTITY = F.petIdentity;', 'let petIdSeq = 0;', 'let nameOpen = false;',
+                  'function defaultPetName(egg)', 'function cleanPetName(raw)', 'function normalizePetName(raw, egg)',
+                  'function newPetId(egg)', 'function currentPetName()', 'function openNameEditor()',
+                  'function closeNameEditor()', 'function savePetName()', 'name: currentPetName(),',
+                  'petId: g.petId,', 'name: g.name,', 'cleanPetName(s.name) || shortName(sprite)',
+                  'petId: newPetId(id),', 'name: defaultPetName(id),', 'currentPetName();',
+                  'id="gameNameBtn"', 'id="petNameBtn"', 'id="nameEditor"', 'id="nameInput"',
+                  'id="nameSave"', 'id="nameSkip"', 'class="name-pop"', 'class="name-btn"',
+                  'R57: pet identity'):
+        check(token in html, f"lcd-demo.html must implement the pet identity wiring: {token}")
+    check(html.count('id="nameEditor"') == 1, "the name editor must appear once in the page")
+    for token in ('"petId"', '"name"', 'const identity = facts.petIdentity;', 'cleanedPetId',
+                  'cleanedName', 'identity.maxNameLength', 'identity.maxIdLength'):
+        check(token in replay_src, f"replay_interface.js must implement the identity detail: {token}")
+    for fname, token in (("test_gameplay.js", "optional name at hatch and on the Pet screen"),
+                         ("test_gameplay.js", "new eggs get distinct petIds"),
+                         ("test_replay.js", "long name"),
+                         ("test_replay.js", "legacy save keeps its current visible short form name"),
+                         ("test_trace.js", "pet-dawn-trace"),
+                         ("test_r20_rule.js", "pet-dawn-r20")):
+        check(token in read(os.path.join(HERE, fname)), f"{fname} must test pet identity: {token}")
+    check("### Started in this pass (optional pet naming, Issue #43)" in rules_md,
+          "RULES.md must record the optional pet naming pass")
+    for token in ("R57-PET-IDENTITY", "petIdentity", "Issue #43", "optional", "Dawn", "Moss", "Star",
+                  "Name button", "Pet screen", "Skip", "no prompt", "petId", "name", "growth", "reload",
+                  "memories", "angel", "older saves", "export", "Sprite demo", "126", "tamaphony-v49"):
+        check(token in rules_md, f"RULES.md must describe the pet identity details: {token}")
+    check("Optional pet naming" in backlog and
+          "[#43](https://github.com/treytomes/tamaphony/issues/43)" in backlog,
+          "BACKLOG.md must record the optional pet naming task with Issue #43")
+    for token in ("R57-PET-IDENTITY", "petIdentity", "Issue #43", "optional pet naming", "petId",
+                  "name", "Name button", "hatch", "Pet screen", "Skip", "no prompt", "older saves",
+                  "export", "Sprite demo", "tamaphony-v49"):
+        check(token in readme, f"README must describe the optional pet naming: {token}")
 
     return report()
 

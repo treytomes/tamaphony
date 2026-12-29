@@ -18,6 +18,8 @@
 const PERSISTED_FIELDS = Object.freeze([
   "v",
   "egg",
+  "petId",
+  "name",
   "stage",
   "timer",
   "path",
@@ -128,6 +130,7 @@ function parseSnapshot(snapshot, facts) {
   const lineageEntry = Object.entries(facts.lineages).find(([, cfg]) => cfg.egg === snapshot.egg);
   const checkNames = facts.checkpoints.events;
   const knownTraits = traitNames(facts);
+  const identity = facts.petIdentity;
   const maxCallTime = facts.attentionCall.giveUpSeconds + traitEffectAmount(facts, "callGiveUpDelta");
   const maxSleepTimer = facts.sleep.sleepSeconds + traitEffectAmount(facts, "sleepSecondsDelta");
   const gift = traitEffect(facts, "gift");
@@ -163,6 +166,23 @@ function parseSnapshot(snapshot, facts) {
   if (snapshot.savedAt !== undefined &&
       (typeof snapshot.savedAt !== "number" || !Number.isFinite(snapshot.savedAt) || snapshot.savedAt < 0)) {
     fail("savedAt", "must be a non-negative finite number when supplied");
+  }
+
+  let cleanedPetId = "";
+  if (typeof snapshot.petId !== "string" || !snapshot.petId.trim()) {
+    fail("petId", "must be a non-empty string");
+  } else if (Array.from(snapshot.petId.trim()).length > identity.maxIdLength) {
+    fail("petId", "must be at most " + identity.maxIdLength + " characters");
+  } else {
+    cleanedPetId = snapshot.petId.trim();
+  }
+  let cleanedName = "";
+  if (typeof snapshot.name !== "string" || !snapshot.name.trim()) {
+    fail("name", "must be a non-empty string");
+  } else if (Array.from(snapshot.name.trim()).length > identity.maxNameLength) {
+    fail("name", "must be at most " + identity.maxNameLength + " characters");
+  } else {
+    cleanedName = snapshot.name.trim();
   }
 
   const path = snapshot.path;
@@ -480,6 +500,8 @@ function parseSnapshot(snapshot, facts) {
 
   const pet = {
     egg: snapshot.egg,
+    petId: cleanedPetId,
+    name: cleanedName,
     lineage: lineageKey,
     stage: snapshot.stage,
     sprite: sprite,
@@ -514,6 +536,8 @@ function parseSnapshot(snapshot, facts) {
   for (const field of PERSISTED_FIELDS) {
     if (Object.prototype.hasOwnProperty.call(snapshot, field)) {
       persisted[field] = field === "path" ? pathOut.slice() :
+        field === "petId" ? cleanedPetId :
+        field === "name" ? cleanedName :
         field === "checkpoints" ? Object.assign({}, checkpoints) :
         field === "memorial" ? (yieldedMemorial ? {
           name: yieldedMemorial.name,

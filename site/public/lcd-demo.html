@@ -285,7 +285,36 @@
   .stage { min-width: 0; min-height: 0; flex: 1 1 auto; display: flex; flex-direction: column; gap: 4px; }
   .stage-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 0 4px; }
   .game-eyebrow { font-size: 10px; font-weight: 700; letter-spacing: 1.2px; color: #7f765f; }
-  .stage-head h1 { margin: 2px 0 0; font-size: 22px; line-height: 1.05; letter-spacing: -.3px; font-weight: 800; }
+  .stage-head > div:first-child { min-width: 0; }
+  .stage-head h1 { margin: 2px 0 0; font-size: 22px; line-height: 1.05; letter-spacing: -.3px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .stage-tools { display: flex; align-items: center; gap: 6px; flex: none; }
+  .name-btn {
+    flex: none; min-height: 44px; padding: 0 12px; cursor: pointer;
+    font: inherit; font-size: 12px; font-weight: 700; color: var(--ink);
+    background: #fff; border: 1px solid var(--line); border-radius: 999px;
+  }
+  .name-btn:hover { background: #f4f0e4; }
+  .name-btn:focus-visible { outline: 2px solid #8466d6; outline-offset: -2px; }
+  .name-btn[hidden] { display: none !important; }
+  .name-pop {
+    position: fixed; inset: 0; z-index: 40; display: grid; place-items: center;
+    padding: 16px; background: rgba(43, 47, 58, .28);
+  }
+  .name-pop[hidden] { display: none !important; }
+  .name-box {
+    width: min(100%, 320px); display: grid; gap: 10px; padding: 16px;
+    background: var(--card); border: 2px solid var(--line); border-radius: 16px;
+    box-shadow: 0 14px 32px rgba(43, 47, 58, .24);
+  }
+  .name-box h2 { margin: 0; font-size: 18px; }
+  .name-box .name-hint { margin: 0; color: #6b7280; font-size: 12.5px; line-height: 1.4; }
+  .name-box .name-label { font-size: 12px; font-weight: 700; color: #4b5563; }
+  .name-input {
+    width: 100%; min-height: 48px; padding: 8px 12px;
+    font: inherit; font-size: 16px; color: var(--ink);
+    background: #fff; border: 2px solid var(--line); border-radius: 10px;
+  }
+  .name-input:focus-visible { outline: 2px solid #8466d6; outline-offset: -2px; }
   .game-live {
     flex: none; padding: 5px 10px; border-radius: 999px;
     background: #eef3e6; color: #365636; font-size: 10.5px; font-weight: 800; letter-spacing: .5px;
@@ -656,6 +685,7 @@
   .pet-card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .pet-line { margin: 0; color: #4b5563; font-size: 13px; }
   .pet-line b { color: var(--ink); }
+  .pet-card .pet-name-btn { justify-self: start; min-height: 44px; padding: 6px 14px; }
   .pet-hint { margin: 0; color: #8a8168; font-size: 11.5px; line-height: 1.4; }
   .traits-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; font-size: 12px; font-weight: 700; color: #4b5563; }
   .traits-head span:last-child { color: #8a8168; font-weight: 400; }
@@ -840,9 +870,12 @@
       <div class="stage-head">
         <div>
           <div class="game-eyebrow" id="gameStageLabel">EGG · DAWN LINE</div>
-          <h1 id="gamePetName">Dawn Egg</h1>
+          <h1 id="gamePetName">Dawn</h1>
         </div>
-        <span class="game-live egg" id="gameLive">HATCHING</span>
+        <div class="stage-tools">
+          <button type="button" class="name-btn" id="gameNameBtn" aria-label="Name this pet" title="Name this pet" hidden>Name</button>
+          <span class="game-live egg" id="gameLive">HATCHING</span>
+        </div>
       </div>
       <div class="stage-body" id="stageBody">
         <div class="device game-device">
@@ -1073,13 +1106,14 @@
 <section id="petView" class="view screen" role="tabpanel" aria-labelledby="tabPet" hidden>
   <header class="screen-head">
     <h1>Pet</h1>
-    <p id="petSummary">Dawn Egg · Egg · Dawn line</p>
+    <p id="petSummary">Dawn · Egg · Dawn line</p>
   </header>
   <div class="pet-grid">
     <section class="pet-card" aria-label="Pet summary">
       <div class="pet-card-head"><h2>Now</h2><span class="game-live egg" id="petLive">HATCHING</span></div>
-      <p class="pet-line" id="petMeta">Dawn Egg · Egg · Dawn line</p>
+      <p class="pet-line" id="petMeta">Dawn · Egg · Dawn line</p>
       <p class="pet-line" id="petAge">Age 0 s</p>
+      <button type="button" class="btn pet-name-btn" id="petNameBtn" aria-label="Name this pet" title="Name this pet">Name</button>
       <div class="lesson" id="gameLesson" hidden>
         <span class="lesson-kicker" id="gameLessonKicker">Trait learned</span>
         <b id="gameLessonName">Sunny Start</b>
@@ -1142,7 +1176,7 @@
 <details class="guide-card" open><summary>How to play</summary><div class="guide-body"><section class="guide-section"><h3 class="guide-heading">Growth</h3><p class="guide-lead">New pets start as an egg. A full egg-to-adult run takes 3 min 10 s.</p><div class="guide-stages" aria-label="Growth stages"><span class="guide-stage"><b>Egg</b><small>10 s</small></span><span class="guide-stage"><b>Baby</b><small>30 s</small></span><span class="guide-stage"><b>Child</b><small>1 min</small></span><span class="guide-stage"><b>Teen</b><small>1 min 30 s</small></span><span class="guide-stage"><b>Adult</b></span></div></section><section class="guide-section"><h3 class="guide-heading">Getting around</h3><ul class="guide-points"><li>Use the Play, Pet and Guide tabs at the bottom; Sprite demo and the Android download are in the top menu.</li><li>Open the cards below for Feed, Play, growth, sleep, offline time and the room.</li></ul></section></div></details>
 <details class="guide-card" data-kind="feed"><summary>Feed</summary><div class="guide-body"><p class="guide-sub">+ care over time, + a little joy</p><ul class="guide-points"><li>Feed fills the stomach; digestion adds Care over time.</li><li>Three quick Feeds make a 12 s tummy ache: Feed gives +1 Joy instead of +3 until it passes.</li><li>Feed 3 times → mess; tap the mess to clean it.</li></ul></div></details>
 <details class="guide-card" data-kind="play"><summary>Play</summary><div class="guide-body"><p class="guide-sub">+ joy, costs a little care</p><ul class="guide-points"><li>Play starts a 3-hop rhythm toy: tap the pet or Play when it hops.</li><li>A good hit gives +10 Joy; a miss gives +4 Joy.</li><li>Play has an 8 s cooldown from the start of each round: Play is refused with "Catch your breath!" until it ends.</li></ul></div></details>
-<details class="guide-card"><summary>Growth, traits and memories</summary><div class="guide-body"><ul class="guide-points"><li>Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ 65, mixed ≥ 45, poor &lt; 45.</li><li>All three good → secret Monarch.</li><li>Each trait also changes one small number.</li><li>While a stage grows, the Care card shows its live stage average and grade: good ≥ 65, mixed ≥ 45, poor &lt; 45.</li><li>Each lineage has a favorite: Dawn loves the sunrise snack (Feed), Moss loves leaf chase (Play), Star loves star tag (Play).</li><li>A favorite gives +4 Joy and a happy bounce.</li><li>First Feed, first Play, first clean and first full Care each flash a one-time celebration.</li><li>Each pet that becomes an angel goes into a short memory list, and the next new egg starts with +5 Joy and an "In memory of..." flash.</li></ul></div></details>
+<details class="guide-card"><summary>Growth, traits and memories</summary><div class="guide-body"><ul class="guide-points"><li>Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ 65, mixed ≥ 45, poor &lt; 45.</li><li>All three good → secret Monarch.</li><li>Each trait also changes one small number.</li><li>While a stage grows, the Care card shows its live stage average and grade: good ≥ 65, mixed ≥ 45, poor &lt; 45.</li><li>Each lineage has a favorite: Dawn loves the sunrise snack (Feed), Moss loves leaf chase (Play), Star loves star tag (Play).</li><li>A favorite gives +4 Joy and a happy bounce.</li><li>First Feed, first Play, first clean and first full Care each flash a one-time celebration.</li><li>Each pet that becomes an angel goes into a short memory list, and the next new egg starts with +5 Joy and an "In memory of..." flash.</li><li>Each pet has a saved name. A new egg gets a friendly default name, and you can choose Name at hatch or on the Pet screen.</li></ul></div></details>
 <details class="guide-card"><summary>Calls, sleep and offline time</summary><div class="guide-body"><ul class="guide-points"><li>Care or Joy under 30 → the pet calls; tap the pet to answer.</li><li>After 100 s awake with a mess, the pet calls until you clean it. A hungry call comes first, and a mess call outranks a bored call.</li><li>After 100 s awake, a 20 s nap: Care drains slower, Joy refills; tap to wake.</li><li>When the pet sleeps, the screen dims like a night light: the grid and room go soft, the Zzz mark stays visible, and the screen comes back when the pet wakes.</li><li>If the page is closed, the pet stays in its stage and its growth timers pause (up to 8 hours), but it still loses Care at 0.1 per second (10 times slower) and can become an angel while you are away.</li></ul></div></details>
 <details class="guide-card"><summary>The room</summary><div class="guide-body"><ul class="guide-points"><li>Props grow with the pet: a rattle as a baby, a potted plant as a child and a window as a teen; an adult keeps all three.</li><li>When the pet is awake and healthy, it hops between a few spots near the middle and takes a short wander when happy. Movement stops during sleep and the sick blink, pauses during a rhythm round, and turns off with reduced motion.</li><li>The mess now sits on the floor of the room: tap the pile to clean it.</li><li>Each pet line has its own room: Dawn a sunrise hill, Moss a meadow with a plant, and Star a night sky with a moon and stars.</li><li>The room has a floor along the bottom: a food bowl shows during Feed, a pillow at nap time and a ball during Play.</li><li>The screen grid now matches the pet's pixels: each grid cell is one pet pixel, and the floor and props sit on the same grid.</li></ul></div></details>
 <!-- GUIDE_END -->
@@ -1428,6 +1462,20 @@
 </div>
 </section>
 </main>
+
+<div class="name-pop" id="nameEditor" role="dialog" aria-modal="true" aria-labelledby="nameTitle" hidden>
+  <div class="name-box">
+    <h2 id="nameTitle">Name your friend</h2>
+    <p class="name-hint" id="nameHint">Up to 20 characters. Leave it empty for a friendly default.</p>
+    <label class="name-label" for="nameInput">Nickname</label>
+    <input class="name-input" id="nameInput" type="text" maxlength="20" autocomplete="off" enterkeyhint="done">
+    <div class="confirm-buttons">
+      <button type="button" class="btn" id="nameSkip">Skip</button>
+      <button type="button" class="btn feed" id="nameSave">Save</button>
+    </div>
+  </div>
+</div>
+
 <nav class="bottombar" id="bottomBar" role="tablist" aria-label="App sections">
   <button type="button" class="tab-btn active" id="tabPlay" role="tab" aria-selected="true" aria-controls="playView" data-view="play">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 8.5l6 3.5-6 3.5z" fill="currentColor"/></svg>
@@ -1906,6 +1954,7 @@
   const GRID = F.grid;
   const SLEEP_DIM = F.sleepDim;
   const APP_SHELL = F.appShell;
+  const IDENTITY = F.petIdentity;
   const GRADES = F.grades.scale;
   const GROWING_STAGES = F.progression.gradedStages;
   const ROUTE_LENGTH = F.progression.routeLengthByStage;
@@ -1945,12 +1994,35 @@
   let rhythm = null;            // R37 active rhythm round (not saved)
   let hopTimer = 0;             // R37 pet hop animation timer
   let bowlTimer = 0;            // R52 feed bowl show timer (visual only, not saved)
+  let nameOpen = false;         // R57 name editor open state (not saved)
   let move = { timer: 0, spot: 0, wander: null, wanderIndex: -1, step: 0 }; // R49 pet movement (visual only, not saved)
   const reducedMotionQuery = window.matchMedia
     ? window.matchMedia("(prefers-reduced-motion: reduce)")
     : { matches: false };
 
   const shortName = (id) => (NAMES[id] || id).split(" (")[0];
+
+  // R57: pet identity. petId and name stay separate from egg, sprite, lineage and stage.
+  let petIdSeq = 0;
+  function defaultPetName(egg) {
+    return (IDENTITY.defaults && IDENTITY.defaults[egg]) || IDENTITY.fallbackName || "Friend";
+  }
+  function cleanPetName(raw) {
+    if (typeof raw !== "string") return "";
+    const text = raw.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
+    return Array.from(text).slice(0, IDENTITY.maxNameLength).join("").trim();
+  }
+  function normalizePetName(raw, egg) {
+    return cleanPetName(raw) || defaultPetName(egg);
+  }
+  function newPetId(egg) {
+    petIdSeq += 1;
+    const nonce = Math.floor(Math.random() * 0x100000000).toString(36);
+    return "pet-" + Date.now().toString(36) + "-" + petIdSeq.toString(36) + "-" + nonce;
+  }
+  function currentPetName() {
+    return g ? (g.name || shortName(g.sprite)) : "";
+  }
 
   function displaySpriteId() {
     if (!g) return "egg-dawn";
@@ -2067,7 +2139,7 @@
     if (!g) return;
     const mem = loadMemories();
     mem.list.push({
-      name: shortName(g.sprite),
+      name: currentPetName(),
       lineage: g.lineage,
       traits: g.path.map((grade, i) => TRAITS[["baby", "child", "teen"][i]][grade].name),
       lifespanSeconds: Math.max(0, Math.round(g.age)),
@@ -2120,6 +2192,8 @@
       localStorage.setItem(SAVE_KEY, JSON.stringify({
         v: 1,
         egg: g.egg,
+        petId: g.petId,
+        name: g.name,
         stage: g.stage,
         timer: g.timer,
         path: g.path,
@@ -2285,10 +2359,17 @@
         sprite = perfect ? MONARCH_SPRITE : formId("adult", lin, path);
       }
       if (!NAMES[sprite]) return false;
+      // R57: identity is optional in older saves. Keep the current visible name and add an id silently.
+      const petId = typeof s.petId === "string" && s.petId.trim()
+        ? s.petId.trim().slice(0, IDENTITY.maxIdLength)
+        : newPetId(s.egg);
+      const name = cleanPetName(s.name) || shortName(sprite);
       cancelRhythm(); // R37: a round is not saved, so loading starts no round.
 
       g = {
         egg: s.egg,
+        petId,
+        name,
         lineage: lin,
         stage: s.stage,
         sprite,
@@ -2325,6 +2406,7 @@
       sickWarned = care <= 0;
       gLast = performance.now();
       lastSave = gLast;
+      closeNameEditor();
       document.querySelectorAll(".game-egg").forEach((b) =>
         b.classList.toggle("active", b.dataset.gameEgg === g.egg)
       );
@@ -2342,6 +2424,33 @@
     } catch (e) {
       return false;
     }
+  }
+
+  // R57: the name editor opens only from a Name button. It never opens by itself.
+  function openNameEditor() {
+    if (!g || offline || g.stage === "angel") return;
+    $("nameInput").value = currentPetName();
+    $("nameHint").textContent = "Up to " + IDENTITY.maxNameLength + " characters. Leave it empty for " + defaultPetName(g.egg) + ".";
+    nameOpen = true;
+    $("nameEditor").hidden = false;
+    const input = $("nameInput");
+    if (input.focus) input.focus();
+    if (input.select) input.select();
+  }
+  function closeNameEditor() {
+    nameOpen = false;
+    const editor = $("nameEditor");
+    if (editor) editor.hidden = true;
+  }
+  function savePetName() {
+    if (!g) { closeNameEditor(); return; }
+    const next = normalizePetName($("nameInput").value, g.egg);
+    g.name = next;
+    saveGame();
+    closeNameEditor();
+    flashGame("Named " + next + "!");
+    renderGame();
+    sfx("select", true);
   }
 
   function flashGame(text, cheer) {
@@ -2514,8 +2623,11 @@
     const id = GAME_EGGS[eggId] ? eggId : "egg-dawn";
     const info = GAME_EGGS[id];
     const memory = takeMemory(); // R39: one remembered angel gives this new egg its head start.
+    closeNameEditor();
     g = {
       egg: id,
+      petId: newPetId(id),
+      name: defaultPetName(id),
       lineage: info.lin,
       stage: "egg",
       sprite: id,
@@ -2602,6 +2714,7 @@
     if (event.type === "angel") {
       sickWarned = false;
       cancelRhythm(); // R37: the angel state ends any rhythm round.
+      closeNameEditor(); // R57: the name editor closes when the pet becomes an angel.
       recordMemory(); // R39: keep a short memory of this angel.
       flashGame("Oh no...");
       saveGame();
@@ -2698,13 +2811,14 @@
   function renderGame() {
     if (!g) return;
     const st = g.stage;
+    const name = currentPetName();
     const sick = F.stages[st].canBeSick && care <= 0;
     const id = st === "angel" ? ANGEL_SPRITE : sick ? SICK_SPRITE : g.sprite;
     if (id !== shown) {
       shown = id;
       petImg.src = "sprites/" + id + ".svg";
-      petImg.alt = shortName(id);
     }
+    if (petImg.alt !== name) petImg.alt = name;
     const asleep = g.asleep && !sick && st !== "egg" && st !== "angel";
     const stuffyShown = g.stuffyTimer > 0 && F.stages[st].feedAllowed && !sick && !asleep;
     const stuffyEl = $("gameStuffy");
@@ -2727,9 +2841,9 @@
     if (lcd.dataset.ball !== (showBall ? "1" : "0")) lcd.dataset.ball = showBall ? "1" : "0";
     petWrap.classList.toggle("sleeping", asleep);
     petWrap.setAttribute("aria-label", asleep
-      ? "Pet " + shortName(id) + " is asleep: tap to wake"
-      : "Pet " + shortName(id) + ": tap to hear its sound");
-    petWrap.title = asleep ? "Tap to wake " + shortName(id) : "Tap to hear " + shortName(id);
+      ? "Pet " + name + " is asleep: tap to wake"
+      : "Pet " + name + ": tap to hear its sound");
+    petWrap.title = asleep ? "Tap to wake " + name : "Tap to hear " + name;
     // R50: the mess pile on the floor shows while the pet is dirty (same rule as before).
     const showMess = g.dirty && st !== "egg" && st !== "angel";
     const calling = !!g.callReason;
@@ -2769,7 +2883,6 @@
     $("gameCareFill").style.background = careColor;
 
     const linText = LIN_LABEL[g.lineage].toUpperCase() + " LINE";
-    const name = shortName(g.sprite);
     $("gameStageLabel").textContent = STAGE_WORD[st].toUpperCase() + " · " + linText;
     $("gamePetName").textContent = name;
 
@@ -2876,6 +2989,15 @@
     const ageText = "Age " + formatLifespan(g.age);
     const petAgeEl = $("petAge");
     if (petAgeEl && petAgeEl.textContent !== ageText) petAgeEl.textContent = ageText;
+    // R57: the Play Name button appears at hatch; the Pet screen Name button stays until the angel.
+    const gameNameBtn = $("gameNameBtn");
+    const canNameOnPlay = st !== "egg" && st !== "angel";
+    if (gameNameBtn && gameNameBtn.hidden !== !canNameOnPlay) gameNameBtn.hidden = !canNameOnPlay;
+    const petNameBtn = $("petNameBtn");
+    const hidePetName = st === "angel";
+    if (petNameBtn && petNameBtn.hidden !== hidePetName) petNameBtn.hidden = hidePetName;
+    const nameEditorEl = $("nameEditor");
+    if (nameEditorEl && nameEditorEl.hidden !== !nameOpen) nameEditorEl.hidden = !nameOpen;
     renderMemories();
 
     $("gameFeed").disabled = !F.stages[st].feedAllowed || g.asleep;
@@ -3287,6 +3409,21 @@
     if (firstEgg) firstEgg.focus({ preventScroll: true });
   });
 
+  $("gameNameBtn").addEventListener("click", openNameEditor);
+  $("petNameBtn").addEventListener("click", openNameEditor);
+  $("nameSave").addEventListener("click", savePetName);
+  $("nameSkip").addEventListener("click", closeNameEditor);
+  $("nameEditor").addEventListener("click", (e) => {
+    if (e.target === $("nameEditor")) closeNameEditor();
+  });
+  $("nameInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); savePetName(); }
+    else if (e.key === "Escape") { e.preventDefault(); closeNameEditor(); }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && nameOpen) closeNameEditor();
+  });
+
   $("gameFeed").addEventListener("click", feed);
   $("gamePlay").addEventListener("click", playWithPet);
   $("gameMess").addEventListener("click", (e) => {
@@ -3310,7 +3447,7 @@
   function askNewEgg(kind, egg) {
     if (g && g.stage !== "angel") {
       pendingNewEgg = { kind: kind, egg: egg };
-      $("newEggConfirmText").textContent = "Start a new egg? " + shortName(g.sprite) + " will be replaced.";
+      $("newEggConfirmText").textContent = "Start a new egg? " + currentPetName() + " will be replaced.";
       $("newEggConfirm").hidden = false;
       const box = $("newEggConfirm");
       if (box.scrollIntoView) box.scrollIntoView({ block: "nearest" });
@@ -3437,7 +3574,8 @@
           "Each lineage has a favorite: " + favoriteText + ".",
           "A favorite gives +" + FAVORITES.joyBonus + " Joy and a happy bounce.",
           CHECKPOINTS.tip,
-          MEMORIES.tip
+          MEMORIES.tip,
+          IDENTITY.tip
         ]
       },
       {

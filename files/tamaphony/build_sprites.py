@@ -1076,6 +1076,7 @@ def build_demo_options():
     live_average = FACTS["liveAverage"]
     checkpoints = FACTS["checkpoints"]
     memories = FACTS["memories"]
+    pet_identity = FACTS["petIdentity"]
     mess_call = FACTS["messCall"]
     play_feed_joy = FACTS["play"]["feed"]["joyGain"]
 
@@ -1204,6 +1205,7 @@ def build_demo_options():
                 f"A favorite gives +{favorites['joyBonus']} Joy and a happy bounce.",
                 checkpoints["tip"],
                 memories["tip"],
+                pet_identity["tip"],
             ],
         ),
         guide_card(

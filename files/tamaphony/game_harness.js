@@ -59,6 +59,7 @@ const TEST_HOOK = `
       move = { timer: 0, spot: 0, wander: null, wanderIndex: -1, step: 0 };
       faceEl.hidden = true;
       dreamEl.hidden = true;
+      closeNameEditor();
       petWrap.classList.remove("happy");
       document.querySelectorAll(".game-egg").forEach((b) =>
         b.classList.toggle("active", b.dataset.gameEgg === g.egg)

@@ -1710,6 +1710,22 @@
       "saveField": "messAwakeTime",
       "tip": "After 100 s awake with a mess, the pet calls until you clean it. A hungry call comes first, and a mess call outranks a bored call.",
       "note": "Issue #30. After 100 dirty awake seconds (mess.callAfterAwakeSeconds) a dirty awake healthy baby, child, teen or adult starts a persistent mess call (R56). dirty awake time is saved as messAwakeTime (0 to 100), counts while awake and healthy offline too, pauses while asleep or sick, and resets on clean, new egg, angel and non-feed stages. Priority is hungry > mess > bored: a hungry pet replaces a mess call, a mess call replaces a bored call without a sulk, and a mess call ignores callCooldown, attentionCall.giveUpSeconds, sulk and answer. Tapping the pet during a mess call only plays its voice; the status line shows Clean the mess! with no Tap the pet to answer. The mess call stays until the mess is cleaned (R21), the pet sleeps, gets sick, becomes an angel or starts a new egg, and it changes no Care, Joy, grade, growth or sleep number; the R20 mess Joy drain stays the same. The Play guide adds: After 100 s awake with a mess, the pet calls until you clean it. A hungry call comes first, and a mess call outranks a bored call. Older saves load messAwakeTime 0; Sprite demo has none."
+    },
+    "petIdentity": {
+      "issue": 43,
+      "maxNameLength": 20,
+      "maxIdLength": 64,
+      "defaults": {
+        "egg-dawn": "Dawn",
+        "egg-moss": "Moss",
+        "egg-star": "Star"
+      },
+      "fallbackName": "Friend",
+      "nameAtHatch": true,
+      "nameOnPetScreen": true,
+      "forcedPrompt": false,
+      "tip": "Each pet has a saved name. A new egg gets a friendly default name, and you can choose Name at hatch or on the Pet screen.",
+      "note": "Issue #43. Naming is optional. A new egg gets a friendly default name (Dawn, Moss or Star) and a distinct petId. A small Name button appears at hatch on Play and on the Pet screen; no prompt opens by itself and the game never pauses. Name opens a small editor with the current name filled in and Save and Skip; Save trims spaces, uses the default when empty and keeps at most 20 characters. Skip or closing keeps the old name. The saved name stays with the pet through growth, reload, memories, the angel and export; petId and name are separate from egg, sprite, lineage, stage and path. Older saves load without a prompt, keep their current visible short name and get a petId. Sprite and form names stay in Sprite demo and Guide. No Care, Joy, timer, grade, sound or sprite changes; cache tamaphony-v49."
     }
   },
   "rules": [
@@ -2720,6 +2736,24 @@
         "runs offline under R29; Sprite demo has none"
       ],
       "source": "simulation.js step(), feed(), cleanMess(), petTap(), renderGame(), startGame(), loadGame(), saveGame(), replay_interface.js"
+    },
+    {
+      "id": "R57-PET-IDENTITY",
+      "scope": "play",
+      "when": [
+        "a new egg starts, an older save loads, or the player opens Name at hatch or on the Pet screen"
+      ],
+      "then": [
+        "Issue #43: every pet stores a stable petId and a saved name, separate from egg, sprite, lineage, stage and path",
+        "a new egg starts with a friendly default name from petIdentity.defaults (Dawn, Moss or Star) and a distinct new petId; naming is optional",
+        "hatch shows a small Name button on Play; the Pet screen has the same Name button; No prompt opens by itself and the game never pauses",
+        "Name opens a small editor with the current name filled in and Save and Skip; Save trims spaces, uses the default when empty, keeps at most petIdentity.maxNameLength (20) characters and stores the name; Skip or closing keeps the old name",
+        "hatch, growth, reload, memory and angel text use the saved name, so the pet stays the same named friend when its form changes; sprite and form names stay in Sprite demo and Guide",
+        "Older saves with no name or petId load without a prompt: their current visible short form name is saved as the first name and they get a petId",
+        "memories record the saved pet name; petId and name are saved in the pet save and kept in snapshot/replay fields; export can include them",
+        "Sprite demo and all gameplay numbers, timers, grades, sounds and sprites are unchanged; cache tamaphony-v49"
+      ],
+      "source": "startGame(), loadGame(), saveGame(), renderGame(), recordMemory(), openNameEditor(), savePetName(), game_harness.js, replay_interface.js"
     }
   ]
 }
