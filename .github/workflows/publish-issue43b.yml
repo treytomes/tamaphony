@@ -1,0 +1,47 @@
+name: Publish issue 43 timer fix
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Apply patch
+        run: |
+          set -euo pipefail
+          cat .github/issue43b.part0 > /tmp/issue43b.patch.gz
+          gzip -dc /tmp/issue43b.patch.gz > /tmp/issue43b.patch
+          git apply --binary /tmp/issue43b.patch
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add files/tamaphony/lcd-demo.html site/public/index.html site/public/lcd-demo.html
+          git commit -m "Keep Play running when cached rules.js is older (#43)"
+
+      - name: Verify
+        run: |
+          set -euo pipefail
+          node files/tamaphony/test_gameplay.js
+          node files/tamaphony/test_replay.js
+          python3 files/tamaphony/audit_rules.py
+          python3 files/tamaphony/build_web.py --check
+
+      - name: Push result
+        run: |
+          set -euo pipefail
+          git push origin HEAD:main
+
+      - name: Remove temporary files
+        run: |
+          set -euo pipefail
+          git rm .github/issue43b.part0 .github/workflows/publish-issue43b.yml
+          git commit -m "Remove temporary issue 43 timer fix files"
+          git push origin HEAD:main
