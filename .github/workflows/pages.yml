@@ -41,6 +41,12 @@ jobs:
       - name: Test the web build and drift guard
         run: python3 files/tamaphony/test_web_build.py
 
+      - name: Test verified Android download metadata
+        run: python3 files/tamaphony/test_android_page.py
+
+      - name: Test Android download page visibility in a browser
+        run: python3 files/tamaphony/test_android_page_browser.py
+
       - name: Audit rules, web sources and site/public
         run: python3 files/tamaphony/audit_rules.py
 
@@ -48,6 +54,11 @@ jobs:
         env:
           RELEASE_TAG: ${{ inputs.tag }}
         run: python3 files/tamaphony/build_web.py --out _site
+
+      - name: Publish verified Android download metadata to the static site
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: python3 files/tamaphony/android_page.py prepare --page _site/android.html --repo "$GITHUB_REPOSITORY" --tag "$RELEASE_TAG"
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
@@ -63,7 +74,29 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  verify:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Verify the deployed Android page
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+          PAGE_URL: ${{ needs.deploy.outputs.page_url }}
+        run: python3 files/tamaphony/android_page.py verify-url --url "${PAGE_URL}android.html" --repo "$GITHUB_REPOSITORY" --tag "$RELEASE_TAG"

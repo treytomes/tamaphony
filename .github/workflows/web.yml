@@ -26,6 +26,12 @@ jobs:
       - name: Test the web build and drift guard
         run: python3 files/tamaphony/test_web_build.py
 
+      - name: Test verified Android download metadata
+        run: python3 files/tamaphony/test_android_page.py
+
+      - name: Test Android download page visibility in a browser
+        run: python3 files/tamaphony/test_android_page_browser.py
+
       - name: Test Care history across reloads
         run: node files/tamaphony/test_care_history.js
 
