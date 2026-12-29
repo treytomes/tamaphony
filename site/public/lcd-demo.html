@@ -1955,6 +1955,14 @@
   const SLEEP_DIM = F.sleepDim;
   const APP_SHELL = F.appShell;
   const IDENTITY = F.petIdentity;
+  // Keep the page usable if an older cached rules.js arrives with newer HTML.
+  const PET_IDENTITY = IDENTITY || {
+    maxNameLength: 20,
+    maxIdLength: 64,
+    defaults: { "egg-dawn": "Dawn", "egg-moss": "Moss", "egg-star": "Star" },
+    fallbackName: "Friend",
+    tip: "Each pet has a saved name. A new egg gets a friendly default name, and you can choose Name at hatch or on the Pet screen.",
+  };
   const GRADES = F.grades.scale;
   const GROWING_STAGES = F.progression.gradedStages;
   const ROUTE_LENGTH = F.progression.routeLengthByStage;
@@ -2005,12 +2013,12 @@
   // R57: pet identity. petId and name stay separate from egg, sprite, lineage and stage.
   let petIdSeq = 0;
   function defaultPetName(egg) {
-    return (IDENTITY.defaults && IDENTITY.defaults[egg]) || IDENTITY.fallbackName || "Friend";
+    return (PET_IDENTITY.defaults && PET_IDENTITY.defaults[egg]) || PET_IDENTITY.fallbackName || "Friend";
   }
   function cleanPetName(raw) {
     if (typeof raw !== "string") return "";
     const text = raw.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
-    return Array.from(text).slice(0, IDENTITY.maxNameLength).join("").trim();
+    return Array.from(text).slice(0, PET_IDENTITY.maxNameLength).join("").trim();
   }
   function normalizePetName(raw, egg) {
     return cleanPetName(raw) || defaultPetName(egg);
@@ -2361,7 +2369,7 @@
       if (!NAMES[sprite]) return false;
       // R57: identity is optional in older saves. Keep the current visible name and add an id silently.
       const petId = typeof s.petId === "string" && s.petId.trim()
-        ? s.petId.trim().slice(0, IDENTITY.maxIdLength)
+        ? s.petId.trim().slice(0, PET_IDENTITY.maxIdLength)
         : newPetId(s.egg);
       const name = cleanPetName(s.name) || shortName(sprite);
       cancelRhythm(); // R37: a round is not saved, so loading starts no round.
@@ -2430,7 +2438,7 @@
   function openNameEditor() {
     if (!g || offline || g.stage === "angel") return;
     $("nameInput").value = currentPetName();
-    $("nameHint").textContent = "Up to " + IDENTITY.maxNameLength + " characters. Leave it empty for " + defaultPetName(g.egg) + ".";
+    $("nameHint").textContent = "Up to " + PET_IDENTITY.maxNameLength + " characters. Leave it empty for " + defaultPetName(g.egg) + ".";
     nameOpen = true;
     $("nameEditor").hidden = false;
     const input = $("nameInput");
@@ -3575,7 +3583,7 @@
           "A favorite gives +" + FAVORITES.joyBonus + " Joy and a happy bounce.",
           CHECKPOINTS.tip,
           MEMORIES.tip,
-          IDENTITY.tip
+          PET_IDENTITY.tip
         ]
       },
       {
