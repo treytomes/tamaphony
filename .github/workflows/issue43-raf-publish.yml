@@ -19,7 +19,7 @@ jobs:
       - name: Apply the hatch clock patch
         run: |
           set -euo pipefail
-          base64 -d .github/issue43raf.part0 | gzip -dc > /tmp/raf-fix.patch
+          gzip -dc .github/issue43raf.part0 > /tmp/raf-fix.patch
           git apply --binary /tmp/raf-fix.patch
 
       - name: Run focused checks
