@@ -1,0 +1,24 @@
+appedEntry.inputs.joy, 1e-9,
++    "gift input continues from the preceding Joy value");
++
++  const uncapped = runGift(50, true);
++  const uncappedEntry = uncapped.trace.entries.find((entry) =>
++    entry.rule === "R34-TRAIT-EFFECTS" && entry.phase === "gift");
++  assert.ok(uncappedEntry, "uncapped gift records an R34 gift trace entry");
++  const uncappedBefore = 50 - decay;
++  close(uncappedEntry.inputs.joy, uncappedBefore, 1e-9, "uncapped trace inputs show Joy before the gift");
++  close(uncappedEntry.changes.joyDelta, nominalGain, 1e-9, "uncapped trace reports the full gain applied");
++  close(uncappedEntry.inputs.joy + uncappedEntry.changes.joyDelta, uncappedEntry.changes.joy, 1e-9,
++    "uncapped before plus applied delta equals after");
++  assert.equal(uncappedEntry.changes.nominalJoyGain, nominalGain, "uncapped trace keeps the nominal reward");
++
++  const withoutTrace = runGift(99, false);
++  assert.deepStrictEqual(capped.state, withoutTrace.state, "gift state matches with and without trace");
++  assert.deepStrictEqual(capped.events, withoutTrace.events, "gift event order matches with and without trace");
++  const giftEvent = capped.events.find((event) => event.type === "gift");
++  assert.ok(giftEvent && giftEvent.joyGain === nominalGain, "the gift event keeps the nominal reward message value");
++});
++
+ // ---- runner --------------------------------------------------------------
+ 
+ let failed = 0;
