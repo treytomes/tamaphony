@@ -1,0 +1,56 @@
+rt gift: Joy +" + appliedJoyGain + " applied (nominal +" + nominalJoyGain + ")",
++            changes: { giftTimer: 0, joy: next.joy, joyDelta: appliedJoyGain, nominalJoyGain: nominalJoyGain },
+           });
+         }
+       }
+diff --git a/files/tamaphony/test_trace.js b/files/tamaphony/test_trace.js
+index 2301e40..bb76f27 100644
+--- a/files/tamaphony/test_trace.js
++++ b/files/tamaphony/test_trace.js
+@@ -413,6 +413,69 @@ scenario("mess call trace records R56 start and offline mode", () => {
+   assert.ok(offlineEntry && offlineEntry.mode === "offline", "offline mess call trace records offline mode");
+ });
+ 
++scenario("Kind Heart gift trace reports actual Joy before and after the cap", () => {
++  const nominalGain = F.traits.teen.good.effect.joyGain;
++  const decay = F.play.joyDecayPerSecond * 0.1;
++  function giftState(joy) {
++    return simState({
++      stage: "adult",
++      path: ["good", "good", "good"],
++      grades: { baby: "good", child: "good", teen: "good" },
++      timer: 0,
++      care: 60,
++      joy: joy,
++      giftTimer: 29.95,
++      age: 100,
++    }, 60, joy);
++  }
++  function runGift(joy, withTrace) {
++    const trace = withTrace ? SIM.createTrace({ limit: 100 }) : null;
++    const result = SIM.step(giftState(joy), F, 0.1, { offline: false, trace: trace });
++    return { state: result.state, events: result.events, trace: trace };
++  }
++
++  const capped = runGift(99, true);
++  const cappedEntry = capped.trace.entries.find((entry) =>
++    entry.rule === "R34-TRAIT-EFFECTS" && entry.phase === "gift");
++  assert.ok(cappedEntry, "capped gift records an R34 gift trace entry");
++  const cappedBefore = 99 - decay;
++  const cappedDelta = 100 - cappedBefore;
++  close(cappedEntry.inputs.joy, cappedBefore, 1e-9, "trace inputs show Joy before the gift, after decay");
++  close(cappedEntry.changes.joy, 100, 1e-9, "trace changes show capped Joy after the gift");
++  close(cappedEntry.changes.joyDelta, cappedDelta, 1e-9, "trace joyDelta is the amount actually applied");
++  assert.ok(cappedEntry.changes.joyDelta < nominalGain, "capped applied gain is smaller than the nominal gain");
++  assert.equal(cappedEntry.changes.nominalJoyGain, nominalGain, "trace keeps the nominal gift reward");
++  assert.ok(cappedEntry.evaluated.some((item) =>
++    item.path === "facts.traits.gift.joyGain" && item.value === nominalGain),
++    "evaluated facts keep the nominal Joy gain");
++  assert.ok(cappedEntry.decision.includes("applied") && cappedEntry.decision.includes("nominal +" + nominalGain),
++    "decision separates the applied gain from the nominal reward");
++  close(cappedEntry.inputs.joy + cappedEntry.changes.joyDelta, cappedEntry.changes.joy, 1e-9,
++    "before plus applied delta equals after");
++  const priorJoyEntry = capped.trace.entries.filter((entry) =>
++    entry.seq < cappedEntry.seq && Object.prototype.hasOwnProperty.call(entry.changes, "joy")).pop();
++  assert.ok(priorJoyEntry, "a preceding phase reports Joy");
++  close(priorJoyEntry.changes.joy, c
