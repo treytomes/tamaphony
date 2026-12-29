@@ -744,7 +744,9 @@
 
     // R26-R28: sleep runs after growth, sickness and angel.
     const liveStageFacts = facts.stages[pet.stage];
+    const asleepBeforeStep = pet.asleep === true;
     const sleepinessBefore = pet.sleepiness;
+    const sleepTimerBeforeStep = pet.sleepTimer;
     if (pet.asleep && (!liveStageFacts.feedAllowed || next.care <= 0)) {
       pet.asleep = false;
       pet.sleepTimer = 0;
@@ -833,6 +835,15 @@
       }
     }
 
+    // R56: credit only the awake part of the step, including across a sleep transition.
+    let awakeElapsed = elapsed;
+    if (asleepBeforeStep) {
+      awakeElapsed = pet.asleep ? 0 : Math.max(0, elapsed - Math.max(0, sleepTimerBeforeStep));
+    } else if (pet.asleep) {
+      const awakeUntilSleep = Math.max(0, facts.sleep.sleepyAfterAwakeSeconds - sleepinessBefore);
+      awakeElapsed = Math.max(0, Math.min(elapsed, awakeUntilSleep));
+    }
+
     // R34: Kind Heart finds a small gift every interval while awake.
     const gift = traitEffectFor(pet, facts, "gift");
     if (gift && liveStageFacts.feedAllowed && next.care > 0 && !pet.asleep) {
@@ -861,8 +872,8 @@
     }
 
     // R56: dirty awake time builds toward the persistent mess call.
-    if (liveStageFacts.feedAllowed && pet.dirty && next.care > 0 && !pet.asleep) {
-      pet.messAwakeTime = Math.min(facts.mess.callAfterAwakeSeconds, pet.messAwakeTime + elapsed);
+    if (liveStageFacts.feedAllowed && pet.dirty && next.care > 0 && awakeElapsed > 0) {
+      pet.messAwakeTime = Math.min(facts.mess.callAfterAwakeSeconds, pet.messAwakeTime + awakeElapsed);
     } else if (!pet.dirty || !liveStageFacts.feedAllowed) {
       pet.messAwakeTime = 0;
     }

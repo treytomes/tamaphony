@@ -293,6 +293,30 @@ scenario("persistent mess call on the real Play page", () => {
   const older = baseSave({ stage: "baby", timer: 20, age: 15, dirty: true, feedCount: 2 });
   delete older.messAwakeTime;
   assertEqual(gameFromSave(older).flush().messAwakeTime, 0, "older saves load mess awake time 0");
+
+  const wakeAtEnd = gameFromSave({
+    stage: "baby", timer: 20, age: 15, dirty: true, feedCount: 0,
+    messAwakeTime: 99.9, asleep: true, sleepTimer: 0.1, sleepiness: 0,
+    care: 64.1, joy: 60, zeroTime: 0,
+  });
+  wakeAtEnd.advance(0.1);
+  state = wakeAtEnd.flush();
+  close(state.messAwakeTime, 99.9, 1e-9, "the Play page credits no asleep time when waking at the step end");
+  assertEqual(state.asleep, false, "the Play page timer wake leaves the pet awake");
+  assertEqual(state.callReason, "", "the Play page starts no mess call at 99.9 on wake");
+  assertEqual(wakeAtEnd.el("gameCall").hidden, true, "the Play page call bubble stays hidden on wake");
+
+  const sleepAtEnd = gameFromSave({
+    stage: "baby", timer: 20, age: 15, dirty: true, feedCount: 0,
+    messAwakeTime: 99.9, asleep: false, sleepiness: 99.9,
+    care: 64.1, joy: 60, zeroTime: 0,
+  });
+  sleepAtEnd.advance(0.1);
+  state = sleepAtEnd.flush();
+  close(state.messAwakeTime, 100, 1e-9, "the Play page credits awake time before sleep starts");
+  assertEqual(state.asleep, true, "the Play page starts sleep at sleepiness 100");
+  assertEqual(state.callReason, "", "the Play page starts no mess call during sleep");
+  assertEqual(sleepAtEnd.el("gameCall").hidden, true, "the Play page call bubble stays hidden during sleep");
 });
 
 scenario("Play cooldown and rhythm round", () => {

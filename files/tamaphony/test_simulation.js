@@ -519,6 +519,66 @@ scenario("persistent mess call starts at 100 dirty awake seconds, persists and p
   assert.equal(offlineMess.state.pet.callReason, "mess", "a mess call can start offline");
 });
 
+scenario("mess awake time credits only the awake part across sleep transitions", () => {
+  const wakeAtEnd = SIM.step(
+    state({ stage: "baby", timer: 20, dirty: true, messAwakeTime: 99.9, asleep: true,
+      sleepTimer: 0.1, sleepiness: 0, age: 10 }, 64.1, 60),
+    F, 0.1, { offline: false, random: () => 0.99 }
+  );
+  close(wakeAtEnd.state.pet.messAwakeTime, 99.9, 1e-9, "waking at the step end credits no asleep time");
+  assert.equal(wakeAtEnd.state.pet.asleep, false, "timer wake leaves the pet awake");
+  assert.ok(wakeAtEnd.events.some((ev) => ev.type === "wake"), "timer wake emits a wake event");
+  assert.equal(wakeAtEnd.state.pet.callReason, "", "waking at 99.9 dirty awake seconds starts no mess call");
+  assert.ok(!wakeAtEnd.events.some((ev) => ev.type === "call"), "wake at 99.9 emits no call event");
+
+  const sleepAtEnd = SIM.step(
+    state({ stage: "baby", timer: 20, dirty: true, messAwakeTime: 99.9, asleep: false,
+      sleepTimer: 0, sleepiness: 99.9, age: 10 }, 64.1, 60),
+    F, 0.1, { offline: false }
+  );
+  close(sleepAtEnd.state.pet.messAwakeTime, 100, 1e-9, "falling asleep at the step end credits the awake time");
+  assert.equal(sleepAtEnd.state.pet.asleep, true, "sleepiness 100 starts a nap");
+  assert.equal(sleepAtEnd.state.pet.callReason, "", "sleep at 100 dirty awake seconds starts no call");
+  assert.ok(!sleepAtEnd.events.some((ev) => ev.type === "call"), "sleep at 100 emits no call event");
+  const morning = SIM.step(sleepAtEnd.state, F, F.sleep.sleepSeconds, { offline: false, random: () => 0.99 });
+  close(morning.state.pet.messAwakeTime, 100, 1e-9, "mess awake time stays full through sleep");
+  assert.equal(morning.state.pet.callReason, "mess", "the mess call starts on waking");
+  assert.ok(morning.events.some((ev) => ev.type === "call" && ev.reason === "mess"),
+    "wake after sleep at 100 dirty awake seconds emits a mess call");
+
+  const earlyWake = SIM.step(
+    state({ stage: "baby", timer: 20, dirty: true, messAwakeTime: 99.9, asleep: true,
+      sleepTimer: 0.05, sleepiness: 0, age: 10 }, 64.1, 60),
+    F, 0.1, { offline: false, random: () => 0.99 }
+  );
+  close(earlyWake.state.pet.messAwakeTime, 99.95, 1e-9, "early wake credits only the awake half of the step");
+  assert.equal(earlyWake.state.pet.asleep, false, "early wake leaves the pet awake");
+  assert.equal(earlyWake.state.pet.callReason, "", "early wake below 100 starts no mess call");
+
+  const earlyCall = SIM.step(
+    state({ stage: "baby", timer: 20, dirty: true, messAwakeTime: 99.95, asleep: true,
+      sleepTimer: 0.05, sleepiness: 0, age: 10 }, 64.1, 60),
+    F, 0.1, { offline: false, random: () => 0.99 }
+  );
+  close(earlyCall.state.pet.messAwakeTime, 100, 1e-9, "early wake reaches 100 dirty awake seconds");
+  assert.equal(earlyCall.state.pet.callReason, "mess", "early wake at 100 starts a mess call");
+  assert.ok(earlyCall.events.some((ev) => ev.type === "call" && ev.reason === "mess"),
+    "early wake at 100 emits a mess call event");
+
+  const offlineWake = SIM.step(
+    state({ stage: "baby", timer: 20, dirty: true, messAwakeTime: 99.9, asleep: true,
+      sleepTimer: 0.05, sleepiness: 0, age: 10 }, 64.1, 60),
+    F, 0.1, { offline: true, random: () => 0.99 }
+  );
+  close(offlineWake.state.pet.messAwakeTime, 99.95, 1e-9, "offline wake at the step half credits only awake time");
+  assert.equal(offlineWake.state.pet.callReason, "", "offline wake below 100 starts no mess call");
+  const offlineNext = SIM.step(offlineWake.state, F, 0.1, { offline: true });
+  close(offlineNext.state.pet.messAwakeTime, 100, 1e-9, "offline catch-up reaches 100 on the next awake step");
+  assert.equal(offlineNext.state.pet.callReason, "mess", "offline catch-up starts the mess call at 100");
+  assert.ok(offlineNext.events.some((ev) => ev.type === "call" && ev.reason === "mess"),
+    "offline catch-up emits the mess call at 100");
+});
+
 scenario("offline sickness, angel, sleep, gift and calls use the same rules", () => {
   const offlineSick = SIM.step(
     state({ stage: "baby", timer: 20, age: 10, zeroTime: 7.95 }, 0, 50),
