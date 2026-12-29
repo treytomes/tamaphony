@@ -70,8 +70,6 @@ jobs:
   web:
     needs: [check-version, android]
     runs-on: ubuntu-latest
-    env:
-      TAMAPHONY_EXPECTED_SIGNER_SHA256: ${{ vars.ANDROID_RELEASE_SIGNER_SHA256 }}
     steps:
       - name: Check out the tagged commit
         uses: actions/checkout@v4
@@ -88,6 +86,11 @@ jobs:
         with:
           name: apk-release
           path: files/android/dist
+
+      - name: Read the published Android signer
+        run: |
+          SIGNER=$(python3 -c 'import json; print(json.load(open("files/android/dist/BUILD-INFO.json"))["signerSha256"])')
+          echo "TAMAPHONY_EXPECTED_SIGNER_SHA256=$SIGNER" >> "$GITHUB_ENV"
 
       - name: Download the published Android page
         uses: actions/download-artifact@v4

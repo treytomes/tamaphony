@@ -94,7 +94,11 @@ class WebBuildTests(unittest.TestCase):
             f.write('{"version": "2.0.0", "tag": "v2.0.0"}\n')
         with open(os.path.join(site, "stale.txt"), "w", encoding="utf-8") as f:
             f.write("old\n")
-        build_web.stage_web(site, source=HERE, preserve_published_android=True, preserve_version=True)
+        source = os.path.join(self.tmp, "source")
+        shutil.copytree(HERE, source, ignore=shutil.ignore_patterns("__pycache__"))
+        with open(os.path.join(source, "android.html"), "w", encoding="utf-8") as f:
+            f.write("<p>signing pending</p>\n")
+        build_web.stage_web(site, source=source, preserve_published_android=True, preserve_version=True)
         with open(os.path.join(site, "android.html"), encoding="utf-8") as f:
             self.assertEqual(f.read(), published)
         with open(os.path.join(site, "version.json"), encoding="utf-8") as f:
