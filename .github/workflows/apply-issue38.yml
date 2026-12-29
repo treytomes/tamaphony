@@ -1,0 +1,42 @@
+name: Apply issue 38 patch
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Decode and apply patch
+        run: |
+          cat .github/issue38.part0 .github/issue38.part1 .github/issue38.part2 .github/issue38.part3 | base64 -d > /tmp/issue38.patch
+          git apply --check /tmp/issue38.patch
+          git apply /tmp/issue38.patch
+      - name: Sync site copy
+        run: python3 files/tamaphony/build_web.py --sync-site
+      - name: Run tests and audit
+        run: |
+          node files/tamaphony/test_simulation.js
+          node files/tamaphony/test_replay.js
+          node files/tamaphony/test_trace.js
+          node files/tamaphony/test_gameplay.js
+          node files/tamaphony/test_care_history.js
+          python3 files/tamaphony/test_web_build.py
+          python3 files/tamaphony/audit_rules.py
+          python3 files/tamaphony/build_web.py --check
+      - name: Commit and push fix
+        run: |
+          git rm .github/issue38.part0 .github/issue38.part1 .github/issue38.part2 .github/issue38.part3 .github/workflows/apply-issue38.yml
+          git add files/tamaphony/audit_rules.py files/tamaphony/lcd-demo.html files/tamaphony/simulation.js files/tamaphony/test_simulation.js site/public/index.html site/public/lcd-demo.html site/public/simulation.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Resolve dream Joy before attention calls (#38)"
+          git push
