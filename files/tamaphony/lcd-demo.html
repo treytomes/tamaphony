@@ -3315,7 +3315,9 @@
   }
 
   function gameTick(now) {
-    const dt = Math.min(0.1, (now - gLast) / 1000);
+    // R02: a frame timestamp can be slightly earlier than performance.now() at start, and a bad clock must not stop the loop.
+    const elapsed = (now - gLast) / 1000;
+    const dt = Number.isFinite(elapsed) ? Math.max(0, Math.min(0.1, elapsed)) : 0;
     gLast = now;
     if (!demoView.hidden || !g) { requestAnimationFrame(gameTick); return; } // pause only while Sprite demo is open (R55)
     if (g.stage !== "angel") stepGame(dt);

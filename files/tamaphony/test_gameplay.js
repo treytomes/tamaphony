@@ -799,6 +799,18 @@ scenario("optional name at hatch and on the Pet screen", () => {
   assertEqual(memories.list[memories.list.length - 1].name, "Pip", "memory records the saved name");
 });
 
+scenario("a first frame timestamp before the start time does not stop the clock", () => {
+  const game = createGame({ storage: makeStorage(), clock: { ms: DAY }, seed: 4302 });
+  const before = game.flush();
+  game.step(-0.02);
+  const after = game.flush();
+  assertEqual(after.stage, "egg", "clock stays on the egg");
+  assertEqual(after.timer, before.timer, "early frame timestamp leaves the timer unchanged");
+  game.advance(0.1);
+  const moved = game.flush();
+  close(moved.timer, before.timer - 0.1, 0.02, "the clock keeps running after an early frame timestamp");
+});
+
 scenario("a deliberately wrong expected grade fails with the scenario name", () => {
   let error = null;
   try {
