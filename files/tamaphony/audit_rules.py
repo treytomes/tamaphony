@@ -175,9 +175,10 @@ def main():
         "R49-PET-MOVEMENT", "R50-MESS-ROOM", "R51-LINE-HOME", "R52-FLOOR-ROOM",
         "R53-ALIGN-GRID", "R54-SLEEP-DIM", "R55-APP-SHELL", "R56-MESS-CALL",
         "R57-PET-IDENTITY", "R58-SAVE-FILES", "R59-DISCOVERY-ALBUM", "R60-DAYCARE",
+        "R61-HOBBY",
     ]
     check(rule_ids[-len(added_rules):] == added_rules,
-          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement, mess room, line home, floor room, align grid sleep dim, app shell, mess call, pet identity, save file, discovery album and daycare rules R19-R60")
+          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement, mess room, line home, floor room, align grid sleep dim, app shell, mess call, pet identity, save file, discovery album, daycare and hobby rules R19-R61")
     for rule in rules["rules"]:
         if rule["id"] in added_rules:
             want_scope = "both" if rule["id"] in ("R40-PATH-CHECK", "R41-PLAYTEST-PASS", "R43-ANDROID-APP", "R44-GRADE-LINE", "R55-APP-SHELL") else "play"
@@ -191,7 +192,8 @@ def main():
                 "Show the mess in the room", "A home for each pet line", "Pixel floor in the extra room",
                 "Align the screen grid with the pet pixels", "Dim the screen during sleep",
                 "Redesign the app shell for a normal Android app look", "Call after 100 dirty awake seconds",
-                "Optional pet naming", "Save files, preview and recovery copies", "Voluntary daycare"):
+                "Optional pet naming", "Save files, preview and recovery copies", "Voluntary daycare",
+                "Adult hobby and keepsakes"):
         check(done in backlog, f"BACKLOG.md must record the done task: {done}")
     check(len(re.findall(r"- \[ \] (.+)", backlog)) == 0,
           "BACKLOG.md must not keep built ideas as open checkboxes")
@@ -1019,6 +1021,7 @@ def main():
         facts["floor"]["tip"],
         facts["grid"]["tip"],
         facts["daycare"]["tip"],
+        facts["hobby"]["tip"],
     ]
     for phrase in expected_guide_phrases:
         check(guide_norm(phrase) in guide_text, f"Guide copy is missing or stale: {phrase[:80]}")
@@ -1057,6 +1060,7 @@ def main():
         'GRID.tip',
         'SLEEP_DIM.tip',
         'DAYCARE.tip',
+        'HOBBY.tip',
     ):
         check(token in html, f"Guide renderer must contain: {token}")
 
@@ -1288,11 +1292,12 @@ def main():
         f"then a {call['cooldownSeconds']}-second cooldown.",
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
-        "`R01` to `R60`", "BACKLOG.md",
-        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, petMovement, messRoom, messCall, lineHome, floor, grid, sleepDim, appShell, petIdentity, saveFiles, discoveryAlbum, daycare, rulePilot, grades",
+        "`R01` to `R61`", "BACKLOG.md",
+        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, petMovement, messRoom, messCall, lineHome, floor, grid, sleepDim, appShell, petIdentity, saveFiles, discoveryAlbum, daycare, hobby, rulePilot, grades",
         "The `saveFiles` fact block records the save file format, preview, recovery copies and Android/browser handoff (Issue #44).",
         "The `discoveryAlbum` fact block records the optional discovery album (Issue #45).",
         "The `daycare` fact block records voluntary daycare (Issue #46).",
+        "The `hobby` fact block records the adult painting hobby (Issue #48).",
         "The `gradeLine` fact block records the Feed-only grade line change (Issue #15), the re-graded playtest runs and the 230-second simulation rerun.",
         "The `liveAverage` fact block records the live stage average display (Issue #16).",
         "The `adultStatus` fact block records the adult warning status order (Issue #17).",
@@ -1380,7 +1385,7 @@ def main():
     for token in ("R39-MEMORY-ANGEL", "tamaphony-angels-v1", "memories.headStartJoy", "memories.maxEntries",
                   "In memory of", "gameMemory", "lifespan", "traits", "Sprite demo"):
         check(token in rules_md, f"RULES.md must describe the memories details: {token}")
-    check("`R01` to `R60`" in rules_md, "RULES.md must number the rules R01 to R60")
+    check("`R01` to `R61`" in rules_md, "RULES.md must number the rules R01 to R61")
     check("growth path check" in rules_md, "RULES.md must list growth path check in the facts")
     check("### Added in this pass (growth path check)" in rules_md,
           "RULES.md must record the growth path check pass")
@@ -1572,7 +1577,7 @@ def main():
             check(old_token not in site_android, f"site/public/android.html must not show the old download: {old_token}")
     site_sw_path = os.path.join(site_public, "sw.js")
     if os.path.isfile(site_sw_path):
-        check("tamaphony-v52" in read(site_sw_path), "site/public/sw.js must use tamaphony-v52")
+        check("tamaphony-v53" in read(site_sw_path), "site/public/sw.js must use tamaphony-v53")
     site_version_path = os.path.join(site_public, "version.json")
     if os.path.isfile(site_version_path):
         check(json.loads(read(site_version_path)).get("version") == "2.1.0",
@@ -1763,11 +1768,11 @@ def main():
           "BACKLOG.md must not keep the Android app in the open ideas")
     for token in ("files/android/", "files/tamaphony/android.html", "independent Android app", "WebView shell",
                   "no INTERNET permission", "Google Play", "Play App Signing", "PRIVACY.md",
-                  "outside the repository", "androidApp", "`R01` to `R60`", "tamaphony-2.0.0.apk", "v2.0.0",
+                  "outside the repository", "androidApp", "`R01` to `R61`", "tamaphony-2.0.0.apk", "v2.0.0",
                   "tamaphony-2.1.0.apk", "v2.1.0", "build_web.py", "test_web_build.py", "web.yml", "--sync-site"):
         check(token in readme, f"README is missing the Android app fact: {token!r}")
-    check('"./android.html"' in sw and "tamaphony-v52" in sw,
-          "sw.js must cache ./android.html under tamaphony-v52")
+    check('"./android.html"' in sw and "tamaphony-v53" in sw,
+          "sw.js must cache ./android.html under tamaphony-v53")
     for token in ('id="gameAndroidLink"', 'href="android.html"', ".in-android-app .game-android"):
         check(token in html, f"lcd-demo.html must contain: {token}")
 
@@ -2791,7 +2796,7 @@ def main():
     for token in ("R56-MESS-CALL", "messCall", "Issue #30", "messAwakeTime", "hungry > mess > bored",
                   "tamaphony-v48"):
         check(token in readme, f"README must describe the mess call: {token}")
-    check("tamaphony-v52" in sw, "sw.js must use the current cache tamaphony-v52")
+    check("tamaphony-v53" in sw, "sw.js must use the current cache tamaphony-v53")
 
     # ---- Optional pet naming (R57, Issue #43) -----------------------------
     pet_identity = facts.get("petIdentity", {})
@@ -3067,6 +3072,102 @@ def main():
                   "fresh time baseline", "Welcome back!", "shame", "test_daycare.js",
                   "tamaphony-v52", "126"):
         check(token in readme, f"README must describe the daycare: {token}")
+
+    # ---- Adult hobby and keepsakes (R61, Issue #48) --------------------------
+    hobby_facts = facts.get("hobby", {})
+    for key in ("issue", "kind", "name", "saveField", "unlockStage", "strokes",
+                "strokeSeconds", "sessionSeconds", "keepsakeEvery", "keepsakeName",
+                "joyGain", "startLabel", "pauseLabel", "continueLabel", "activeCue",
+                "pausedCue", "doneMessage", "keepsakeMessage", "repeatable",
+                "dailyStreak", "runOffline", "persistsAcrossReload", "duplicateRewards",
+                "optional", "noMistakes", "tip", "note"):
+        check(key in hobby_facts, f"hobby fact is missing {key}")
+    check(hobby_facts.get("issue") == 48, "hobby must record Issue #48")
+    check(hobby_facts.get("kind") == "paint" and hobby_facts.get("name") == "Painting",
+          "hobby must be Painting")
+    check(hobby_facts.get("saveField") == "hobby" and hobby_facts.get("unlockStage") == "adult",
+          "hobby must save as hobby and unlock in adult")
+    check(hobby_facts.get("strokes") == 3 and hobby_facts.get("strokeSeconds") == 3 and
+          hobby_facts.get("sessionSeconds") == 9,
+          "a painting must be 3 strokes of 3 s (9 s total)")
+    check(hobby_facts.get("keepsakeEvery") == 3 and hobby_facts.get("joyGain") == 5,
+          "a painting must give +5 Joy and a keepsake every 3 paintings")
+    for key in ("repeatable", "persistsAcrossReload", "optional", "noMistakes"):
+        check(hobby_facts.get(key) is True, f"hobby.{key} must be true")
+    for key in ("dailyStreak", "runOffline", "duplicateRewards"):
+        check(hobby_facts.get(key) is False, f"hobby.{key} must be false")
+    for token in ("Issue #48", "Painting", "R61-HOBBY", "adult", "Hobby: Painting",
+                  "9-second", "3 strokes", "easel", "dab", "no score", "no mistake",
+                  "no penalty", "+5 Joy", "keepsake", "Keepsake: First painting",
+                  "Pause painting", "Keep painting", "Feed", "normal care", "reload",
+                  "duplicate", "retroactive", "offline catch-up", "no daily streak",
+                  "Older saves", "existing pets", "export", "recovery", "new egg",
+                  "angel", "Sprite demo", "126", "tamaphony-v53", "offline-first",
+                  "test_hobby.js"):
+        check(token in hobby_facts.get("note", ""), f"hobby.note must state: {token}")
+    for token in ("Start painting", "Pause painting", "Keep painting", "A little masterpiece!",
+                  "New keepsake: First painting!", "Painting paused"):
+        check(token in json.dumps(hobby_facts, ensure_ascii=False), f"hobby facts must state: {token}")
+    r61 = next((r for r in rules["rules"] if r["id"] == "R61-HOBBY"), {})
+    r61_text = json.dumps(r61, ensure_ascii=False)
+    check(r61.get("scope") == "play", "R61-HOBBY must have scope play")
+    for token in ("R61-HOBBY", "Issue #48", "Painting", "adult", "Hobby: Painting",
+                  "9-second", "3 strokes", "easel", "dab", "Pause painting", "Keep painting",
+                  "Feed", "normal care", "no penalty", "+5 Joy", "keepsake",
+                  "Keepsake: First painting", "no score", "no daily streak",
+                  "A little masterpiece!", "New keepsake: First painting!", "hobby",
+                  "active", "progress", "sessions", "reload", "duplicate",
+                  "offline catch-up", "older saves", "export", "recovery", "new egg",
+                  "angel", "126", "tamaphony-v53", "test_hobby.js"):
+        check(token in r61_text, f"R61-HOBBY must state: {token}")
+    for token in ("next.hobby = Object.assign({}, pet.hobby)", "R61"):
+        check(token in sim_src, f"simulation.js must clone the hobby: {token}")
+    for token in ("hobby", "OPTIONAL_SNAPSHOT_FIELDS", "hobby.progress", "hobby.active"):
+        check(token in replay_src, f"replay_interface.js must carry the optional hobby: {token}")
+    for token in ('id="hobbyCard"', 'id="hobbyArt"', 'id="hobbyStatus"', 'id="hobbyProgress"',
+                  'id="hobbyKeepsake"', 'id="petHobbyBtn"', 'id="gameHobby"', 'id="gameHobbyCue"',
+                  'data-strokes="0"', 'const HOBBY = F.hobby ||', 'function freshHobby()',
+                  'function normalizeHobby(raw, stage)', 'function hobbyStrokes(progress)',
+                  'function hobbyKeepsakes(sessions)', 'function ensureHobby()',
+                  'function toggleHobby()', 'function hobbyReady()', 'function hobbyStep(dt)',
+                  'function completeHobby()', 'if (stage !== "adult")', 'g.stage === "adult"',
+                  'hobby: freshHobby(),', 'normalizeHobby(s.hobby, s.stage)',
+                  'g.hobby.active = false', 'g.hobby.progress = 0',
+                  'if (!offline) hobbyStep(dt);', 'lcd.dataset.hobby', 'HOBBY.tip',
+                  'A little masterpiece!', 'Painting paused', 'Keep painting', 'Start painting',
+                  '.g-hobby', '.g-hobby-cue', '.hobby-dab', 'min-height: 44px',
+                  'Hobby: Painting'):
+        check(token in html, f"lcd-demo.html must implement the hobby wiring: {token}")
+    test_hobby_src = read(os.path.join(HERE, "test_hobby.js"))
+    for token in ("adult-only hobby keeps every adult form playable",
+                  "a complete adult activity gives one reward, repeats, and earns a keepsake",
+                  "progress persists across reload with no duplicate or retroactive reward",
+                  "interruption pauses safely and returns to normal care",
+                  "no daily streak is required and keepsake progress survives days",
+                  "existing pets stay compatible and save files keep the hobby",
+                  "the pet demonstrates the activity and copy celebrates without scores",
+                  "A little masterpiece!", "New keepsake: First painting!",
+                  "Keepsake: First painting ★", "no penalty", "reload", "126",
+                  "tamaphony-v53"):
+        check(token in test_hobby_src, f"test_hobby.js must test: {token}")
+    check("test_hobby.js" in web_workflow, "the web workflow must run test_hobby.js")
+    check("### Started in this pass (adult hobby, Issue #48)" in rules_md,
+          "RULES.md must record the adult hobby pass")
+    for token in ("R61-HOBBY", "hobby", "Issue #48", "Painting", "adult", "Hobby: Painting",
+                  "9-second", "3 strokes", "easel", "dab", "keepsake",
+                  "Keepsake: First painting", "Pause painting", "Keep painting", "reload",
+                  "duplicate", "offline catch-up", "no daily streak", "existing pets",
+                  "test_hobby.js", "tamaphony-v53", "126"):
+        check(token in rules_md, f"RULES.md must describe the hobby details: {token}")
+    check("Adult hobby and keepsakes" in backlog and
+          "[#48](https://github.com/treytomes/tamaphony/issues/48)" in backlog,
+          "BACKLOG.md must record the hobby task with Issue #48")
+    for token in ("R61-HOBBY", "hobby", "Issue #48", "Painting", "adult",
+                  "Hobby: Painting", "9-second", "3 strokes", "easel", "keepsake",
+                  "Keepsake: First painting", "Pause painting", "Keep painting", "reload",
+                  "duplicate", "offline catch-up", "no daily streak", "existing pets",
+                  "export", "recovery", "test_hobby.js", "tamaphony-v53", "126"):
+        check(token in readme, f"README must describe the hobby: {token}")
 
     return report()
 

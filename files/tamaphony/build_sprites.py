@@ -1208,6 +1208,7 @@ def build_demo_options():
                 checkpoints["tip"],
                 memories["tip"],
                 pet_identity["tip"],
+                FACTS["hobby"]["tip"],
             ],
         ),
         guide_card(

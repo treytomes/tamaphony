@@ -569,6 +569,32 @@
   .g-daycare[hidden] { display: none !important; }
   /* R60: keep the resting flash line below the daycare badge so the two cues never overlap. */
   .game-lcd[data-daycare="1"] .gmsg { top: clamp(38px, 4.2vw, 48px); }
+  /* R61: adult painting hobby: an easel with growing dabs and a calm "Painting" cue (visual only). */
+  .g-hobby {
+    position: absolute; z-index: 1; pointer-events: none; mix-blend-mode: multiply;
+    left: calc(50% - var(--px, 12px) * 22);
+    top: calc(var(--grid-y, 0px) - var(--px, 12px) * 5);
+    width: calc(var(--px, 12px) * 4);
+  }
+  .g-hobby svg { display: block; width: 100%; height: auto; shape-rendering: crispEdges; }
+  .g-hobby[hidden] { display: none !important; }
+  .g-hobby-cue {
+    position: absolute; top: clamp(8px, 1.2vw, 14px); left: clamp(10px, 1.5vw, 18px); z-index: 4;
+    padding: 3px 8px; border-radius: 999px; background: #fff3d6; border: 2px solid var(--ink);
+    color: #7a4a00; font-size: clamp(10px, 1.3vw, 14px); font-weight: 800; line-height: 1.1;
+    pointer-events: none;
+  }
+  .g-hobby-cue[hidden] { display: none !important; }
+  /* R61: the picture gains one dab per stroke (shared by the Play easel and the Pet card). */
+  .hobby-dab { display: none; }
+  [data-strokes="1"] .dab-1,
+  [data-strokes="2"] .dab-1, [data-strokes="2"] .dab-2,
+  [data-strokes="3"] .dab-1, [data-strokes="3"] .dab-2, [data-strokes="3"] .dab-3 { display: block; }
+  .hobby-art { width: 84px; height: auto; display: block; shape-rendering: crispEdges; }
+  .hobby-keepsake { margin: 0; color: #7a4a00; font-size: 13px; font-weight: 700; }
+  .hobby-keepsake[hidden] { display: none !important; }
+  .hobby-btn { justify-self: start; min-height: 44px; padding: 6px 14px; }
+  .hobby-btn:disabled { opacity: .48; cursor: not-allowed; }
   .g-face {
     position: absolute; right: clamp(8px, 1.2vw, 14px); bottom: clamp(26px, 3.4vw, 40px); z-index: 4;
     width: clamp(30px, 3.6vw, 42px); height: clamp(30px, 3.6vw, 42px);
@@ -1117,6 +1143,24 @@
                 <g fill="#2b2f3a"><rect x="7" y="1" width="2" height="12"/><rect x="2" y="6" width="12" height="2"/></g>
               </svg>
             </div>
+            <!-- R61: an adult pet's painting easel and growing stroke dabs (visual only). -->
+            <div class="g-hobby" id="gameHobby" data-strokes="0" aria-hidden="true" hidden>
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <g fill="#2b2f3a">
+                  <rect x="2" y="1" width="12" height="1"/>
+                  <rect x="1" y="2" width="1" height="8"/>
+                  <rect x="14" y="2" width="1" height="8"/>
+                  <rect x="2" y="10" width="12" height="1"/>
+                  <rect x="4" y="11" width="1" height="4"/>
+                  <rect x="11" y="11" width="1" height="4"/>
+                </g>
+                <g fill="#fff8ec"><rect x="2" y="3" width="12" height="7"/></g>
+                <g class="hobby-dab dab-1" fill="#e88fa8"><rect x="4" y="5" width="2" height="2"/><rect x="5" y="6" width="2" height="1"/></g>
+                <g class="hobby-dab dab-2" fill="#ffd34d"><rect x="8" y="4" width="2" height="2"/><rect x="6" y="7" width="2" height="1"/></g>
+                <g class="hobby-dab dab-3" fill="#7fbf8a"><rect x="10" y="6" width="2" height="2"/><rect x="8" y="7" width="1" height="1"/></g>
+              </svg>
+            </div>
+            <div class="g-hobby-cue" id="gameHobbyCue" aria-hidden="true" hidden>Painting</div>
             <!-- R50: mess pile on the floor of the display (shown while the pet is dirty); tap to clean. -->
             <button type="button" class="g-mess" id="gameMess" aria-label="Clean the mess" title="Clean the mess" hidden>
               <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -1237,6 +1281,27 @@
       <p class="pet-hint" id="daycareHint">Your pet rests safely. Resume any time.</p>
       <button type="button" class="btn pet-daycare-btn" id="petDaycareBtn">Start daycare</button>
     </section>
+    <section class="pet-card" id="hobbyCard" aria-label="Hobby" hidden>
+      <div class="pet-card-head"><h2>Hobby: Painting</h2></div>
+      <svg class="hobby-art" id="hobbyArt" data-strokes="0" viewBox="0 0 16 16" aria-hidden="true">
+        <g fill="#2b2f3a">
+          <rect x="2" y="1" width="12" height="1"/>
+          <rect x="1" y="2" width="1" height="8"/>
+          <rect x="14" y="2" width="1" height="8"/>
+          <rect x="2" y="10" width="12" height="1"/>
+          <rect x="4" y="11" width="1" height="4"/>
+          <rect x="11" y="11" width="1" height="4"/>
+        </g>
+        <g fill="#fff8ec"><rect x="2" y="3" width="12" height="7"/></g>
+        <g class="hobby-dab dab-1" fill="#e88fa8"><rect x="4" y="5" width="2" height="2"/><rect x="5" y="6" width="2" height="1"/></g>
+        <g class="hobby-dab dab-2" fill="#ffd34d"><rect x="8" y="4" width="2" height="2"/><rect x="6" y="7" width="2" height="1"/></g>
+        <g class="hobby-dab dab-3" fill="#7fbf8a"><rect x="10" y="6" width="2" height="2"/><rect x="8" y="7" width="1" height="1"/></g>
+      </svg>
+      <p class="pet-line" id="hobbyStatus">Start painting when your pet is grown up.</p>
+      <p class="pet-hint" id="hobbyProgress">Finished paintings: 0 · Keepsakes: 0 · Next keepsake in 3 paintings.</p>
+      <p class="hobby-keepsake" id="hobbyKeepsake" hidden></p>
+      <button type="button" class="btn hobby-btn" id="petHobbyBtn">Start painting</button>
+    </section>
     <section class="pet-card" aria-label="Discovery album">
       <div class="pet-card-head"><h2>Discovery album</h2></div>
       <p class="pet-line" id="petAlbumCount">0 of 121 forms found</p>
@@ -1323,7 +1388,7 @@
 <details class="guide-card" open><summary>How to play</summary><div class="guide-body"><section class="guide-section"><h3 class="guide-heading">Growth</h3><p class="guide-lead">New pets start as an egg. A full egg-to-adult run takes 3 min 10 s.</p><div class="guide-stages" aria-label="Growth stages"><span class="guide-stage"><b>Egg</b><small>10 s</small></span><span class="guide-stage"><b>Baby</b><small>30 s</small></span><span class="guide-stage"><b>Child</b><small>1 min</small></span><span class="guide-stage"><b>Teen</b><small>1 min 30 s</small></span><span class="guide-stage"><b>Adult</b></span></div></section><section class="guide-section"><h3 class="guide-heading">Getting around</h3><ul class="guide-points"><li>Use the Play, Pet and Guide tabs at the bottom; Sprite demo and the Android download are in the top menu.</li><li>Save files are in the Grown-up area in the top menu. A save file keeps your pet, memories and unlocked forms; loading shows what will change before anything is replaced.</li><li>Forms you raise in Play add pictures to the Discovery album on the Pet screen. It is optional and keeps new friends as silhouettes until you meet them.</li><li>Open the cards below for Feed, Play, growth, sleep, offline time and the room.</li></ul></section></div></details>
 <details class="guide-card" data-kind="feed"><summary>Feed</summary><div class="guide-body"><p class="guide-sub">+ care over time, + a little joy</p><ul class="guide-points"><li>Feed fills the stomach; digestion adds Care over time.</li><li>Three quick Feeds make a 12 s tummy ache: Feed gives +1 Joy instead of +3 until it passes.</li><li>Feed 3 times → mess; tap the mess to clean it.</li></ul></div></details>
 <details class="guide-card" data-kind="play"><summary>Play</summary><div class="guide-body"><p class="guide-sub">+ joy, costs a little care</p><ul class="guide-points"><li>Play starts a 3-hop rhythm toy: tap the pet or Play when it hops.</li><li>A good hit gives +10 Joy; a miss gives +4 Joy.</li><li>Play has an 8 s cooldown from the start of each round: Play is refused with "Catch your breath!" until it ends.</li></ul></div></details>
-<details class="guide-card"><summary>Growth, traits and memories</summary><div class="guide-body"><ul class="guide-points"><li>Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ 65, mixed ≥ 45, poor &lt; 45.</li><li>All three good → secret Monarch.</li><li>Each trait also changes one small number.</li><li>While a stage grows, the Care card shows its live stage average and grade: good ≥ 65, mixed ≥ 45, poor &lt; 45.</li><li>Each lineage has a favorite: Dawn loves the sunrise snack (Feed), Moss loves leaf chase (Play), Star loves star tag (Play).</li><li>A favorite gives +4 Joy and a happy bounce.</li><li>First Feed, first Play, first clean and first full Care each flash a one-time celebration.</li><li>Each pet that becomes an angel goes into a short memory list, and the next new egg starts with +5 Joy and an "In memory of..." flash.</li><li>Each pet has a saved name. A new egg gets a friendly default name, and you can choose Name at hatch or on the Pet screen.</li></ul></div></details>
+<details class="guide-card"><summary>Growth, traits and memories</summary><div class="guide-body"><ul class="guide-points"><li>Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ 65, mixed ≥ 45, poor &lt; 45.</li><li>All three good → secret Monarch.</li><li>Each trait also changes one small number.</li><li>While a stage grows, the Care card shows its live stage average and grade: good ≥ 65, mixed ≥ 45, poor &lt; 45.</li><li>Each lineage has a favorite: Dawn loves the sunrise snack (Feed), Moss loves leaf chase (Play), Star loves star tag (Play).</li><li>A favorite gives +4 Joy and a happy bounce.</li><li>First Feed, first Play, first clean and first full Care each flash a one-time celebration.</li><li>Each pet that becomes an angel goes into a short memory list, and the next new egg starts with +5 Joy and an "In memory of..." flash.</li><li>Each pet has a saved name. A new egg gets a friendly default name, and you can choose Name at hatch or on the Pet screen.</li><li>When the pet grows up, Start painting on the Pet screen starts a calm hobby: the pet paints 3 strokes on its own and finishes for +5 Joy. Every 3 finished paintings adds a keepsake. You can pause any time with no penalty.</li></ul></div></details>
 <details class="guide-card"><summary>Calls, sleep and offline time</summary><div class="guide-body"><ul class="guide-points"><li>Care or Joy under 30 → the pet calls; tap the pet to answer.</li><li>After 100 s awake with a mess, the pet calls until you clean it. A hungry call comes first, and a mess call outranks a bored call.</li><li>After 100 s awake, a 20 s nap: Care drains slower, Joy refills; tap to wake.</li><li>When the pet sleeps, the screen dims like a night light: the grid and room go soft, the Zzz mark stays visible, and the screen comes back when the pet wakes.</li><li>If the page is closed, the pet stays in its stage and its growth timers pause (up to 8 hours), but it still loses Care at 0.1 per second (10 times slower) and can become an angel while you are away.</li><li>Start daycare for a break. Your pet rests safely: needs, age, growth, timers and rewards pause until you tap Resume.</li></ul></div></details>
 <details class="guide-card"><summary>The room</summary><div class="guide-body"><ul class="guide-points"><li>Props grow with the pet: a rattle as a baby, a potted plant as a child and a window as a teen; an adult keeps all three.</li><li>When the pet is awake and healthy, it hops between a few spots near the middle and takes a short wander when happy. Movement stops during sleep and the sick blink, pauses during a rhythm round, and turns off with reduced motion.</li><li>The mess now sits on the floor of the room: tap the pile to clean it.</li><li>Each pet line has its own room: Dawn a sunrise hill, Moss a meadow with a plant, and Star a night sky with a moon and stars.</li><li>The room has a floor along the bottom: a food bowl shows during Feed, a pillow at nap time and a ball during Play.</li><li>The screen grid now matches the pet's pixels: each grid cell is one pet pixel, and the floor and props sit on the same grid.</li></ul></div></details>
 <!-- GUIDE_END -->
@@ -2216,6 +2281,27 @@
     returnCue: "Welcome back!",
     tip: "Start daycare for a break. Your pet rests safely: needs, age, growth, timers and rewards pause until you tap Resume.",
   };
+  // R61: adult painting hobby. Keep the page usable with an older cached rules.js.
+  const HOBBY = F.hobby || {
+    issue: 48,
+    kind: "paint",
+    name: "Painting",
+    unlockStage: "adult",
+    strokes: 3,
+    strokeSeconds: 3,
+    sessionSeconds: 9,
+    keepsakeEvery: 3,
+    keepsakeName: "First painting",
+    joyGain: 5,
+    startLabel: "Start painting",
+    pauseLabel: "Pause painting",
+    continueLabel: "Keep painting",
+    activeCue: "Painting",
+    pausedCue: "Painting paused",
+    doneMessage: "A little masterpiece!",
+    keepsakeMessage: "New keepsake: First painting!",
+    tip: "When the pet grows up, Start painting on the Pet screen starts a calm hobby: the pet paints 3 strokes on its own and finishes for +5 Joy. Every 3 finished paintings adds a keepsake. You can pause any time with no penalty.",
+  };
   const GRADES = F.grades.scale;
   const GROWING_STAGES = F.progression.gradedStages;
   const ROUTE_LENGTH = F.progression.routeLengthByStage;
@@ -2703,6 +2789,11 @@
       memorial: pet.memorial,
       daycare: pet.daycare === true,
       daycareSince: pet.daycare === true ? (pet.daycareSince || savedAt) : 0,
+      hobby: {
+        active: !!(pet.hobby && pet.hobby.active === true),
+        progress: Math.round(clampNumber(pet.hobby && pet.hobby.progress, 0, HOBBY.sessionSeconds || 9, 0) * 1000) / 1000,
+        sessions: Number.isInteger(pet.hobby && pet.hobby.sessions) ? Math.max(0, pet.hobby.sessions) : 0,
+      },
       care: careNow,
       joy: joyNow,
       savedAt: savedAt,
@@ -2822,6 +2913,8 @@
       let daycare = s.daycare === true;
       let daycareSince = daycare ? clampNumber(s.daycareSince, 0, 8640000000000000, 0) : 0;
       if (s.stage === "angel") { daycare = false; daycareSince = 0; }
+      // R61: the adult painting hobby is optional in older saves; 0 paintings by default.
+      const hobby = normalizeHobby(s.hobby, s.stage);
       if (asleep && (sleepTimer <= 0 || savedCare <= 0)) asleep = false;
       if (!asleep) sleepTimer = 0;
       if (asleep) sleepiness = 0;
@@ -2893,6 +2986,7 @@
         memorial,
         daycare,
         daycareSince,
+        hobby,
         perfect,
       };
       if (!["baby", "child", "teen"].some((k) => pet.grades[k] && TRAITS[k][pet.grades[k]].effect.type === "gift")) pet.giftTimer = 0;
@@ -3535,6 +3629,7 @@
       memorial: memory ? { name: memory.name, traits: memory.traits, lifespanSeconds: memory.lifespanSeconds } : null,
       daycare: false,
       daycareSince: 0,
+      hobby: freshHobby(),
       perfect: false,
     };
     care = CARE.playStart;
@@ -3600,6 +3695,7 @@
     if (event.type === "angel") {
       sickWarned = false;
       cancelRhythm(); // R37: the angel state ends any rhythm round.
+      if (g.hobby) { g.hobby.active = false; g.hobby.progress = 0; } // R61: an angel stops painting.
       closeNameEditor(); // R57: the name editor closes when the pet becomes an angel.
       recordMemory(); // R39: keep a short memory of this angel.
       flashGame("Oh no...");
@@ -3697,6 +3793,90 @@
 
   // R60: voluntary daycare freezes the pet until Resume, distinct from sleep and offline time.
   function daycareActive() { return !!(g && g.daycare === true); }
+  // R61: adult painting hobby. Progress is saved on the pet as hobby {active, progress, sessions}.
+  const HOBBY_MAX_SESSIONS = 999999;
+  function freshHobby() { return { active: false, progress: 0, sessions: 0 }; }
+  function hobbyStrokes(progress) {
+    const every = HOBBY.strokeSeconds || 3;
+    const total = HOBBY.strokes || 3;
+    return Math.min(total, Math.max(0, Math.floor(((Number(progress) || 0) + 1e-6) / every)));
+  }
+  function hobbyKeepsakes(sessions) {
+    return Math.floor(Math.max(0, sessions) / (HOBBY.keepsakeEvery || 3));
+  }
+  function normalizeHobby(raw, stage) {
+    const base = freshHobby();
+    if (!raw || typeof raw !== "object") return base;
+    const progressMax = HOBBY.sessionSeconds || 9;
+    base.active = raw.active === true;
+    base.progress = clampNumber(raw.progress, 0, progressMax, 0);
+    if (base.progress >= progressMax) base.progress = 0;
+    base.sessions = Number.isInteger(raw.sessions)
+      ? Math.max(0, Math.min(HOBBY_MAX_SESSIONS, raw.sessions)) : 0;
+    if (stage !== "adult") {
+      base.active = false;
+      base.progress = 0;
+      if (stage !== "angel") base.sessions = 0;
+    }
+    return base;
+  }
+  function ensureHobby() {
+    if (!g) return null;
+    if (!g.hobby || typeof g.hobby !== "object") g.hobby = normalizeHobby(null, g.stage);
+    if (g.hobby.active && g.hobby.progress >= (HOBBY.sessionSeconds || 9)) g.hobby.progress = 0;
+    return g.hobby;
+  }
+  function hobbyReady() {
+    return !!(g && g.stage === "adult" && g.hobby && g.hobby.active &&
+      !g.asleep && care > 0 && !rhythm && !daycareActive());
+  }
+  function toggleHobby() {
+    if (!g || g.stage !== "adult" || daycareActive()) return false;
+    const h = ensureHobby();
+    if (h.active) {
+      h.active = false;
+      saveGame();
+      flashGame("Painting paused.");
+      renderGame();
+      sfx("select", true);
+      return true;
+    }
+    h.active = true;
+    saveGame();
+    flashGame(h.progress > 0 ? "Back to painting!" : "Let's paint!");
+    renderGame();
+    sfx("select", true);
+    return true;
+  }
+  function completeHobby() {
+    if (!g || !g.hobby) return;
+    const h = g.hobby;
+    if (!h.active) return;
+    h.active = false;
+    h.progress = 0;
+    h.sessions = Math.min(HOBBY_MAX_SESSIONS, h.sessions + 1);
+    joy = Math.min(JOY.max, joy + (HOBBY.joyGain || 0));
+    clearCallIfSatisfied();
+    const keepsake = h.sessions % (HOBBY.keepsakeEvery || 3) === 0;
+    saveGame();
+    flashGame(keepsake ? HOBBY.keepsakeMessage : HOBBY.doneMessage, true);
+    happyBounce();
+    renderGame();
+    sfx("play", true, displaySpriteId());
+  }
+  function hobbyStep(dt) {
+    if (!hobbyReady()) return;
+    const h = g.hobby;
+    const before = hobbyStrokes(h.progress);
+    const max = HOBBY.sessionSeconds || 9;
+    h.progress = Math.min(max, h.progress + dt);
+    if (hobbyStrokes(h.progress) > before) {
+      popPet();
+      sfx("select", false, displaySpriteId());
+      saveGame();
+    }
+    if (h.progress >= max - 1e-9) completeHobby();
+  }
   function setDaycare(on, opts) {
     if (!g) return false;
     const want = on === true;
@@ -3715,6 +3895,7 @@
       resetMovement();
       g.daycare = true;
       g.daycareSince = Date.now();
+      if (g.hobby && g.hobby.active) g.hobby.active = false; // R61: a break pauses the painting; progress stays.
       gLast = performance.now();
       saveGame();
       flashGame((DAYCARE.restCue || "Resting at daycare") + ".");
@@ -3736,6 +3917,7 @@
     const st = g.stage;
     const name = currentPetName();
     const resting = daycareActive();
+    if (st === "adult") ensureHobby();
     const sick = !resting && F.stages[st].canBeSick && care <= 0;
     const id = st === "angel" ? ANGEL_SPRITE : sick ? SICK_SPRITE : g.sprite;
     if (id !== shown) {
@@ -3789,6 +3971,31 @@
       const cue = (F.daycare && F.daycare.restCue) || "Resting at daycare";
       if (daycareCueEl.textContent !== cue) daycareCueEl.textContent = cue;
     }
+    // R61: the painting easel and growing dabs show while an adult pet has a painting underway.
+    const hobby = st === "adult" && g.hobby ? g.hobby : null;
+    const hobbyActive = !!(hobby && hobby.active);
+    const hobbyStrokesNow = hobby ? hobbyStrokes(hobby.progress) : 0;
+    const hobbyRunning = hobbyActive && hobbyReady();
+    const hobbyEl = $("gameHobby");
+    if (hobbyEl) {
+      if (hobbyEl.hidden === hobbyActive) hobbyEl.hidden = !hobbyActive;
+      if (hobbyEl.dataset.strokes !== String(hobbyStrokesNow)) hobbyEl.dataset.strokes = String(hobbyStrokesNow);
+    }
+    const hobbyCueEl = $("gameHobbyCue");
+    if (hobbyCueEl) {
+      const showCue = hobbyActive && !resting;
+      if (hobbyCueEl.hidden === showCue) hobbyCueEl.hidden = !showCue;
+      if (showCue) {
+        const cueText = hobbyRunning
+          ? (HOBBY.activeCue || "Painting") + " " + hobbyStrokesNow + "/" + (HOBBY.strokes || 3)
+          : (HOBBY.pausedCue || "Painting paused");
+        if (hobbyCueEl.textContent !== cueText) hobbyCueEl.textContent = cueText;
+      }
+    }
+    const hobbyNow = hobbyActive ? "1" : "0";
+    if (lcd.dataset.hobby !== hobbyNow) lcd.dataset.hobby = hobbyNow;
+    const strokesNow = hobbyActive ? String(hobbyStrokesNow) : "0";
+    if (lcd.dataset.hobbyStrokes !== strokesNow) lcd.dataset.hobbyStrokes = strokesNow;
 
     const careShown = Math.ceil(care);
     $("gameCareOut").textContent = careShown;
@@ -3952,6 +4159,61 @@
     if (petDaycareBtn) {
       const text = resting ? (DAYCARE.resumeLabel || "Resume") : (DAYCARE.enterLabel || "Start daycare");
       if (petDaycareBtn.textContent !== text) petDaycareBtn.textContent = text;
+    }
+    // R61: the Pet screen Hobby: Painting card appears only for adults, with a clear keepsake and pause cue.
+    const isAdult = st === "adult";
+    const hobbyCard = $("hobbyCard");
+    if (hobbyCard && hobbyCard.hidden === isAdult) hobbyCard.hidden = !isAdult;
+    if (isAdult) {
+      const h = ensureHobby();
+      const strokesDone = hobbyStrokes(h.progress);
+      const keepsakes = hobbyKeepsakes(h.sessions);
+      const sinceKeepsake = h.sessions % (HOBBY.keepsakeEvery || 3);
+      const toNext = (HOBBY.keepsakeEvery || 3) - sinceKeepsake;
+      const artEl = $("hobbyArt");
+      if (artEl && artEl.dataset.strokes !== String(strokesDone)) artEl.dataset.strokes = String(strokesDone);
+      const statusEl = $("hobbyStatus");
+      let hobbyText;
+      if (!h.active) {
+        hobbyText = h.progress > 0
+          ? name + " paused the painting at " + strokesDone + " of " + (HOBBY.strokes || 3) + " strokes. Keep painting when ready."
+          : h.sessions > 0
+            ? name + " can paint another picture any time."
+            : name + " can paint a calm picture. The pet paints 3 strokes on its own.";
+      } else if (resting) {
+        hobbyText = name + "'s painting rests during daycare.";
+      } else if (g.asleep) {
+        hobbyText = name + " is asleep. Painting waits until " + name + " wakes up.";
+      } else if (care <= 0) {
+        hobbyText = name + " needs care first. Painting waits until " + name + " feels better.";
+      } else if (rhythm) {
+        hobbyText = name + " is playing. Painting waits for Play to finish.";
+      } else {
+        hobbyText = name + " is painting: " + strokesDone + " of " + (HOBBY.strokes || 3) + " strokes done.";
+      }
+      if (statusEl && statusEl.textContent !== hobbyText) statusEl.textContent = hobbyText;
+      const progressEl = $("hobbyProgress");
+      const progressText = "Finished paintings: " + h.sessions + " · Keepsakes: " + keepsakes +
+        " · Next keepsake in " + toNext + (toNext === 1 ? " painting." : " paintings.");
+      if (progressEl && progressEl.textContent !== progressText) progressEl.textContent = progressText;
+      const keepsakeEl = $("hobbyKeepsake");
+      if (keepsakeEl) {
+        if (keepsakeEl.hidden === (keepsakes > 0)) keepsakeEl.hidden = keepsakes === 0;
+        if (keepsakes > 0) {
+          const keepText = keepsakes > 1
+            ? "Keepsakes: " + keepsakes + " · " + (HOBBY.keepsakeName || "First painting") + " ★"
+            : "Keepsake: " + (HOBBY.keepsakeName || "First painting") + " ★";
+          if (keepsakeEl.textContent !== keepText) keepsakeEl.textContent = keepText;
+        }
+      }
+      const hobbyBtn = $("petHobbyBtn");
+      if (hobbyBtn) {
+        const btnText = h.active ? (HOBBY.pauseLabel || "Pause painting")
+          : h.progress > 0 ? (HOBBY.continueLabel || "Keep painting")
+          : (HOBBY.startLabel || "Start painting");
+        if (hobbyBtn.textContent !== btnText) hobbyBtn.textContent = btnText;
+        hobbyBtn.disabled = resting;
+      }
     }
     // R57: the Play Name button appears at hatch; the Pet screen Name button stays until the angel.
     const gameNameBtn = $("gameNameBtn");
@@ -4268,6 +4530,8 @@
     if (wasEgg) return;
     // R37: the rhythm toy runs on the Play clock after sleep and calls.
     if (!offline && rhythm) rhythmStep(dt);
+    // R61: the painting hobby runs on the live Play clock only; offline catch-up never advances it.
+    if (!offline) hobbyStep(dt);
     // R49: pet movement runs on the Play clock; it pauses offline and during a rhythm round.
     if (!offline) movementStep(dt);
     // R52: the food bowl timer runs online only and is not saved.
@@ -4404,6 +4668,8 @@
   if (gameResume) gameResume.addEventListener("click", () => setDaycare(false));
   const petDaycareBtn = $("petDaycareBtn");
   if (petDaycareBtn) petDaycareBtn.addEventListener("click", () => setDaycare(!daycareActive()));
+  const petHobbyBtn = $("petHobbyBtn");
+  if (petHobbyBtn) petHobbyBtn.addEventListener("click", toggleHobby);
   $("saveExportBtn").addEventListener("click", exportSaveFile);
   $("importFile").addEventListener("change", onImportFilePicked);
   $("savePreviewCancel").addEventListener("click", closeSavePreview);
@@ -4593,7 +4859,8 @@
           "A favorite gives +" + FAVORITES.joyBonus + " Joy and a happy bounce.",
           CHECKPOINTS.tip,
           MEMORIES.tip,
-          PET_IDENTITY.tip
+          PET_IDENTITY.tip,
+          HOBBY.tip
         ]
       },
       {

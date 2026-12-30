@@ -46,6 +46,7 @@ const PERSISTED_FIELDS = Object.freeze([
   "memorial",
   "daycare",
   "daycareSince",
+  "hobby",
   "care",
   "joy",
   "savedAt",
@@ -54,7 +55,8 @@ const PERSISTED_FIELDS = Object.freeze([
 // savedAt is saved for normal resume/offline catch-up. Explicit snapshots may
 // include it for compatibility, but the injection path ignores it. R60: daycare
 // and daycareSince are optional in older snapshots; fixtures may add them.
-const OPTIONAL_SNAPSHOT_FIELDS = Object.freeze(["savedAt", "daycare", "daycareSince"]);
+// R61: hobby is optional too; older fixtures load with no paintings.
+const OPTIONAL_SNAPSHOT_FIELDS = Object.freeze(["savedAt", "daycare", "daycareSince", "hobby"]);
 const REQUIRED_SNAPSHOT_FIELDS = Object.freeze(
   PERSISTED_FIELDS.filter((field) => !OPTIONAL_SNAPSHOT_FIELDS.includes(field))
 );
@@ -290,6 +292,44 @@ function parseSnapshot(snapshot, facts) {
   }
   if (snapshot.daycare !== true && daycareSinceOk && snapshot.daycareSince !== 0) {
     fail("daycareSince", "must be 0 when daycare is off");
+  }
+
+  // R61: hobby is optional in older snapshots; validate its saved fields when supplied.
+  let yieldedHobby = { active: false, progress: 0, sessions: 0 };
+  if (Object.prototype.hasOwnProperty.call(snapshot, "hobby")) {
+    const hobbyFacts = facts.hobby || { sessionSeconds: 9 };
+    const h = snapshot.hobby;
+    if (!isPlainObject(h)) {
+      fail("hobby", "must be an object with active, progress and sessions");
+    } else {
+      for (const key of Object.keys(h)) {
+        if (!["active", "progress", "sessions"].includes(key)) fail("hobby." + key, "unknown hobby field");
+      }
+      if (typeof h.active !== "boolean") fail("hobby.active", "must be true or false");
+      if (typeof h.progress !== "number" || !Number.isFinite(h.progress) ||
+          h.progress < 0 || h.progress >= hobbyFacts.sessionSeconds) {
+        fail("hobby.progress", "must be a finite number from 0 up to " + hobbyFacts.sessionSeconds + " (exclusive)");
+      }
+      if (!Number.isInteger(h.sessions) || h.sessions < 0 || h.sessions > 999999) {
+        fail("hobby.sessions", "must be an integer from 0 to 999999");
+      }
+      yieldedHobby = {
+        active: h.active === true,
+        progress: typeof h.progress === "number" ? h.progress : 0,
+        sessions: Number.isInteger(h.sessions) ? h.sessions : 0,
+      };
+      if (stageNames.includes(snapshot.stage)) {
+        if (snapshot.stage !== "adult" && yieldedHobby.active) {
+          fail("hobby.active", "must be false unless the stage is adult");
+        }
+        if (snapshot.stage !== "adult" && yieldedHobby.progress !== 0) {
+          fail("hobby.progress", "must be 0 unless the stage is adult");
+        }
+        if (snapshot.stage !== "adult" && snapshot.stage !== "angel" && yieldedHobby.sessions !== 0) {
+          fail("hobby.sessions", "must be 0 in stage " + snapshot.stage);
+        }
+      }
+    }
   }
 
   if (typeof snapshot.callReason !== "string" ||
@@ -544,6 +584,7 @@ function parseSnapshot(snapshot, facts) {
     memorial: yieldedMemorial,
     daycare: snapshot.daycare === true,
     daycareSince: snapshot.daycare === true ? (snapshot.daycareSince || 0) : 0,
+    hobby: { active: yieldedHobby.active, progress: yieldedHobby.progress, sessions: yieldedHobby.sessions },
     perfect: perfect,
   };
 
@@ -559,6 +600,7 @@ function parseSnapshot(snapshot, facts) {
           traits: yieldedMemorial.traits.slice(),
           lifespanSeconds: yieldedMemorial.lifespanSeconds,
         } : null) :
+        field === "hobby" ? Object.assign({}, yieldedHobby) :
         snapshot[field];
     }
   }

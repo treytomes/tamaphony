@@ -1798,6 +1798,35 @@ window.TamaphonyRules = {
       "shameFree": true,
       "tip": "Start daycare for a break. Your pet rests safely: needs, age, growth, timers and rewards pause until you tap Resume.",
       "note": "Issue #46: daycare is an explicit, reversible break, distinct from normal sleep and offline progression. Start daycare from the Play button or the Pet screen; the pet then shows a clear resting cue and an obvious Resume button. While daycare is on, the page skips every Play tick: Care, Joy, needs, age, growth timers, stage Care sampling, digestion, sleep, sickness clock, calls, mess, stuffy and Play cooldowns, gift timers, checkpoints, memories and discovery counts all freeze, and Feed, Play, pet taps and cleaning do nothing. Daycare saves as pet fields daycare (true or false) and daycareSince (epoch ms); a reload keeps the pet in daycare and skips offline catch-up even after a long absence, so there is no retroactive decay, growth or rewards. Resume turns daycare off and starts a fresh time baseline at the current clock (savedAt is reset) so only time after Resume counts; the flash says Welcome back! and no message shames the player for taking a break. Older saves without daycare fields load normally with daycare off, existing pets stay compatible, and normal offline behavior outside daycare is unchanged (R29, R47). Egg, baby, child, teen and adult pets can rest; an angel cannot, and a new egg clears daycare. export files and recovery copies keep the daycare fields because they are part of the pet save. No gameplay numbers, grades, sounds or sprites change (the sprite count stays 126); Sprite demo is unchanged. The service worker cache is tamaphony-v52. Tested by test_daycare.js."
+    },
+    "hobby": {
+      "issue": 48,
+      "kind": "paint",
+      "name": "Painting",
+      "saveField": "hobby",
+      "unlockStage": "adult",
+      "strokes": 3,
+      "strokeSeconds": 3,
+      "sessionSeconds": 9,
+      "keepsakeEvery": 3,
+      "keepsakeName": "First painting",
+      "joyGain": 5,
+      "startLabel": "Start painting",
+      "pauseLabel": "Pause painting",
+      "continueLabel": "Keep painting",
+      "activeCue": "Painting",
+      "pausedCue": "Painting paused",
+      "doneMessage": "A little masterpiece!",
+      "keepsakeMessage": "New keepsake: First painting!",
+      "repeatable": true,
+      "dailyStreak": false,
+      "runOffline": false,
+      "persistsAcrossReload": true,
+      "duplicateRewards": false,
+      "optional": true,
+      "noMistakes": true,
+      "tip": "When the pet grows up, Start painting on the Pet screen starts a calm hobby: the pet paints 3 strokes on its own and finishes for +5 Joy. Every 3 finished paintings adds a keepsake. You can pause any time with no penalty.",
+      "note": "Issue #48: adult pets get a first repeatable hobby, Painting (R61-HOBBY). The Pet screen shows a Hobby: Painting card only for adult forms; all adult forms and the Monarch stay playable. Start painting begins a calm 9-second picture: the pet paints 3 strokes by itself, one every 3 seconds, and the room shows an easel with the picture growing while the pet dabs and pops. The child can watch or pause any time with no score, no mistake, no failure and no penalty. A finished painting adds +5 Joy once (capped at 100), counts one finished painting and resets the canvas; every 3 finished paintings earns a keepsake, shown on the card as Keepsake: First painting with a star and the keepsake count. Painting advances only while the page is open and the pet is an awake, healthy adult with no Play round and no daycare; sleeping, sickness, a Play round or daycare pauses the painting, and it resumes from the same stroke. Pause painting keeps the stroke progress and Keep painting continues; Feed, Play and normal care still work, so an interruption returns to normal care at any time with no penalty. Progress saves on the pet as hobby with active, progress and sessions; a reload keeps mid-painting progress and never grants a duplicate reward or a retroactive painting; the hobby does not run during offline catch-up. There is no daily streak or required return. Older saves and existing pets without hobby load cleanly with 0 paintings, export files and recovery copies keep the hobby fields, a new egg and the angel clear active progress, and Sprite demo, the evolution tree, grades, sounds and sprites are unchanged (126 sprites). Core play stays offline-first with no network. The service worker cache is tamaphony-v53. Tested by test_hobby.js."
     }
   },
   "rules": [
@@ -2887,6 +2916,24 @@ window.TamaphonyRules = {
         "export files and recovery copies keep the daycare fields; no gameplay numbers, grades, sounds or sprites change (126 sprites), and Sprite demo is unchanged; cache tamaphony-v52; tested by test_daycare.js"
       ],
       "source": "lcd-demo.html setDaycare(), renderGame(), loadGame(), saveGame(); simulation.js step(); replay_interface.js; test_daycare.js"
+    },
+    {
+      "id": "R61-HOBBY",
+      "scope": "play",
+      "when": [
+        "the pet is an adult (all adult forms, including the Monarch)",
+        "the player taps Start painting, Pause painting or Keep painting on the Pet screen"
+      ],
+      "then": [
+        "Issue #48: hobby (Painting) gives adult pets a first repeatable hobby with a visible keepsake; it is optional and never opens by itself",
+        "the Hobby: Painting card shows only for adults; Start painting begins a 9-second picture of 3 strokes (one every 3 seconds); the Play display shows an easel whose picture gains one dab per stroke while the pet dabs and pops, so the pet demonstrates the activity",
+        "painting advances only while the page is open and the pet is an awake, healthy adult with no Play round and no daycare: sleep, sickness (Care 0), a Play round or daycare pauses it and it resumes from the same stroke; Pause painting keeps the stroke progress and Keep painting continues; Feed, Play and normal care still work, so an interruption returns to normal care with no penalty",
+        "a finished painting adds +5 Joy once (clamped at 100), adds 1 finished painting and clears the canvas; every 3 finished paintings earns a keepsake; the card shows the finished count, keepsake count, next keepsake and Keepsake: First painting with a star",
+        "there is no score, no mistake, no failure wording and no daily streak; the player can watch or pause any time, and every completion flashes a kind message (A little masterpiece! or New keepsake: First painting!)",
+        "progress saves on the pet as hobby with active, progress and sessions; a reload keeps mid-painting progress with no duplicate reward, and offline catch-up never advances the hobby or grants retroactive rewards",
+        "older saves and existing pets without hobby load cleanly with 0 paintings; export files and recovery copies keep the hobby fields; a new egg and the angel clear active progress; all adult forms stay playable; Sprite demo, grades, sounds and sprites are unchanged (126 sprites); cache tamaphony-v53; tested by test_hobby.js"
+      ],
+      "source": "lcd-demo.html freshHobby(), normalizeHobby(), hobbyStrokes(), toggleHobby(), hobbyStep(), completeHobby(), renderGame(), buildPetSave(), buildPetFromSave(), startGame(), evolveGame(), setDaycare(); simulation.js clonePet(); replay_interface.js; test_hobby.js"
     }
   ]
 };

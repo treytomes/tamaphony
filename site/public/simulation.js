@@ -122,6 +122,10 @@
       next.memorial = Object.assign({}, pet.memorial);
       if (Array.isArray(pet.memorial.traits)) next.memorial.traits = pet.memorial.traits.slice();
     }
+    // R61: the adult hobby is nested pet data; clone it so step never shares it with the input.
+    if (pet.hobby && typeof pet.hobby === "object") {
+      next.hobby = Object.assign({}, pet.hobby);
+    }
     return next;
   }
 
