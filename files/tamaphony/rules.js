@@ -882,9 +882,33 @@ window.TamaphonyRules = {
         "plant": "bottom-right",
         "window": "top-right"
       },
-      "visualOnly": true,
+      "visualOnly": false,
       "tip": "Props grow with the pet: a rattle as a baby, a potted plant as a child and a window as a teen; an adult keeps all three.",
-      "note": "Issue #19. Room props are visual only. The pixel display has a props layer (#gameProps) behind the pet with three inline pixel-art SVGs: rattle, potted plant and window. Each stage unlocks one more: baby rattle; child rattle and plant; teen rattle, plant and window; adult keeps all three. An egg and an angel show no props. renderGame() sets data-props on #gameLcd from levelByStage, and CSS shows the unlocked props. Props sit at the bottom-left (rattle), bottom-right (plant) and top-right (window) of the display, clear of the pet, care meter and corner badges; they are pointer-events none and have no sound. They stay visible during sleep and the sick blink. No Care, Joy, timer, grade, save field, sound or sprite changes, and no sprite is added (the sprite count stays 126); Sprite demo is unchanged."
+      "note": "Issue #19. Room props grow with the pet. The pixel display has a props layer (#gameProps) behind the pet with three inline pixel-art props: rattle, potted plant and window. Each stage unlocks one more: baby rattle; child rattle and plant; teen rattle, plant and window; adult keeps all three. An egg and an angel show no props. renderGame() sets data-props on #gameLcd from levelByStage, and CSS shows the unlocked props. Props sit at the bottom-left (rattle), bottom-right (plant) and top-right (window) of the display, clear of the pet, care meter and corner badges. The rattle and window are visual only and pointer-events none with no sound; the potted plant becomes a gentle tap toy under R62-ROOM-TOY (Issue #49). They stay visible during sleep and the sick blink. No Care, Joy, timer, grade, save field, sound or sprite changes, and no sprite is added (the sprite count stays 126); Sprite demo is unchanged."
+    },
+    "roomToy": {
+      "issue": 49,
+      "prop": "plant",
+      "label": "Potted plant",
+      "stages": [
+        "child",
+        "teen",
+        "adult"
+      ],
+      "tapLabel": "Tap the potted plant",
+      "invite": "sparkle",
+      "reaction": "rustle",
+      "quietReaction": "sway",
+      "message": "The plant rustles!",
+      "reactionMs": 650,
+      "hitAreaPx": 44,
+      "newToolbar": false,
+      "gaugeChanges": false,
+      "saveField": null,
+      "offlineFirst": true,
+      "respectsReducedMotion": true,
+      "tip": "When the pet is a child or older, tap the potted plant in the room: it rustles and sways for a moment. The little sparkle is your hint. A tap is harmless: Care, Joy and the pet stay the same.",
+      "note": "Issue #49: roomToy turns one existing room prop into a discoverable contextual toy without crowding Play. The potted plant (child, teen and adult on all three lines) is a real button with a generous transparent hit area (at least 44 px), a gentle sparkle invitation and a brief wiggle reaction; there is no new toolbar or permanent action button, and a stray tap is harmless. An awake healthy pet flashes The plant rustles!; while the pet sleeps or is sick the plant gives only a quiet sway with no sound or flash and the pet stays asleep; in daycare, or before the plant unlocks (egg, baby, angel), a tap does nothing. The page reports each tap to simulation.js roomToy(), which checks the stage and daycare, never changes Care, Joy, timers or any gauge, and can record an opt-in trace entry; no save field changes. The plant never takes taps from the pet or mess, and a tap never feeds, plays, cleans or wakes the pet. The rattle and window stay visual only and pointer-events none. No Care, Joy, timer, grade, sound or sprite changes (126 sprites), existing pets stay compatible, core play stays offline-first and Sprite demo is unchanged. Cache tamaphony-v54; tested by test_room_toy.js."
     },
     "petMovement": {
       "issue": 20,
@@ -2708,7 +2732,8 @@ window.TamaphonyRules = {
       "then": [
         "roomProps (Issue #19) unlocks one small prop per stage: baby rattle, child adds a potted plant, teen adds a window, and adult keeps all three props; an egg and an angel show no props",
         "the props sit inside the pixel display (#gameProps) behind the pet as inline pixel art (rattle bottom-left, plant bottom-right, window top-right), clear of the pet, care meter and corner badges, and stay visible during sleep and the sick blink",
-        "the props are visual only: no Care, Joy, timer, grade, save field, sound or sprite changes, and no sprite is added (the sprite count stays 126); the Play tip adds the props sentence; Sprite demo is unchanged (R18)"
+        "the rattle and window are visual only (pointer-events none, no sound); the potted plant becomes a gentle tap toy button under R62-ROOM-TOY (Issue #49)",
+        "the rattle and window change no Care, Joy, timer, grade, save field, sound or sprite, and no sprite is added (the sprite count stays 126); the Play tip adds the props sentence; Sprite demo is unchanged (R18)"
       ],
       "source": "renderGame()"
     },
@@ -2934,6 +2959,22 @@ window.TamaphonyRules = {
         "older saves and existing pets without hobby load cleanly with 0 paintings; export files and recovery copies keep the hobby fields; a new egg and the angel clear active progress; all adult forms stay playable; Sprite demo, grades, sounds and sprites are unchanged (126 sprites); cache tamaphony-v53; tested by test_hobby.js"
       ],
       "source": "lcd-demo.html freshHobby(), normalizeHobby(), hobbyStrokes(), toggleHobby(), hobbyStep(), completeHobby(), renderGame(), buildPetSave(), buildPetFromSave(), startGame(), evolveGame(), setDaycare(); simulation.js clonePet(); replay_interface.js; test_hobby.js"
+    },
+    {
+      "id": "R62-ROOM-TOY",
+      "scope": "play",
+      "when": [
+        "the pet is a child, teen or adult and its potted plant is showing in the room",
+        "the player taps the potted plant"
+      ],
+      "then": [
+        "Issue #49: roomToy turns one existing room prop into a discoverable contextual toy without adding another permanent toolbar; the potted plant is the toy and the rattle and window stay visual only",
+        "the plant is a real button with a generous transparent hit area (at least 44 px) and a gentle sparkle invitation; there is no new toolbar and a stray tap is harmless",
+        "a tap shows a brief reaction: the plant wiggles and an awake healthy pet flashes The plant rustles!; while the pet sleeps or is sick the plant gives only a quiet sway with no sound or flash and the pet stays asleep; in daycare, or before the plant unlocks (egg, baby, angel), a tap does nothing",
+        "each tap is reported to the simulation with roomToy(state, facts, plant, context): it checks the stage and daycare, never changes Care, Joy, timers or any gauge, and can record an opt-in trace entry; no save field changes",
+        "the plant never takes taps from the pet or mess, and a tap never feeds, plays, cleans or wakes the pet; taps change no Care, Joy, timer, grade, sound or sprite (126 sprites), existing pets stay compatible, core play stays offline-first and Sprite demo is unchanged; cache tamaphony-v54; tested by test_room_toy.js"
+      ],
+      "source": "lcd-demo.html renderGame(), tapPlant(), plantReaction(); simulation.js roomToy(); test_room_toy.js"
     }
   ]
 };

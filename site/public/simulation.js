@@ -133,6 +133,74 @@
     return Object.assign({}, state, { pet: clonePet(state.pet) });
   }
 
+  // R62 (Issue #49): report one tap on the room toy to the simulation. The potted
+  // plant is the one contextual toy. This is a pure interaction report: it checks
+  // the stage and daycare, never changes Care, Joy, timers or any gauge, and can
+  // record an opt-in trace entry. A sleeping or sick pet gets a quiet sway only.
+  function roomToy(state, facts, propId, context) {
+    if (!state || !state.pet) throw new TypeError("room toy needs a pet");
+    if (!facts || !facts.roomToy) throw new TypeError("room toy needs rule facts");
+    const ctx = context || {};
+    const toy = facts.roomToy;
+    const prop = propId === undefined ? toy.prop : propId;
+    const pet = state.pet;
+    const stages = Array.isArray(toy.stages) ? toy.stages : [];
+    const isToy = prop === toy.prop;
+    const resting = pet.daycare === true;
+    const unlocked = isToy && stages.indexOf(pet.stage) >= 0;
+    const stageFacts = facts.stages && facts.stages[pet.stage];
+    const sick = typeof state.care === "number" && state.care <= 0 && !!(stageFacts && stageFacts.canBeSick);
+    const asleep = pet.asleep === true;
+    let ok = false;
+    let reason = "";
+    if (!isToy) reason = "not-toy";
+    else if (resting) reason = "resting";
+    else if (!unlocked) reason = "locked";
+    else ok = true;
+    const quiet = ok && (asleep || sick);
+    const reaction = ok ? (quiet ? (toy.quietReaction || "sway") : (toy.reaction || "rustle")) : "";
+    const message = ok && !quiet ? (toy.message || "") : "";
+    if (ctx.trace) {
+      const traceTime = ctx.trace && typeof ctx.trace.now === "function" ? ctx.trace.now()
+        : Number.isFinite(ctx.time) ? ctx.time : 0;
+      addTrace(ctx.trace, {
+        time: traceTime,
+        mode: "action",
+        ruleRef: "descriptive",
+        rule: "R62-ROOM-TOY",
+        phase: "room-toy",
+        inputs: {
+          stage: pet.stage,
+          prop: prop,
+          asleep: asleep,
+          sick: sick,
+          daycare: resting,
+          care: state.care,
+          joy: state.joy,
+        },
+        evaluated: [
+          { path: "facts.roomToy.prop", value: toy.prop },
+          { path: "facts.roomToy.stages", value: stages.slice() },
+          { path: "facts.roomProps.levelByStage." + pet.stage,
+            value: facts.roomProps && facts.roomProps.levelByStage ? facts.roomProps.levelByStage[pet.stage] : undefined },
+        ],
+        decision: ok
+          ? (quiet ? "plant toy tap: quiet sway (pet asleep or sick)" : "plant toy tap: brief rustle; no gauge changes")
+          : "plant toy tap ignored: " + reason,
+        changes: { gaugesChanged: false, care: state.care, joy: state.joy, reaction: reaction },
+      });
+    }
+    return {
+      ok: ok,
+      reason: reason,
+      prop: prop,
+      stage: pet.stage,
+      reaction: reaction,
+      quiet: quiet,
+      message: message,
+    };
+  }
+
   function lineageKey(pet, facts) {
     if (pet.lineage && facts.lineages[pet.lineage]) return pet.lineage;
     for (const key of Object.keys(facts.lineages)) {
@@ -1022,6 +1090,7 @@
 
   return {
     step: step,
+    roomToy: roomToy,
     gradeFor: gradeFor,
     stageAverage: stageAverage,
     traitBonus: traitBonus,

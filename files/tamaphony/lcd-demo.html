@@ -441,23 +441,49 @@
   .game-lcd[data-ball="1"] .floor-ball { display: block; transform-origin: 50% 100%; animation: g-ball-hop .6s ease-in-out infinite; }
   @keyframes g-ball-hop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-22%); } }
   @media (prefers-reduced-motion: reduce) { .game-lcd[data-ball="1"] .floor-ball { animation: none; } }
-  /* R48: room props grow with the pet (visual only). */
+  /* R48/R62: room props grow with the pet; the potted plant is a gentle tap toy. */
   .game-props {
     position: absolute; inset: 0; z-index: 1; pointer-events: none;
     mix-blend-mode: multiply;
   }
-  .game-props svg {
+  .game-props > svg.prop {
     position: absolute; display: none; width: calc(var(--px, 12px) * 4); height: auto;
     shape-rendering: crispEdges;
   }
   /* R53: the props sit on whole pet-pixel cells and stand on the floor. */
   .prop-rattle { left: calc(50% - var(--px, 12px) * 22); bottom: calc(var(--floor-bottom, 0px) + var(--px, 12px) * 2); }
-  .prop-plant { right: calc(50% - var(--px, 12px) * 22); bottom: calc(var(--floor-bottom, 0px) + var(--px, 12px) * 2); }
+  .prop-plant {
+    position: absolute; display: none; width: calc(var(--px, 12px) * 4);
+    right: calc(50% - var(--px, 12px) * 22); bottom: calc(var(--floor-bottom, 0px) + var(--px, 12px) * 2);
+    padding: 0; background: none; border: 0; border-radius: 8px;
+    pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transform-origin: 50% 100%;
+  }
   .prop-window { right: calc(50% - var(--px, 12px) * 22); top: calc(var(--grid-y, 0px) - var(--px, 12px) * 5); }
   .game-lcd[data-props="1"] .prop-rattle,
   .game-lcd[data-props="2"] .prop-rattle, .game-lcd[data-props="2"] .prop-plant,
   .game-lcd[data-props="3"] .prop-rattle, .game-lcd[data-props="3"] .prop-plant,
   .game-lcd[data-props="3"] .prop-window { display: block; }
+  /* R62: the potted plant is a real button with a generous hit area and a soft sparkle invite. */
+  .prop-plant svg { display: block; width: 100%; height: auto; shape-rendering: crispEdges; transform-origin: 50% 100%; }
+  .prop-plant::before {
+    content: ""; position: absolute; left: 50%; bottom: 0; transform: translateX(-50%);
+    width: calc(100% + 16px); height: calc(100% + 16px); min-width: 44px; min-height: 44px;
+  }
+  .prop-plant::after {
+    content: ""; position: absolute; top: -12%; right: 6%; width: 7px; height: 7px; border-radius: 50%;
+    background: #ffd34d; box-shadow: 0 0 0 2px rgba(255, 248, 220, .9), 0 0 8px rgba(255, 211, 77, .85);
+    pointer-events: none; animation: prop-invite 2.4s ease-in-out infinite;
+  }
+  .prop-plant:focus-visible { outline: 2px solid #8466d6; outline-offset: 2px; }
+  .prop-plant.tapped svg { animation: prop-wiggle .65s ease; }
+  .game-lcd[data-asleep="1"] .prop-plant::after,
+  .game-lcd[data-daycare="1"] .prop-plant::after { animation: none; opacity: 0; }
+  @keyframes prop-invite { 0%, 100% { transform: scale(.75); opacity: .35; } 50% { transform: scale(1.15); opacity: .95; } }
+  @keyframes prop-wiggle { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-8deg); } 45% { transform: rotate(7deg); } 70% { transform: rotate(-4deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    .prop-plant::after, .prop-plant.tapped svg { animation: none; }
+  }
   /* R49: pet movement (visual only). Offsets are percent of the pet's own size. */
   .game-pet {
     --pet-range-x: 1; --pet-range-y: 1;
@@ -902,7 +928,7 @@
     .floor-bowl { right: calc(50% - var(--px, 12px) * 10); width: calc(var(--px, 12px) * 3); }
     .floor-pillow { left: calc(50% - var(--px, 12px) * 2); width: calc(var(--px, 12px) * 3); }
     .floor-ball { left: calc(50% - var(--px, 12px) * 5); width: calc(var(--px, 12px) * 2); }
-    .game-props svg { width: calc(var(--px, 12px) * 3); }
+    .game-props .prop { width: calc(var(--px, 12px) * 3); }
     .prop-rattle { left: calc(50% - var(--px, 12px) * 14); }
     .prop-plant, .prop-window { right: calc(50% - var(--px, 12px) * 13); }
     .prop-window { top: var(--grid-y, 0px); }
@@ -1123,18 +1149,21 @@
                 <g fill="#d9ccff"><rect x="4" y="5" width="2" height="1"/><rect x="5" y="7" width="2" height="1"/></g>
               </svg>
             </div>
-            <div class="game-props" id="gameProps" aria-hidden="true">
+            <div class="game-props" id="gameProps">
               <svg class="prop prop-rattle" viewBox="0 0 16 16" aria-hidden="true">
                 <g fill="#2b2f3a"><rect x="6" y="9" width="4" height="6"/><rect x="4" y="1" width="8" height="1"/><rect x="3" y="2" width="10" height="5"/><rect x="2" y="3" width="1" height="3"/><rect x="13" y="3" width="1" height="3"/><rect x="4" y="7" width="8" height="1"/></g>
                 <g fill="#fff3c4"><rect x="7" y="10" width="2" height="4"/><rect x="4" y="3" width="8" height="1"/><rect x="4" y="5" width="8" height="1"/></g>
                 <g fill="#ffd34d"><rect x="4" y="2" width="8" height="1"/><rect x="4" y="4" width="8" height="1"/><rect x="4" y="6" width="8" height="1"/></g>
               </svg>
-              <svg class="prop prop-plant" viewBox="0 0 16 16" aria-hidden="true">
-                <g fill="#2b2f3a"><rect x="2" y="9" width="12" height="2"/><rect x="3" y="11" width="10" height="4"/><rect x="7" y="4" width="2" height="5"/><rect x="2" y="3" width="5" height="4"/><rect x="9" y="2" width="5" height="4"/></g>
-                <g fill="#c97b4a"><rect x="4" y="10" width="8" height="1"/><rect x="4" y="12" width="8" height="2"/></g>
-                <g fill="#4fa35c"><rect x="7" y="5" width="1" height="4"/><rect x="3" y="4" width="4" height="2"/><rect x="9" y="3" width="4" height="2"/></g>
-                <g fill="#8fd18f"><rect x="3" y="4" width="2" height="1"/><rect x="10" y="3" width="2" height="1"/></g>
-              </svg>
+              <!-- R62: the potted plant is a real button with a generous hit area (Issue #49). -->
+              <button type="button" class="prop prop-plant" id="gamePlant" aria-label="Tap the potted plant" title="Tap the potted plant">
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <g fill="#2b2f3a"><rect x="2" y="9" width="12" height="2"/><rect x="3" y="11" width="10" height="4"/><rect x="7" y="4" width="2" height="5"/><rect x="2" y="3" width="5" height="4"/><rect x="9" y="2" width="5" height="4"/></g>
+                  <g fill="#c97b4a"><rect x="4" y="10" width="8" height="1"/><rect x="4" y="12" width="8" height="2"/></g>
+                  <g fill="#4fa35c"><rect x="7" y="5" width="1" height="4"/><rect x="3" y="4" width="4" height="2"/><rect x="9" y="3" width="4" height="2"/></g>
+                  <g fill="#8fd18f"><rect x="3" y="4" width="2" height="1"/><rect x="10" y="3" width="2" height="1"/></g>
+                </svg>
+              </button>
               <svg class="prop prop-window" viewBox="0 0 16 16" aria-hidden="true">
                 <g fill="#2b2f3a"><rect x="2" y="1" width="12" height="12"/><rect x="1" y="13" width="14" height="2"/></g>
                 <g fill="#dbe7ff"><rect x="3" y="2" width="4" height="4"/><rect x="9" y="2" width="4" height="4"/><rect x="3" y="8" width="4" height="4"/><rect x="9" y="8" width="4" height="4"/></g>
@@ -1390,7 +1419,7 @@
 <details class="guide-card" data-kind="play"><summary>Play</summary><div class="guide-body"><p class="guide-sub">+ joy, costs a little care</p><ul class="guide-points"><li>Play starts a 3-hop rhythm toy: tap the pet or Play when it hops.</li><li>A good hit gives +10 Joy; a miss gives +4 Joy.</li><li>Play has an 8 s cooldown from the start of each round: Play is refused with "Catch your breath!" until it ends.</li></ul></div></details>
 <details class="guide-card"><summary>Growth, traits and memories</summary><div class="guide-body"><ul class="guide-points"><li>Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ 65, mixed ≥ 45, poor &lt; 45.</li><li>All three good → secret Monarch.</li><li>Each trait also changes one small number.</li><li>While a stage grows, the Care card shows its live stage average and grade: good ≥ 65, mixed ≥ 45, poor &lt; 45.</li><li>Each lineage has a favorite: Dawn loves the sunrise snack (Feed), Moss loves leaf chase (Play), Star loves star tag (Play).</li><li>A favorite gives +4 Joy and a happy bounce.</li><li>First Feed, first Play, first clean and first full Care each flash a one-time celebration.</li><li>Each pet that becomes an angel goes into a short memory list, and the next new egg starts with +5 Joy and an "In memory of..." flash.</li><li>Each pet has a saved name. A new egg gets a friendly default name, and you can choose Name at hatch or on the Pet screen.</li><li>When the pet grows up, Start painting on the Pet screen starts a calm hobby: the pet paints 3 strokes on its own and finishes for +5 Joy. Every 3 finished paintings adds a keepsake. You can pause any time with no penalty.</li></ul></div></details>
 <details class="guide-card"><summary>Calls, sleep and offline time</summary><div class="guide-body"><ul class="guide-points"><li>Care or Joy under 30 → the pet calls; tap the pet to answer.</li><li>After 100 s awake with a mess, the pet calls until you clean it. A hungry call comes first, and a mess call outranks a bored call.</li><li>After 100 s awake, a 20 s nap: Care drains slower, Joy refills; tap to wake.</li><li>When the pet sleeps, the screen dims like a night light: the grid and room go soft, the Zzz mark stays visible, and the screen comes back when the pet wakes.</li><li>If the page is closed, the pet stays in its stage and its growth timers pause (up to 8 hours), but it still loses Care at 0.1 per second (10 times slower) and can become an angel while you are away.</li><li>Start daycare for a break. Your pet rests safely: needs, age, growth, timers and rewards pause until you tap Resume.</li></ul></div></details>
-<details class="guide-card"><summary>The room</summary><div class="guide-body"><ul class="guide-points"><li>Props grow with the pet: a rattle as a baby, a potted plant as a child and a window as a teen; an adult keeps all three.</li><li>When the pet is awake and healthy, it hops between a few spots near the middle and takes a short wander when happy. Movement stops during sleep and the sick blink, pauses during a rhythm round, and turns off with reduced motion.</li><li>The mess now sits on the floor of the room: tap the pile to clean it.</li><li>Each pet line has its own room: Dawn a sunrise hill, Moss a meadow with a plant, and Star a night sky with a moon and stars.</li><li>The room has a floor along the bottom: a food bowl shows during Feed, a pillow at nap time and a ball during Play.</li><li>The screen grid now matches the pet's pixels: each grid cell is one pet pixel, and the floor and props sit on the same grid.</li></ul></div></details>
+<details class="guide-card"><summary>The room</summary><div class="guide-body"><ul class="guide-points"><li>Props grow with the pet: a rattle as a baby, a potted plant as a child and a window as a teen; an adult keeps all three.</li><li>When the pet is a child or older, tap the potted plant in the room: it rustles and sways for a moment. The little sparkle is your hint. A tap is harmless: Care, Joy and the pet stay the same.</li><li>When the pet is awake and healthy, it hops between a few spots near the middle and takes a short wander when happy. Movement stops during sleep and the sick blink, pauses during a rhythm round, and turns off with reduced motion.</li><li>The mess now sits on the floor of the room: tap the pile to clean it.</li><li>Each pet line has its own room: Dawn a sunrise hill, Moss a meadow with a plant, and Star a night sky with a moon and stars.</li><li>The room has a floor along the bottom: a food bowl shows during Feed, a pillow at nap time and a ball during Play.</li><li>The screen grid now matches the pet's pixels: each grid cell is one pet pixel, and the floor and props sit on the same grid.</li></ul></div></details>
 <!-- GUIDE_END -->
   </div>
 </section>
@@ -2167,6 +2196,7 @@
   const playView = $("playView");
   const petImg = $("gamePet");
   const petWrap = $("gamePetWrap");
+  const plantBtn = $("gamePlant");
   const faceEl = $("gameFace");
   const dreamEl = $("gameDream");
   const rhythmEl = $("gameRhythm");
@@ -2302,6 +2332,21 @@
     keepsakeMessage: "New keepsake: First painting!",
     tip: "When the pet grows up, Start painting on the Pet screen starts a calm hobby: the pet paints 3 strokes on its own and finishes for +5 Joy. Every 3 finished paintings adds a keepsake. You can pause any time with no penalty.",
   };
+  // R62: one room prop is a gentle contextual toy. Keep the page usable with an older cached rules.js.
+  const ROOM_TOY = F.roomToy || {
+    issue: 49,
+    prop: "plant",
+    label: "Potted plant",
+    stages: ["child", "teen", "adult"],
+    tapLabel: "Tap the potted plant",
+    invite: "sparkle",
+    reaction: "rustle",
+    quietReaction: "sway",
+    message: "The plant rustles!",
+    reactionMs: 650,
+    hitAreaPx: 44,
+    tip: "When the pet is a child or older, tap the potted plant in the room: it rustles and sways for a moment. The little sparkle is your hint. A tap is harmless: Care, Joy and the pet stay the same.",
+  };
   const GRADES = F.grades.scale;
   const GROWING_STAGES = F.progression.gradedStages;
   const ROUTE_LENGTH = F.progression.routeLengthByStage;
@@ -2341,6 +2386,7 @@
   let rhythm = null;            // R37 active rhythm round (not saved)
   let hopTimer = 0;             // R37 pet hop animation timer
   let bowlTimer = 0;            // R52 feed bowl show timer (visual only, not saved)
+  let plantTimer = 0;           // R62 room toy wiggle timer (visual only, not saved)
   let nameOpen = false;         // R57 name editor open state (not saved)
   let savePreview = null;       // R58 file or recovery copy waiting for Replace (not saved)
   let recoverySeq = 0;          // R58 local recovery copy id sequence (not saved)
@@ -3011,6 +3057,8 @@
     gLast = performance.now();
     lastSave = gLast;
     closeNameEditor();
+    if (plantBtn) { plantBtn.classList.remove("tapped"); plantBtn.dataset.reaction = ""; }
+    clearTimeout(plantTimer);
     document.querySelectorAll(".game-egg").forEach((b) =>
       b.classList.toggle("active", b.dataset.gameEgg === g.egg)
     );
@@ -3642,6 +3690,8 @@
     faceEl.hidden = true;
     dreamEl.hidden = true;
     petWrap.classList.remove("happy");
+    if (plantBtn) { plantBtn.classList.remove("tapped"); plantBtn.dataset.reaction = ""; }
+    clearTimeout(plantTimer);
     bowlTimer = 0; // R52: a new egg starts with no floor item.
     resetMovement(); // R49: a new egg starts at the center.
     gLast = performance.now();
@@ -3937,6 +3987,16 @@
     if (lcd.dataset.daycare !== daycareNow) lcd.dataset.daycare = daycareNow;
     const propLevel = ROOM_PROPS.levelByStage[st] || 0;
     if (lcd.dataset.props !== String(propLevel)) lcd.dataset.props = String(propLevel);
+    // R62: the potted plant is a gentle toy from child onward; mark its calm state for the page.
+    if (plantBtn) {
+      const toyLabel = ROOM_TOY.tapLabel || "Tap the potted plant";
+      if (plantBtn.getAttribute("aria-label") !== toyLabel) plantBtn.setAttribute("aria-label", toyLabel);
+      if (plantBtn.title !== toyLabel) plantBtn.title = toyLabel;
+      const toyStages = Array.isArray(ROOM_TOY.stages) ? ROOM_TOY.stages : ["child", "teen", "adult"];
+      const toyState = resting ? "resting" : !toyStages.includes(st) ? "locked"
+        : asleep ? "sleeping" : sick ? "sick" : "ready";
+      if (plantBtn.dataset.state !== toyState) plantBtn.dataset.state = toyState;
+    }
     // R51: the room background follows the pet's line (Dawn, Moss or Star).
     const homeLine = HOME.byLineage[g.lineage] ? g.lineage : "dawn";
     if (lcd.dataset.lineage !== homeLine) lcd.dataset.lineage = homeLine;
@@ -4259,6 +4319,31 @@
       g.callReason = "";
       g.callTime = 0;
     }
+  }
+
+  // R62: one existing room prop (the potted plant) is a gentle contextual toy.
+  // The page reports each tap to simulation.js roomToy(); gauges never change.
+  function plantReaction(reaction) {
+    if (!plantBtn || offline) return;
+    clearTimeout(plantTimer);
+    plantBtn.classList.remove("tapped");
+    void plantBtn.offsetWidth;
+    plantBtn.classList.add("tapped");
+    plantBtn.dataset.reaction = reaction || "";
+    plantTimer = setTimeout(() => {
+      plantBtn.classList.remove("tapped");
+      plantBtn.dataset.reaction = "";
+    }, ROOM_TOY.reactionMs || 650);
+  }
+
+  function tapPlant(e) {
+    if (e && e.stopPropagation) e.stopPropagation();
+    if (!g || offline) return false;
+    const result = Sim.roomToy({ pet: g, care: care, joy: joy }, F, ROOM_TOY.prop || "plant", { trace: trace });
+    if (!result.ok) return false;
+    plantReaction(result.reaction);
+    if (!result.quiet) flashGame(result.message || ROOM_TOY.message || "The plant rustles!");
+    return true;
   }
 
   function cleanMess() {
@@ -4711,6 +4796,7 @@
     e.stopPropagation();
     cleanMess();
   });
+  if (plantBtn) plantBtn.addEventListener("click", tapPlant);
   petWrap.addEventListener("click", petTap);
   petWrap.addEventListener("keydown", (e) => {
     if (e.key !== "Enter" && e.key !== " ") return;
@@ -4878,6 +4964,7 @@
         title: "The room",
         points: [
           ROOM_PROPS.tip,
+          ROOM_TOY.tip,
           MOVE.tip,
           MESS_ROOM.tip,
           HOME.tip,

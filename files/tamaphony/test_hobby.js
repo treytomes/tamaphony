@@ -639,7 +639,10 @@ async function existingPetsStayCompatibleAndSavesKeepHobby() {
     "an older replay snapshot without hobby gets a clean hobby");
 
   // Offline-first assets and unchanged sprite count.
-  assertTrue(SW.includes("tamaphony-v53"), "the service worker cache is v53 for the hobby release");
+  // tamaphony-v53 shipped the hobby; later releases move the cache forward.
+  const cacheName = (/const CACHE = "([^"]+)"/.exec(SW) || [])[1] || "";
+  assertTrue(/^tamaphony-v\d+$/.test(cacheName) && cacheName >= "tamaphony-v53",
+    "the service worker cache is v53 or newer for offline play");
   assertTrue(SW.includes('"./lcd-demo.html"') && SW.includes('"./rules.js"'), "offline assets still include the game page and rules");
   assertEqual(MANIFEST.sprites.length, 126, "the sprite count stays 126 with the evolution tree intact");
   assertTrue(HTML.includes("min-height: 44px; padding: 6px 14px") || HTML.includes(".hobby-btn { justify-self: start; min-height: 44px"),

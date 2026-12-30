@@ -175,10 +175,10 @@ def main():
         "R49-PET-MOVEMENT", "R50-MESS-ROOM", "R51-LINE-HOME", "R52-FLOOR-ROOM",
         "R53-ALIGN-GRID", "R54-SLEEP-DIM", "R55-APP-SHELL", "R56-MESS-CALL",
         "R57-PET-IDENTITY", "R58-SAVE-FILES", "R59-DISCOVERY-ALBUM", "R60-DAYCARE",
-        "R61-HOBBY",
+        "R61-HOBBY", "R62-ROOM-TOY",
     ]
     check(rule_ids[-len(added_rules):] == added_rules,
-          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement, mess room, line home, floor room, align grid sleep dim, app shell, mess call, pet identity, save file, discovery album, daycare and hobby rules R19-R61")
+          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement, mess room, line home, floor room, align grid sleep dim, app shell, mess call, pet identity, save file, discovery album, daycare, hobby and room toy rules R19-R62")
     for rule in rules["rules"]:
         if rule["id"] in added_rules:
             want_scope = "both" if rule["id"] in ("R40-PATH-CHECK", "R41-PLAYTEST-PASS", "R43-ANDROID-APP", "R44-GRADE-LINE", "R55-APP-SHELL") else "play"
@@ -193,7 +193,7 @@ def main():
                 "Align the screen grid with the pet pixels", "Dim the screen during sleep",
                 "Redesign the app shell for a normal Android app look", "Call after 100 dirty awake seconds",
                 "Optional pet naming", "Save files, preview and recovery copies", "Voluntary daycare",
-                "Adult hobby and keepsakes"):
+                "Adult hobby and keepsakes", "Make room objects interactive without crowding Play"):
         check(done in backlog, f"BACKLOG.md must record the done task: {done}")
     check(len(re.findall(r"- \[ \] (.+)", backlog)) == 0,
           "BACKLOG.md must not keep built ideas as open checkboxes")
@@ -1015,6 +1015,7 @@ def main():
         facts["sleepDim"]["tip"],
         offline_text,
         facts["roomProps"]["tip"],
+        facts["roomToy"]["tip"],
         facts["petMovement"]["tip"],
         facts["messRoom"]["tip"],
         facts["lineHome"]["tip"],
@@ -1292,8 +1293,8 @@ def main():
         f"then a {call['cooldownSeconds']}-second cooldown.",
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
-        "`R01` to `R61`", "BACKLOG.md",
-        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, petMovement, messRoom, messCall, lineHome, floor, grid, sleepDim, appShell, petIdentity, saveFiles, discoveryAlbum, daycare, hobby, rulePilot, grades",
+        "`R01` to `R62`", "BACKLOG.md",
+        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, roomToy, petMovement, messRoom, messCall, lineHome, floor, grid, sleepDim, appShell, petIdentity, saveFiles, discoveryAlbum, daycare, hobby, rulePilot, grades",
         "The `saveFiles` fact block records the save file format, preview, recovery copies and Android/browser handoff (Issue #44).",
         "The `discoveryAlbum` fact block records the optional discovery album (Issue #45).",
         "The `daycare` fact block records voluntary daycare (Issue #46).",
@@ -1303,6 +1304,7 @@ def main():
         "The `adultStatus` fact block records the adult warning status order (Issue #17).",
         "The `offlineGrowth` fact block records the paused offline growth timers (Issue #18).",
         "The `roomProps` fact block records the room props that grow with the pet (Issue #19).",
+        "The `roomToy` fact block records the interactive potted-plant room toy (Issue #49).",
         "The `petMovement` fact block records the pet movement (Issue #20).",
         "The `messRoom` fact block records the mess pile on the floor of the display (Issue #21).",
         "The `messCall` fact block records the persistent mess call after 100 dirty awake seconds (Issue #30).",
@@ -1385,7 +1387,7 @@ def main():
     for token in ("R39-MEMORY-ANGEL", "tamaphony-angels-v1", "memories.headStartJoy", "memories.maxEntries",
                   "In memory of", "gameMemory", "lifespan", "traits", "Sprite demo"):
         check(token in rules_md, f"RULES.md must describe the memories details: {token}")
-    check("`R01` to `R61`" in rules_md, "RULES.md must number the rules R01 to R61")
+    check("`R01` to `R62`" in rules_md, "RULES.md must number the rules R01 to R62")
     check("growth path check" in rules_md, "RULES.md must list growth path check in the facts")
     check("### Added in this pass (growth path check)" in rules_md,
           "RULES.md must record the growth path check pass")
@@ -1577,7 +1579,7 @@ def main():
             check(old_token not in site_android, f"site/public/android.html must not show the old download: {old_token}")
     site_sw_path = os.path.join(site_public, "sw.js")
     if os.path.isfile(site_sw_path):
-        check("tamaphony-v53" in read(site_sw_path), "site/public/sw.js must use tamaphony-v53")
+        check("tamaphony-v54" in read(site_sw_path), "site/public/sw.js must use tamaphony-v54")
     site_version_path = os.path.join(site_public, "version.json")
     if os.path.isfile(site_version_path):
         check(json.loads(read(site_version_path)).get("version") == "2.1.0",
@@ -1768,11 +1770,11 @@ def main():
           "BACKLOG.md must not keep the Android app in the open ideas")
     for token in ("files/android/", "files/tamaphony/android.html", "independent Android app", "WebView shell",
                   "no INTERNET permission", "Google Play", "Play App Signing", "PRIVACY.md",
-                  "outside the repository", "androidApp", "`R01` to `R61`", "tamaphony-2.0.0.apk", "v2.0.0",
+                  "outside the repository", "androidApp", "`R01` to `R62`", "tamaphony-2.0.0.apk", "v2.0.0",
                   "tamaphony-2.1.0.apk", "v2.1.0", "build_web.py", "test_web_build.py", "web.yml", "--sync-site"):
         check(token in readme, f"README is missing the Android app fact: {token!r}")
-    check('"./android.html"' in sw and "tamaphony-v53" in sw,
-          "sw.js must cache ./android.html under tamaphony-v53")
+    check('"./android.html"' in sw and "tamaphony-v54" in sw,
+          "sw.js must cache ./android.html under tamaphony-v54")
     for token in ('id="gameAndroidLink"', 'href="android.html"', ".in-android-app .game-android"):
         check(token in html, f"lcd-demo.html must contain: {token}")
 
@@ -2028,28 +2030,29 @@ def main():
     ], "roomProps.unlock must list rattle (baby), potted plant (child) and window (teen)")
     check(room_props.get("positions") == {"rattle": "bottom-left", "plant": "bottom-right", "window": "top-right"},
           "roomProps.positions must sit rattle bottom-left, plant bottom-right and window top-right")
-    check(room_props.get("visualOnly") is True, "roomProps must be visual only")
+    check(room_props.get("visualOnly") is False,
+          "roomProps must record that the potted plant is no longer visual only after R62")
     check("Props grow with the pet: a rattle as a baby, a potted plant as a child and a window as a teen; an adult keeps all three."
           in room_props.get("tip", ""), "roomProps.tip must state the prop unlock sentence")
     for token in ("Issue #19", "rattle", "potted plant", "window", "adult keeps all three",
                   "egg and an angel show no props", "inline pixel-art", "pointer-events none",
-                  "sleep", "sick blink", "no sprite is added", "126", "Sprite demo is unchanged"):
+                  "R62-ROOM-TOY", "sleep", "sick blink", "no sprite is added", "126", "Sprite demo is unchanged"):
         check(token in room_props.get("note", ""), f"roomProps.note must state: {token}")
     r48 = next((r for r in rules["rules"] if r["id"] == "R48-ROOM-PROPS"), {})
     r48_text = json.dumps(r48, ensure_ascii=False)
     check(r48.get("scope") == "play", "R48-ROOM-PROPS must have scope play")
     for token in ("roomProps", "Issue #19", "baby rattle", "potted plant", "window",
                   "adult keeps all three", "egg and an angel show no props", "#gameProps",
-                  "rattle bottom-left", "plant bottom-right", "window top-right",
+                  "rattle bottom-left", "plant bottom-right", "window top-right", "R62-ROOM-TOY",
                   "sleep", "sick blink", "visual only", "no sprite is added", "126", "Sprite demo is unchanged"):
         check(token in r48_text, f"R48-ROOM-PROPS must state: {token}")
     for token in ('id="gameLcd" data-props="0"', 'id="gameProps"', 'class="prop prop-rattle"',
                   'class="prop prop-plant"', 'class="prop prop-window"',
                   "const ROOM_PROPS = F.roomProps;", "ROOM_PROPS.levelByStage[st] || 0",
                   "lcd.dataset.props = String(propLevel);", "ROOM_PROPS.tip",
-                  ".game-props {",
+                  ".game-props {", ".game-props > svg.prop {",
                   ".prop-rattle { left: calc(50% - var(--px, 12px) * 22); bottom: calc(var(--floor-bottom, 0px) + var(--px, 12px) * 2); }",
-                  ".prop-plant { right: calc(50% - var(--px, 12px) * 22); bottom: calc(var(--floor-bottom, 0px) + var(--px, 12px) * 2); }",
+                  "right: calc(50% - var(--px, 12px) * 22); bottom: calc(var(--floor-bottom, 0px) + var(--px, 12px) * 2);",
                   ".prop-window { right: calc(50% - var(--px, 12px) * 22); top: calc(var(--grid-y, 0px) - var(--px, 12px) * 5); }",
                   '.game-lcd[data-props="1"] .prop-rattle',
                   '.game-lcd[data-props="2"] .prop-rattle, .game-lcd[data-props="2"] .prop-plant',
@@ -2432,7 +2435,7 @@ def main():
                   ".floor-bowl { right: calc(50% - var(--px, 12px) * 10); width: calc(var(--px, 12px) * 3); }",
                   ".floor-pillow { left: calc(50% - var(--px, 12px) * 2); width: calc(var(--px, 12px) * 3); }",
                   ".floor-ball { left: calc(50% - var(--px, 12px) * 5); width: calc(var(--px, 12px) * 2); }",
-                  ".game-props svg { width: calc(var(--px, 12px) * 3); }",
+                  ".game-props .prop { width: calc(var(--px, 12px) * 3); }",
                   ".prop-rattle { left: calc(50% - var(--px, 12px) * 14); }",
                   ".prop-plant, .prop-window { right: calc(50% - var(--px, 12px) * 13); }",
                   ".prop-window { top: var(--grid-y, 0px); }",
@@ -2796,7 +2799,7 @@ def main():
     for token in ("R56-MESS-CALL", "messCall", "Issue #30", "messAwakeTime", "hungry > mess > bored",
                   "tamaphony-v48"):
         check(token in readme, f"README must describe the mess call: {token}")
-    check("tamaphony-v53" in sw, "sw.js must use the current cache tamaphony-v53")
+    check("tamaphony-v54" in sw, "sw.js must use the current cache tamaphony-v54")
 
     # ---- Optional pet naming (R57, Issue #43) -----------------------------
     pet_identity = facts.get("petIdentity", {})
@@ -3168,6 +3171,90 @@ def main():
                   "duplicate", "offline catch-up", "no daily streak", "existing pets",
                   "export", "recovery", "test_hobby.js", "tamaphony-v53", "126"):
         check(token in readme, f"README must describe the hobby: {token}")
+
+    # ---- Interactive room toy (R62, Issue #49) ------------------------------
+    room_toy = facts.get("roomToy", {})
+    for key in ("issue", "prop", "label", "stages", "tapLabel", "invite", "reaction",
+                "quietReaction", "message", "reactionMs", "hitAreaPx", "newToolbar",
+                "gaugeChanges", "saveField", "offlineFirst", "respectsReducedMotion", "tip", "note"):
+        check(key in room_toy, f"roomToy fact is missing {key}")
+    check(room_toy.get("issue") == 49, "roomToy must record Issue #49")
+    check(room_toy.get("prop") == "plant" and room_toy.get("label") == "Potted plant",
+          "roomToy must turn the existing potted plant into the toy")
+    check(room_toy.get("stages") == ["child", "teen", "adult"],
+          "roomToy.stages must be child, teen and adult")
+    check(room_toy.get("tapLabel") == "Tap the potted plant",
+          "roomToy.tapLabel must invite a tap on the potted plant")
+    check(room_toy.get("invite") == "sparkle" and room_toy.get("reaction") == "rustle" and
+          room_toy.get("quietReaction") == "sway", "roomToy must use sparkle, rustle and sway")
+    check(room_toy.get("message") == "The plant rustles!",
+          "roomToy.message must be the kind rustle line")
+    check(room_toy.get("reactionMs") == 650 and room_toy.get("hitAreaPx") == 44,
+          "roomToy must keep a brief 650 ms reaction and a 44 px hit area")
+    check(room_toy.get("newToolbar") is False and room_toy.get("gaugeChanges") is False and
+          room_toy.get("saveField") is None and room_toy.get("offlineFirst") is True and
+          room_toy.get("respectsReducedMotion") is True,
+          "roomToy must be toolbar-free, gauge-free, save-free, offline-first and respect reduced motion")
+    for token in ("Issue #49", "potted plant", "child", "teen", "adult", "button", "44 px",
+                  "sparkle", "wiggle", "no new toolbar", "harmless", "The plant rustles!",
+                  "quiet sway", "sleep", "sick", "daycare", "egg", "baby", "angel", "roomToy()",
+                  "trace", "no save field", "existing pets", "offline-first", "126",
+                  "Sprite demo", "tamaphony-v54", "test_room_toy.js"):
+        check(token in room_toy.get("note", ""), f"roomToy.note must state: {token}")
+    r62 = next((r for r in rules["rules"] if r["id"] == "R62-ROOM-TOY"), {})
+    r62_text = json.dumps(r62, ensure_ascii=False)
+    check(r62.get("scope") == "play", "R62-ROOM-TOY must have scope play")
+    for token in ("R62-ROOM-TOY", "Issue #49", "potted plant", "rattle and window", "visual only",
+                  "button", "44 px", "sparkle", "no new toolbar", "harmless", "wiggle",
+                  "The plant rustles!", "quiet sway", "sleep", "sick", "daycare", "egg", "baby",
+                  "angel", "roomToy(state, facts, plant, context)", "trace", "no save field",
+                  "never takes taps", "offline-first", "126", "Sprite demo", "tamaphony-v54",
+                  "test_room_toy.js"):
+        check(token in r62_text, f"R62-ROOM-TOY must state: {token}")
+    for token in ("function roomToy(state, facts, propId, context)", "roomToy: roomToy",
+                  "R62-ROOM-TOY", "gaugesChanged: false", "quiet sway", "facts.roomToy.prop"):
+        check(token in sim_src, f"simulation.js must implement the room toy report: {token}")
+    for token in ('id="gamePlant"', '<button type="button" class="prop prop-plant" id="gamePlant"',
+                  'aria-label="Tap the potted plant"', 'id="gameProps"',
+                  "const ROOM_TOY = F.roomToy ||", 'function tapPlant(e)', 'function plantReaction(reaction)',
+                  "Sim.roomToy({ pet: g, care: care, joy: joy }, F, ROOM_TOY.prop || \"plant\", { trace: trace })",
+                  "ROOM_TOY.message || \"The plant rustles!\"", "ROOM_TOY.tip",
+                  "plantBtn.dataset.state", "plantBtn.addEventListener(\"click\", tapPlant)",
+                  ".prop-plant::before {", "min-width: 44px; min-height: 44px;", "width: calc(100% + 16px); height: calc(100% + 16px);",
+                  ".prop-plant::after {", "@keyframes prop-invite", "@keyframes prop-wiggle",
+                  ".prop-plant:focus-visible", "prefers-reduced-motion: reduce",
+                  ".game-lcd[data-asleep=\"1\"] .prop-plant::after",
+                  ".game-lcd[data-daycare=\"1\"] .prop-plant::after",
+                  "pointer-events: auto", "R62: the potted plant is a real button"):
+        check(token in html, f"lcd-demo.html must implement the room toy wiring: {token}")
+    test_room_toy_src = read(os.path.join(HERE, "test_room_toy.js"))
+    for token in ("every stage and room keeps the plant toy contextual",
+                  "a stray tap is harmless and never steals taps from pet or mess",
+                  "sleep, sickness, daycare and movement stay safe",
+                  "the simulation report keeps gauges unchanged",
+                  "existing pets stay compatible and core play stays offline-first",
+                  "the sparkle invitation and generous hit area guide a child with kind copy",
+                  "The plant rustles!", "quiet sway", "R62-ROOM-TOY", "roomToy", "44 px",
+                  "sparkle", "test_room_toy.js", "tamaphony-v54", "126"):
+        check(token in test_room_toy_src, f"test_room_toy.js must test: {token}")
+    check("test_room_toy.js" in web_workflow, "the web workflow must run test_room_toy.js")
+    check("### Started in this pass (room toy, Issue #49)" in rules_md,
+          "RULES.md must record the room toy pass")
+    for token in ("R62-ROOM-TOY", "roomToy", "Issue #49", "potted plant", "sparkle", "44 px",
+                  "no new toolbar", "harmless", "The plant rustles!", "quiet sway", "sleep",
+                  "sick", "daycare", "child", "teen", "adult", "egg", "baby", "angel",
+                  "simulation.js", "trace", "no gauge", "no save field", "existing pets",
+                  "offline-first", "126", "Sprite demo", "test_room_toy.js", "tamaphony-v54"):
+        check(token in rules_md, f"RULES.md must describe the room toy details: {token}")
+    check("Make room objects interactive without crowding Play" in backlog and
+          "[#49](https://github.com/treytomes/tamaphony/issues/49)" in backlog,
+          "BACKLOG.md must record the room toy task with Issue #49")
+    for token in ("R62-ROOM-TOY", "roomToy", "Issue #49", "potted plant", "sparkle", "44 px",
+                  "no new toolbar", "harmless", "The plant rustles!", "quiet sway", "sleep",
+                  "sick", "daycare", "existing pets", "offline-first", "126", "Sprite demo",
+                  "test_room_toy.js", "tamaphony-v54"):
+        check(token in readme, f"README must describe the room toy: {token}")
+    check("tamaphony-v54" in sw, "sw.js must use the current cache tamaphony-v54")
 
     return report()
 

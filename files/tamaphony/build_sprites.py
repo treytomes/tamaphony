@@ -1226,6 +1226,7 @@ def build_demo_options():
             "The room",
             points=[
                 FACTS["roomProps"]["tip"],
+                FACTS["roomToy"]["tip"],
                 FACTS["petMovement"]["tip"],
                 FACTS["messRoom"]["tip"],
                 FACTS["lineHome"]["tip"],
