@@ -232,7 +232,7 @@ function factsRuleCacheAndKindWiring() {
     "switch preview copy stays separate from replacement or deletion");
 
   const sw = fs.readFileSync(path.join(HERE, "sw.js"), "utf8");
-  assertTrue(sw.includes("tamaphony-v56"), "service worker cache is tamaphony-v56");
+  assertTrue(sw.includes("tamaphony-v57"), "service worker cache is tamaphony-v57 or newer");
   const guide = fs.readFileSync(path.join(HERE, "lcd-demo.html"), "utf8");
   assertTrue(guide.includes(PROFILES.tip), "the Guide explains My pets");
   const testSource = fs.readFileSync(path.join(HERE, "test_pet_profiles.js"), "utf8");

@@ -126,6 +126,16 @@
     if (pet.hobby && typeof pet.hobby === "object") {
       next.hobby = Object.assign({}, pet.hobby);
     }
+    // R65: clone the bounded pet history so step never shares its list with the input.
+    if (pet.history && typeof pet.history === "object") {
+      next.history = Object.assign({}, pet.history, {
+        list: Array.isArray(pet.history.list)
+          ? pet.history.list.map(function (entry) {
+            return { k: entry.k, n: entry.n, t: entry.t };
+          })
+          : [],
+      });
+    }
     return next;
   }
 
@@ -351,6 +361,193 @@
       reaction: reaction,
       quiet: quiet,
       message: message,
+    };
+  }
+
+  // R65 (Issue #53): bounded per-pet history of meaningful experiences. These
+  // pure helpers keep a compact list of known kinds for one living pet, separate
+  // from the angel memory list. No DOM, storage, clock or player information is
+  // used, and no tick is logged. recordExperience() and pickRecall() never change
+  // the history passed in.
+  function historyFacts(facts) {
+    if (!facts || !facts.petHistory) throw new TypeError("pet history needs rule facts");
+    return facts.petHistory;
+  }
+
+  function historyInt(value, lo, hi, fallback) {
+    if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
+    return Math.max(lo, Math.min(hi, Math.round(value)));
+  }
+
+  function historyKindKnown(cfg, kind) {
+    return typeof kind === "string" && !!cfg.kinds &&
+      Object.prototype.hasOwnProperty.call(cfg.kinds, kind);
+  }
+
+  function freshHistory(facts) {
+    const cfg = historyFacts(facts);
+    return { v: cfg.version, list: [] };
+  }
+
+  // Deterministic forgetting: only repeatable moments are forgotten. Prefer the
+  // lowest count, then the earliest first-seen age, then the oldest list slot.
+  function forgetHistoryEntry(list, cfg) {
+    let victim = -1;
+    for (let i = 0; i < list.length; i += 1) {
+      const kind = cfg.kinds[list[i].k];
+      if (kind && kind.once === true) continue;
+      if (victim < 0) { victim = i; continue; }
+      const cur = list[victim];
+      if (list[i].n < cur.n || (list[i].n === cur.n && list[i].t < cur.t)) victim = i;
+    }
+    if (victim < 0 && list.length > 0) victim = list.length - 1;
+    if (victim < 0) return null;
+    return list.splice(victim, 1)[0];
+  }
+
+  function trimHistory(list, cfg) {
+    const maxEntries = Math.max(1, historyInt(cfg.maxEntries, 1, 1000, 14));
+    const forgotten = [];
+    while (list.length > maxEntries) {
+      const dropped = forgetHistoryEntry(list, cfg);
+      if (!dropped) break;
+      forgotten.push(dropped.k);
+    }
+    return forgotten;
+  }
+
+  // Validate and bound a saved history. Missing or bad data loads as an empty
+  // history, unknown kinds are dropped, counts and ages are clamped, duplicates
+  // merge and the same deterministic forgetting applies.
+  function normalizeHistory(raw, facts) {
+    const cfg = historyFacts(facts);
+    const out = freshHistory(facts);
+    if (!raw || typeof raw !== "object" || raw.v !== out.v || !Array.isArray(raw.list)) return out;
+    const maxCount = Math.max(1, historyInt(cfg.maxCount, 1, 100000, 99));
+    const maxAge = Math.max(0, historyInt(cfg.maxAgeSeconds, 0, 8640000000000000, 86400));
+    for (let i = 0; i < raw.list.length; i += 1) {
+      const item = raw.list[i];
+      if (!item || typeof item !== "object") continue;
+      const kind = typeof item.k === "string" ? item.k : "";
+      if (!historyKindKnown(cfg, kind)) continue;
+      const once = cfg.kinds[kind].once === true;
+      const age = historyInt(item.t, 0, maxAge, 0);
+      const existing = out.list.find(function (entry) { return entry.k === kind; });
+      if (existing) {
+        if (!once) existing.n = Math.min(maxCount, existing.n + historyInt(item.n, 1, maxCount, 1));
+        existing.t = Math.min(existing.t, age);
+        continue;
+      }
+      out.list.push({
+        k: kind,
+        n: once ? 1 : historyInt(item.n, 1, maxCount, 1),
+        t: age,
+      });
+    }
+    trimHistory(out.list, cfg);
+    return out;
+  }
+
+  // Record one meaningful experience for a living pet. Once kinds stay once;
+  // repeat kinds summarize into one count capped at maxCount. Returns a fresh
+  // history and reports whether the record changed anything.
+  function recordExperience(history, facts, kind, context) {
+    const cfg = historyFacts(facts);
+    if (!historyKindKnown(cfg, kind)) throw new TypeError("unknown pet history kind: " + kind);
+    const base = normalizeHistory(history, facts);
+    const ctx = context || {};
+    const maxCount = Math.max(1, historyInt(cfg.maxCount, 1, 100000, 99));
+    const maxAge = Math.max(0, historyInt(cfg.maxAgeSeconds, 0, 8640000000000000, 86400));
+    const age = historyInt(ctx.age, 0, maxAge, 0);
+    const once = cfg.kinds[kind].once === true;
+    const list = base.list.map(function (entry) { return { k: entry.k, n: entry.n, t: entry.t }; });
+    let ok = false;
+    let count = 0;
+    let forgotten = "";
+    const idx = list.findIndex(function (entry) { return entry.k === kind; });
+    if (idx >= 0) {
+      count = list[idx].n;
+      if (!once && list[idx].n < maxCount) {
+        list[idx].n += 1;
+        ok = true;
+        count = list[idx].n;
+      }
+    } else {
+      list.push({ k: kind, n: 1, t: age });
+      ok = true;
+      count = 1;
+      const dropped = trimHistory(list, cfg);
+      forgotten = dropped.length ? dropped[0] : "";
+    }
+    const next = { v: base.v, list: list };
+    const bytes = JSON.stringify(next).length;
+    if (ctx.trace) {
+      const traceTime = ctx.trace && typeof ctx.trace.now === "function" ? ctx.trace.now()
+        : Number.isFinite(ctx.time) ? ctx.time : 0;
+      addTrace(ctx.trace, {
+        time: traceTime,
+        mode: "action",
+        ruleRef: "descriptive",
+        rule: "R65-PET-HISTORY",
+        phase: "pet-history",
+        inputs: {
+          kind: kind,
+          age: age,
+          entriesBefore: base.list.length,
+        },
+        evaluated: [
+          { path: "facts.petHistory.maxEntries", value: cfg.maxEntries },
+          { path: "facts.petHistory.maxCount", value: maxCount },
+          { path: "facts.petHistory.kinds." + kind, value: cfg.kinds[kind] },
+        ],
+        decision: ok
+          ? (idx >= 0 ? "summary count for " + kind + " -> " + count : "record first " + kind)
+          : (once ? "once kind " + kind + " already kept" : "summary count for " + kind + " is at maxCount"),
+        changes: {
+          entries: next.list.length,
+          count: count,
+          forgotten: forgotten,
+          bytes: bytes,
+          gaugesChanged: false,
+        },
+      });
+    }
+    return {
+      ok: ok,
+      kind: kind,
+      count: count,
+      forgotten: forgotten,
+      entries: next.list.length,
+      bytes: bytes,
+      history: next,
+    };
+  }
+
+  // Pick one happy recorded moment for an occasional visual recall. The choice
+  // is deterministic for the same history and cursor and never edits history.
+  function pickRecall(history, facts, cursor) {
+    const cfg = historyFacts(facts);
+    const base = normalizeHistory(history, facts);
+    const recall = cfg.recall || {};
+    const happy = Array.isArray(recall.happyKinds) ? recall.happyKinds : [];
+    const lines = recall.lines && typeof recall.lines === "object" ? recall.lines : {};
+    const present = base.list.filter(function (entry) { return happy.indexOf(entry.k) >= 0; });
+    if (!present.length) {
+      return { ok: false, kind: "", line: "", nextCursor: 0, count: 0, entries: 0, history: base };
+    }
+    const cur = typeof cursor === "number" && Number.isFinite(cursor) ? Math.max(0, Math.floor(cursor)) : 0;
+    const idx = cur % present.length;
+    const entry = present[idx];
+    const line = typeof lines[entry.k] === "string" && lines[entry.k]
+      ? lines[entry.k] : (recall.message || "A happy memory!");
+    return {
+      ok: true,
+      kind: entry.k,
+      line: line,
+      nextCursor: (idx + 1) % present.length,
+      count: entry.n,
+      entries: present.length,
+      history: base,
     };
   }
 
@@ -1245,6 +1442,10 @@
     step: step,
     gentlePlay: gentlePlay,
     roomToy: roomToy,
+    freshHistory: freshHistory,
+    normalizeHistory: normalizeHistory,
+    recordExperience: recordExperience,
+    pickRecall: pickRecall,
     gradeFor: gradeFor,
     stageAverage: stageAverage,
     traitBonus: traitBonus,

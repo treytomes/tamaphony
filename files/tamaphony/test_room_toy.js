@@ -91,7 +91,10 @@ function storedSave(game) {
 }
 
 function stateOf(game) {
-  return JSON.stringify(game.snapshot());
+  // R65 records the toy moment in pet history; the room toy itself changes no gauge or timer.
+  const snap = game.snapshot();
+  if (snap) delete snap.history;
+  return JSON.stringify(snap);
 }
 
 function plantOf(game) {
@@ -202,24 +205,38 @@ function everyStageAndRoomKeepsThePlantToyContextual() {
           item.stage + " on " + room.name + " does nothing before unlock");
       }
       assertEqual(after, before, item.stage + " on " + room.name + " changes no game state");
+      const history = game.snapshot().history.list;
+      if (item.toy) {
+        assertEqual(history.find((entry) => entry.k === "toy").n, 1, item.stage + " on " + room.name + " records one toy moment");
+        assertEqual(history.find((entry) => entry.k === "first-toy").n, 1, item.stage + " on " + room.name + " keeps the first toy once");
+      } else {
+        assertEqual(history.length, 0, item.stage + " on " + room.name + " records no history before unlock");
+      }
     });
   });
 }
 
 function aStrayTapIsHarmlessAndNeverStealsTapsFromPetOrMess() {
-  // Repeat taps are harmless and change no gauge, call, mess or save, and a tap
-  // never feeds, plays, cleans or wakes. The pet sits above the props, the mess
-  // keeps its own button and the DOM order keeps the plant clear of both.
+  // Repeat taps are harmless and change no gauge, call, mess or pet state; R65
+  // summarizes the toy moments in the bounded pet history, and a tap never feeds,
+  // plays, cleans or wakes. The pet sits above the props, the mess keeps its own
+  // button and the DOM order keeps the plant clear of both.
   const game = makeGame({
     save: baseSave({ name: "Sprout", petId: "pet-sprout", dirty: true, care: 60, joy: 75 }),
     seed: 4920,
   });
   const beforeState = stateOf(game);
-  const beforeSave = JSON.stringify(storedSave(game));
+  const beforeSave = storedSave(game);
+  delete beforeSave.history;
   const soundsBefore = game.sfxCalls.length;
   for (let i = 0; i < 5; i += 1) game.click("gamePlant");
   assertEqual(stateOf(game), beforeState, "five stray taps change no gauge, timer, call, mess or pet");
-  assertEqual(JSON.stringify(storedSave(game)), beforeSave, "stray taps never write the save");
+  const savedAfterTaps = storedSave(game);
+  const gameplayAfterTaps = Object.assign({}, savedAfterTaps);
+  delete gameplayAfterTaps.history;
+  assertEqual(JSON.stringify(gameplayAfterTaps), JSON.stringify(beforeSave), "stray taps change no gauge, timer or pet field in the save");
+  assertEqual(savedAfterTaps.history.list.find((entry) => entry.k === "toy").n, 5, "five taps summarize into one compact toy count");
+  assertEqual(savedAfterTaps.history.list.find((entry) => entry.k === "first-toy").n, 1, "the first plant rustle is kept once");
   assertEqual(game.sfxCalls.length, soundsBefore, "stray taps add no sound");
   assertTrue(plantOf(game).className.includes("tapped"), "the plant still answers with a brief wiggle");
   assertEqual(game.text("gameMsg"), "The plant rustles!", "the reaction stays kind and brief");
@@ -420,8 +437,8 @@ function theSimulationReportKeepsGaugesUnchanged() {
 }
 
 function existingPetsStayCompatibleAndCorePlayStaysOfflineFirst() {
-  // Older saves load without a toy field; taps add no save fields and are not
-  // persisted, export and recovery copies stay the same, and offline assets stay whole.
+  // Older saves load without a toy field; R65 records only the compact toy history
+  // in the pet save, export and recovery copies stay compatible, and offline assets stay whole.
   const oldStorage = makeStorage();
   const oldSave = baseSave({ name: "Old", petId: "pet-old", savedAt: DAY });
   assertTrue(!("roomToy" in oldSave), "the older save has no roomToy field");
@@ -429,11 +446,18 @@ function existingPetsStayCompatibleAndCorePlayStaysOfflineFirst() {
   const oldGame = makeGame({ storage: oldStorage, seed: 4950 });
   assertEqual(oldGame.snapshot().stage, "child", "the older child save loads");
   assertTrue(!("roomToy" in oldGame.snapshot()), "the live pet adds no roomToy field");
-  const saveBefore = JSON.stringify(storedSave(oldGame));
+  const saveBefore = storedSave(oldGame);
   oldGame.click("gamePlant");
   assertEqual(oldGame.text("gameMsg"), "The plant rustles!", "the older pet can tap the plant");
-  assertEqual(JSON.stringify(storedSave(oldGame)), saveBefore, "a plant tap changes no saved field");
-  assertTrue(!("roomToy" in storedSave(oldGame)), "the saved pet still has no roomToy field");
+  const savedAfterTap = storedSave(oldGame);
+  const gameplayBefore = Object.assign({}, saveBefore);
+  const gameplayAfter = Object.assign({}, savedAfterTap);
+  delete gameplayBefore.history;
+  delete gameplayAfter.history;
+  assertEqual(JSON.stringify(gameplayAfter), JSON.stringify(gameplayBefore), "a plant tap changes no saved gauge, timer or pet field");
+  assertEqual(savedAfterTap.history.list.filter((entry) => entry.k === "toy" || entry.k === "first-toy").length, 2,
+    "the older pet gets only the compact toy history");
+  assertTrue(!("roomToy" in savedAfterTap), "the saved pet still has no roomToy field");
 
   // Export and recovery copies keep the unchanged pet shape with no toy state.
   const exported = SF.buildRecoverySnapshot({
@@ -458,7 +482,7 @@ function existingPetsStayCompatibleAndCorePlayStaysOfflineFirst() {
   assertTrue(reopened.el("gameTip").innerHTML.includes(TOY.tip), "the Guide explains the room toy");
 
   // Offline-first assets and unchanged sprite count.
-  assertTrue(SW.includes("tamaphony-v56"), "the service worker cache is v56 or newer after the pet profiles release");
+  assertTrue(SW.includes("tamaphony-v57"), "the service worker cache is v57 or newer after the pet history release");
   assertTrue(SW.includes('"./lcd-demo.html"') && SW.includes('"./rules.js"') &&
     SW.includes('"./simulation.js"'), "offline assets still include the game page, rules and simulation");
   assertEqual(MANIFEST.sprites.length, 126, "the sprite count stays 126 with the evolution tree intact");

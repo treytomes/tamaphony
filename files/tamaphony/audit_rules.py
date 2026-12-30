@@ -132,6 +132,7 @@ def main():
     stuffy = facts["stuffy"]
     gentle_play = facts["gentlePlay"]
     pet_profiles = facts.get("petProfiles", {})
+    pet_history = facts.get("petHistory", {})
     rhythm = facts["rhythm"]
     play_limit = facts["playLimit"]
     checkpoints = facts["checkpoints"]
@@ -178,9 +179,10 @@ def main():
         "R53-ALIGN-GRID", "R54-SLEEP-DIM", "R55-APP-SHELL", "R56-MESS-CALL",
         "R57-PET-IDENTITY", "R58-SAVE-FILES", "R59-DISCOVERY-ALBUM", "R60-DAYCARE",
         "R61-HOBBY", "R62-ROOM-TOY", "R63-GENTLE-PLAY", "R64-PET-PROFILES",
+        "R65-PET-HISTORY",
     ]
     check(rule_ids[-len(added_rules):] == added_rules,
-          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement, mess room, line home, floor room, align grid sleep dim, app shell, mess call, pet identity, save file, discovery album, daycare, hobby, room toy, gentle play and pet profiles rules R19-R64")
+          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement, mess room, line home, floor room, align grid sleep dim, app shell, mess call, pet identity, save file, discovery album, daycare, hobby, room toy, gentle play, pet profiles and pet history rules R19-R65")
     for rule in rules["rules"]:
         if rule["id"] in added_rules:
             want_scope = "both" if rule["id"] in ("R40-PATH-CHECK", "R41-PLAYTEST-PASS", "R43-ANDROID-APP", "R44-GRADE-LINE", "R55-APP-SHELL") else "play"
@@ -1305,8 +1307,8 @@ def main():
         f"then a {call['cooldownSeconds']}-second cooldown.",
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
-        "`R01` to `R64`", "BACKLOG.md",
-        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, roomToy, gentlePlay, petMovement, messRoom, messCall, lineHome, floor, grid, sleepDim, appShell, petIdentity, petProfiles, saveFiles, discoveryAlbum, daycare, hobby, rulePilot, grades",
+        "`R01` to `R65`", "BACKLOG.md",
+        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, roomToy, gentlePlay, petMovement, messRoom, messCall, lineHome, floor, grid, sleepDim, appShell, petIdentity, petProfiles, petHistory, saveFiles, discoveryAlbum, daycare, hobby, rulePilot, grades",
         "The `saveFiles` fact block records the save file format, preview, recovery copies and Android/browser handoff (Issue #44).",
         "The `discoveryAlbum` fact block records the optional discovery album (Issue #45).",
         "The `daycare` fact block records voluntary daycare (Issue #46).",
@@ -1319,6 +1321,7 @@ def main():
         "The `roomToy` fact block records the interactive potted-plant room toy (Issue #49).",
         "The `gentlePlay` fact block records the gentle Ball play (Issue #50).",
         "The `petProfiles` fact block records local pet profiles (Issue #51).",
+        "The `petHistory` fact block records the bounded per-pet history of meaningful experiences (Issue #53).",
         "The `petMovement` fact block records the pet movement (Issue #20).",
         "The `messRoom` fact block records the mess pile on the floor of the display (Issue #21).",
         "The `messCall` fact block records the persistent mess call after 100 dirty awake seconds (Issue #30).",
@@ -1401,7 +1404,7 @@ def main():
     for token in ("R39-MEMORY-ANGEL", "tamaphony-angels-v1", "memories.headStartJoy", "memories.maxEntries",
                   "In memory of", "gameMemory", "lifespan", "traits", "Sprite demo"):
         check(token in rules_md, f"RULES.md must describe the memories details: {token}")
-    check("`R01` to `R64`" in rules_md, "RULES.md must number the rules R01 to R64")
+    check("`R01` to `R65`" in rules_md, "RULES.md must number the rules R01 to R65")
     check("growth path check" in rules_md, "RULES.md must list growth path check in the facts")
     check("### Added in this pass (growth path check)" in rules_md,
           "RULES.md must record the growth path check pass")
@@ -1593,7 +1596,7 @@ def main():
             check(old_token not in site_android, f"site/public/android.html must not show the old download: {old_token}")
     site_sw_path = os.path.join(site_public, "sw.js")
     if os.path.isfile(site_sw_path):
-        check("tamaphony-v56" in read(site_sw_path), "site/public/sw.js must use tamaphony-v56")
+        check("tamaphony-v57" in read(site_sw_path), "site/public/sw.js must use tamaphony-v57")
     site_version_path = os.path.join(site_public, "version.json")
     if os.path.isfile(site_version_path):
         check(json.loads(read(site_version_path)).get("version") == "2.1.0",
@@ -1784,11 +1787,11 @@ def main():
           "BACKLOG.md must not keep the Android app in the open ideas")
     for token in ("files/android/", "files/tamaphony/android.html", "independent Android app", "WebView shell",
                   "no INTERNET permission", "Google Play", "Play App Signing", "PRIVACY.md",
-                  "outside the repository", "androidApp", "`R01` to `R64`", "tamaphony-2.0.0.apk", "v2.0.0",
+                  "outside the repository", "androidApp", "`R01` to `R65`", "tamaphony-2.0.0.apk", "v2.0.0",
                   "tamaphony-2.1.0.apk", "v2.1.0", "build_web.py", "test_web_build.py", "web.yml", "--sync-site"):
         check(token in readme, f"README is missing the Android app fact: {token!r}")
-    check('"./android.html"' in sw and "tamaphony-v56" in sw,
-          "sw.js must cache ./android.html under tamaphony-v56")
+    check('"./android.html"' in sw and "tamaphony-v57" in sw,
+          "sw.js must cache ./android.html under tamaphony-v57")
     for token in ('id="gameAndroidLink"', 'href="android.html"', ".in-android-app .game-android"):
         check(token in html, f"lcd-demo.html must contain: {token}")
 
@@ -2813,7 +2816,7 @@ def main():
     for token in ("R56-MESS-CALL", "messCall", "Issue #30", "messAwakeTime", "hungry > mess > bored",
                   "tamaphony-v48"):
         check(token in readme, f"README must describe the mess call: {token}")
-    check("tamaphony-v56" in sw, "sw.js must use the current cache tamaphony-v56")
+    check("tamaphony-v57" in sw, "sw.js must use the current cache tamaphony-v57")
 
     # ---- Optional pet naming (R57, Issue #43) -----------------------------
     pet_identity = facts.get("petIdentity", {})
@@ -3249,7 +3252,7 @@ def main():
                   "existing pets stay compatible and core play stays offline-first",
                   "the sparkle invitation and generous hit area guide a child with kind copy",
                   "The plant rustles!", "quiet sway", "R62-ROOM-TOY", "roomToy", "44 px",
-                  "sparkle", "test_room_toy.js", "tamaphony-v56", "126"):
+                  "sparkle", "test_room_toy.js", "tamaphony-v57", "126"):
         check(token in test_room_toy_src, f"test_room_toy.js must test: {token}")
     check("test_room_toy.js" in web_workflow, "the web workflow must run test_room_toy.js")
     check("### Started in this pass (room toy, Issue #49)" in rules_md,
@@ -3268,7 +3271,7 @@ def main():
                   "sick", "daycare", "existing pets", "offline-first", "126", "Sprite demo",
                   "test_room_toy.js", "tamaphony-v54"):
         check(token in readme, f"README must describe the room toy: {token}")
-    check("tamaphony-v56" in sw, "sw.js must use the current cache tamaphony-v56")
+    check("tamaphony-v57" in sw, "sw.js must use the current cache tamaphony-v57")
 
     # ---- Gentle Ball play (R63, Issue #50) ----------------------------------
     for key in ("issue", "id", "label", "startLabel", "stopLabel", "prompt", "stages",
@@ -3419,7 +3422,7 @@ def main():
     for token in ("factsRuleCacheAndKindWiring", "migratesExistingSingleSaveWithoutDataLoss",
                   "newEggAddsProfileAndPreviewKeepsBothPets", "inactiveTimeIsFrozenAndIndependentProgress",
                   "profilesKeepMemoriesSeparateAndAlbumShared", "backupAndRecoveryKeepOtherProfilesSafe",
-                  "R64-PET-PROFILES", "tamaphony-v56", "126", "Switch to Ada?", "Switch pet",
+                  "R64-PET-PROFILES", "tamaphony-v57", "126", "Switch to Ada?", "Switch pet",
                   "Cancel", "stays safe in My pets", "will be replaced by a new egg",
                   "other profile", "shared Discovery album", "legacy save"):
         check(token in test_profiles_src, f"test_pet_profiles.js must test: {token}")
@@ -3442,8 +3445,129 @@ def main():
                   "portrait and name", "Cancel", "Switch pet", "savedAt",
                   "inactive elapsed time", "never replaces or deletes", "own memory list",
                   "Discovery album", "other profiles", "plain JavaScript", "126", "Sprite demo",
-                  "test_pet_profiles.js", "tamaphony-v56"):
+                  "test_pet_profiles.js", "tamaphony-v57"):
         check(token in readme, f"README must describe the pet profiles: {token}")
+
+    # ---- Bounded per-pet history (R65, Issue #53) ----------------------------
+    for key in ("issue", "version", "saveField", "maxEntries", "maxCount", "maxAgeSeconds", "maxBytes",
+                "separateFromAngelMemories", "offlineFirst", "plainJavaScript", "noPlayerInfo", "logsTicks",
+                "onceKinds", "repeatKinds", "kinds", "recall", "tip", "note"):
+        check(key in pet_history, f"petHistory fact is missing {key}")
+    check(pet_history.get("issue") == 53, "petHistory must record Issue #53")
+    check(pet_history.get("version") == 1 and pet_history.get("saveField") == "history",
+          "petHistory must use version 1 and save field history")
+    check(pet_history.get("maxEntries") == 14 and pet_history.get("maxCount") == 99 and
+          pet_history.get("maxAgeSeconds") == 86400 and pet_history.get("maxBytes") == 2048,
+          "petHistory must keep the stated entry, count, age and byte limits")
+    check(pet_history.get("separateFromAngelMemories") is True and pet_history.get("offlineFirst") is True and
+          pet_history.get("plainJavaScript") is True and pet_history.get("noPlayerInfo") is True and
+          pet_history.get("logsTicks") is False,
+          "petHistory must stay separate from angel memories, offline-first, plain JavaScript, free of player info and quiet on ticks")
+    check(len(pet_history.get("kinds", {})) == 17 and len(pet_history.get("onceKinds", [])) == 9 and
+          len(pet_history.get("repeatKinds", [])) == 8,
+          "petHistory must define 17 kinds with 9 once kinds and 8 repeat kinds")
+    all_kinds = sorted(pet_history.get("kinds", {}).keys())
+    check(sorted(pet_history.get("onceKinds", []) + pet_history.get("repeatKinds", [])) == all_kinds,
+          "petHistory once and repeat kinds must cover every kind once")
+    for kind, info in pet_history.get("kinds", {}).items():
+        check(isinstance(info.get("label"), str) and info.get("label") and isinstance(info.get("once"), bool) and
+              info.get("group") in ("first", "enjoyable", "outcome"),
+              f"petHistory kind {kind} must have a label, once flag and group")
+    recall_cfg = pet_history.get("recall", {})
+    check(recall_cfg.get("minStage") == "baby" and recall_cfg.get("firstAfterSeconds") == 12 and
+          recall_cfg.get("everySeconds") == 45 and recall_cfg.get("showSeconds") == 3,
+          "petHistory recall must use the baby stage with 12 s, 45 s and 3 s timings")
+    check(sorted(recall_cfg.get("happyKinds", [])) == all_kinds,
+          "petHistory recall must list every happy kind")
+    for kind in recall_cfg.get("happyKinds", []):
+        line = recall_cfg.get("lines", {}).get(kind, "")
+        check(isinstance(line, str) and line.startswith("Remember") and len(line) <= 40,
+              f"petHistory recall line for {kind} must recall a short shared moment")
+    recall_copy = " ".join(list(recall_cfg.get("lines", {}).values()) + [pet_history.get("tip", "")]).lower()
+    for bad in ("miss you", "missed", "lonely", "sorry", "guilt", "neglect", "shame", "bad pet", "punish"):
+        check(bad not in recall_copy, f"petHistory recall copy must not shame the player: {bad}")
+    for token in ("issue #53", "history", "{v:1, list:[{k, n, t}]}", "tamaphony-pet-v1", "tamaphony-angels-v1",
+                  "separate", "17 kinds", "once kinds", "repeat kinds", "maxentries (14)", "maxcount (99)",
+                  "86400", "maxbytes (2048)", "deterministic forgetting", "lowest count", "earliest first-seen age",
+                  "oldest list slot", "never forgets a once entry", "older saves", "existing pets",
+                  "no names", "player information", "no tick is logged", "isolated per profile", "new egg",
+                  "angel", "recall", "firstafterseconds (12", "everyseconds (45", "showseconds (3", "calm",
+                  "no sound", "reward", "gauge", "neglect", "plain javascript", "offline-first", "126 sprites",
+                  "sprite demo", "tamaphony-v57", "test_pet_history.js"):
+        check(token in pet_history.get("note", "").lower(), f"petHistory.note must state: {token}")
+    r65 = next((r for r in rules["rules"] if r["id"] == "R65-PET-HISTORY"), {})
+    r65_text = json.dumps(r65, ensure_ascii=False).lower()
+    check(r65.get("scope") == "play", "R65-PET-HISTORY must have scope play")
+    for token in ("r65-pet-history", "issue #53", "save field history", "{v:1, list:[{k, n, t}]}",
+                  "tamaphony-angels-v1", "17 kinds", "maxcount (99)", "86400", "maxentries (14)",
+                  "lowest count", "earliest first-seen age", "oldest list slot", "once entries are never forgotten",
+                  "no names", "player information", "no tick is logged", "older saves", "existing pets",
+                  "angel", "separate", "recall", "firstafterseconds (12 s)", "everyseconds (45 s)", "showseconds (3 s)",
+                  "no sound", "reward", "offline-first", "plain javascript", "126 sprites", "sprite demo",
+                  "tamaphony-v57", "test_pet_history.js"):
+        check(token in r65_text, f"R65-PET-HISTORY must state: {token}")
+    sim_history_src = read(os.path.join(HERE, "simulation.js"))
+    for token in ("function freshHistory(facts)", "function normalizeHistory(raw, facts)",
+                  "function recordExperience(history, facts, kind, context)", "function pickRecall(history, facts, cursor)",
+                  'rule: "R65-PET-HISTORY"', "clonePet"):
+        check(token in sim_history_src, f"simulation.js must implement the pet history engine: {token}")
+    for token in ('id="gameRecall"', 'id="gameRecallText"', 'role="note" aria-live="polite" hidden',
+                  "const HISTORY = F.petHistory || {", "function normalizePetHistory(raw, stage)",
+                  "function resetRecall()", "function hideRecall()", "function showRecall(line)",
+                  "function remember(kind)", "function clearHistory()", "function recallStep(dt)",
+                  'g.history = normalizePetHistory(null, "egg")', "history: normalizePetHistory(pet.history, pet.stage)",
+                  'remember("hatch")', 'remember("feed")', 'remember("clean")', 'remember("play")',
+                  'remember("pat")', 'remember("toy")', 'remember("first-toy")', 'remember("paint")',
+                  'remember("first-hobby")', 'remember("first-keepsake")', 'remember("daycare")',
+                  'remember("first-daycare")', 'remember("first-ball")', 'remember("recovered")',
+                  "remember(growthKind)", "clearHistory();", "recordMemory();", "recallStep(dt)",
+                  "hideRecall();", "resetRecall();", "HISTORY.recall"):
+        check(token in html, f"lcd-demo.html must implement the pet history wiring: {token}")
+    check('id="petHistory"' not in html, "lcd-demo.html must not add a history log card")
+    test_history_src = read(os.path.join(HERE, "test_pet_history.js"))
+    for token in ("facts, rule, cache and kind wiring describe pet history",
+                  "pure history summarizes, forgets deterministically and stays bounded",
+                  "page records firsts, happy moments and outcomes without logging ticks",
+                  "save, replay and old saves keep history compatible",
+                  "history is isolated for each pet profile",
+                  "an angel clears living history while angel memories stay separate",
+                  "recall is an occasional kind visual reaction",
+                  "R65-PET-HISTORY", "petHistory", "tamaphony-v57", "126", "deterministic",
+                  "older", "isolated", "angel", "recovery", "no sound"):
+        check(token in test_history_src, f"test_pet_history.js must test: {token}")
+    check("test_pet_history.js" in web_workflow, "the web workflow must run test_pet_history.js")
+    check("### Started in this pass (pet history, Issue #53)" in rules_md,
+          "RULES.md must record the pet history pass")
+    for token in ("R65-PET-HISTORY", "petHistory", "Issue #53", "history", "{v:1, list:[{k, n, t}]}",
+                  "tamaphony-pet-v1", "tamaphony-angels-v1", "separate", "17 kinds", "once kinds", "repeat kinds",
+                  "maxEntries (14)", "maxCount (99)", "maxAgeSeconds (86400)", "maxBytes (2048)",
+                  "deterministic forgetting", "lowest count", "earliest first-seen age", "oldest list slot",
+                  "never forgotten", "no tick is logged", "no names", "player information", "older saves",
+                  "existing pets", "isolated per pet profile", "new egg", "angel", "recall", "calm", "no sound",
+                  "no reward", "neglect", "offline-first", "plain JavaScript", "126", "Sprite demo",
+                  "test_pet_history.js", "tamaphony-v57"):
+        check(token in rules_md, f"RULES.md must describe the pet history details: {token}")
+    check("Remember a bounded history of meaningful experiences for each living pet" in backlog and
+          "[#53](https://github.com/treytomes/tamaphony/issues/53)" in backlog,
+          "BACKLOG.md must record the pet history task with Issue #53")
+    for token in ("R65-PET-HISTORY", "petHistory", "#53", "history", "{v:1, list:[{k, n, t}]}",
+                  "tamaphony-pet-v1", "tamaphony-angels-v1", "separate", "17 kinds", "once", "repeat",
+                  "maxEntries (14)", "maxCount (99)", "maxAgeSeconds (86400)", "maxBytes (2048)",
+                  "deterministic forgetting", "lowest count", "earliest first-seen age", "oldest list slot",
+                  "no tick is logged", "no names", "player information", "older saves", "existing pets",
+                  "isolated per pet profile", "new egg", "angel", "recall", "calm", "no sound", "no reward",
+                  "neglect", "offline-first", "plain JavaScript", "126", "Sprite demo",
+                  "test_pet_history.js", "tamaphony-v57"):
+        check(token in backlog, f"BACKLOG.md must describe the pet history: {token}")
+    for token in ("R65-PET-HISTORY", "petHistory", "Issue #53", "history", "{v:1, list:[{k, n, t}]}",
+                  "tamaphony-pet-v1", "tamaphony-angels-v1", "separate", "17 kinds", "once", "repeat",
+                  "maxEntries (14)", "maxCount (99)", "maxAgeSeconds (86400)", "maxBytes (2048)",
+                  "deterministic forgetting", "lowest count", "earliest first-seen age", "oldest list slot",
+                  "no tick is logged", "no names", "player information", "older saves", "existing pets",
+                  "isolated per profile", "new egg", "angel", "recall", "calm", "no sound", "no reward",
+                  "neglect", "offline-first", "plain JavaScript", "126", "Sprite demo",
+                  "test_pet_history.js", "tamaphony-v57"):
+        check(token in readme, f"README must describe the pet history: {token}")
 
     return report()
 

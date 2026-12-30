@@ -47,6 +47,7 @@ const PERSISTED_FIELDS = Object.freeze([
   "daycare",
   "daycareSince",
   "hobby",
+  "history",
   "care",
   "joy",
   "savedAt",
@@ -56,7 +57,8 @@ const PERSISTED_FIELDS = Object.freeze([
 // include it for compatibility, but the injection path ignores it. R60: daycare
 // and daycareSince are optional in older snapshots; fixtures may add them.
 // R61: hobby is optional too; older fixtures load with no paintings.
-const OPTIONAL_SNAPSHOT_FIELDS = Object.freeze(["savedAt", "daycare", "daycareSince", "hobby"]);
+// R65: history is optional too; older fixtures load with an empty bounded history.
+const OPTIONAL_SNAPSHOT_FIELDS = Object.freeze(["savedAt", "daycare", "daycareSince", "hobby", "history"]);
 const REQUIRED_SNAPSHOT_FIELDS = Object.freeze(
   PERSISTED_FIELDS.filter((field) => !OPTIONAL_SNAPSHOT_FIELDS.includes(field))
 );
@@ -332,6 +334,64 @@ function parseSnapshot(snapshot, facts) {
     }
   }
 
+  // R65: history is optional in older snapshots; validate its bounded saved fields when supplied.
+  let yieldedHistory = null;
+  if (Object.prototype.hasOwnProperty.call(snapshot, "history")) {
+    const historyFacts = facts.petHistory;
+    const h = snapshot.history;
+    if (!isPlainObject(h)) {
+      fail("history", "must be an object with v and list");
+    } else if (!historyFacts) {
+      fail("history", "needs petHistory facts");
+    } else {
+      for (const key of Object.keys(h)) {
+        if (!["v", "list"].includes(key)) fail("history." + key, "unknown history field");
+      }
+      if (h.v !== historyFacts.version) fail("history.v", "must be " + historyFacts.version);
+      if (!Array.isArray(h.list)) {
+        fail("history.list", "must be an array");
+      } else {
+        const knownKinds = historyFacts.kinds || {};
+        const seenKinds = new Set();
+        if (h.list.length > historyFacts.maxEntries) {
+          fail("history.list", "must hold at most " + historyFacts.maxEntries + " entries");
+        }
+        h.list.forEach((entry, index) => {
+          const label = "history.list[" + index + "]";
+          if (!isPlainObject(entry)) {
+            fail(label, "must be an object with k, n and t");
+            return;
+          }
+          for (const key of Object.keys(entry)) {
+            if (!["k", "n", "t"].includes(key)) fail(label + "." + key, "unknown history field");
+          }
+          if (typeof entry.k !== "string" || !Object.prototype.hasOwnProperty.call(knownKinds, entry.k)) {
+            fail(label + ".k", "must be a known history kind");
+            return;
+          }
+          if (seenKinds.has(entry.k)) fail(label + ".k", "duplicate history kind " + entry.k);
+          seenKinds.add(entry.k);
+          if (knownKinds[entry.k].once === true && entry.n !== 1) {
+            fail(label + ".n", "must be 1 for a once kind");
+          }
+          if (!Number.isInteger(entry.n) || entry.n < 1 || entry.n > historyFacts.maxCount) {
+            fail(label + ".n", "must be an integer from 1 to " + historyFacts.maxCount);
+          }
+          if (!Number.isInteger(entry.t) || entry.t < 0 || entry.t > historyFacts.maxAgeSeconds) {
+            fail(label + ".t", "must be an integer from 0 to " + historyFacts.maxAgeSeconds);
+          }
+        });
+        if (snapshot.stage === "angel" && h.list.length > 0) {
+          fail("history.list", "must be empty in stage angel");
+        }
+        yieldedHistory = {
+          v: h.v,
+          list: h.list.map((entry) => ({ k: entry.k, n: entry.n, t: entry.t })),
+        };
+      }
+    }
+  }
+
   if (typeof snapshot.callReason !== "string" ||
       (snapshot.callReason !== "" && !facts.attentionCall.reasons.includes(snapshot.callReason))) {
     fail("callReason", "must be empty or one of " + facts.attentionCall.reasons.join(", "));
@@ -585,6 +645,9 @@ function parseSnapshot(snapshot, facts) {
     daycare: snapshot.daycare === true,
     daycareSince: snapshot.daycare === true ? (snapshot.daycareSince || 0) : 0,
     hobby: { active: yieldedHobby.active, progress: yieldedHobby.progress, sessions: yieldedHobby.sessions },
+    history: yieldedHistory
+      ? { v: yieldedHistory.v, list: yieldedHistory.list.map((entry) => ({ k: entry.k, n: entry.n, t: entry.t })) }
+      : { v: (facts.petHistory && facts.petHistory.version) || 1, list: [] },
     perfect: perfect,
   };
 
@@ -601,6 +664,9 @@ function parseSnapshot(snapshot, facts) {
           lifespanSeconds: yieldedMemorial.lifespanSeconds,
         } : null) :
         field === "hobby" ? Object.assign({}, yieldedHobby) :
+        field === "history" ? (yieldedHistory
+          ? { v: yieldedHistory.v, list: yieldedHistory.list.map((entry) => ({ k: entry.k, n: entry.n, t: entry.t })) }
+          : { v: (facts.petHistory && facts.petHistory.version) || 1, list: [] }) :
         snapshot[field];
     }
   }
