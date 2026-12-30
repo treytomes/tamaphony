@@ -24,6 +24,17 @@ jobs:
           git apply --binary --unidiff-zero /tmp/daycare46.patch
           python3 files/tamaphony/build_sprites.py
           python3 files/tamaphony/build_web.py --sync-site
+      - name: Stage the web workflow check locally
+        run: |
+          python3 - <<'PY'
+          p = ".github/workflows/web.yml"
+          s = open(p).read()
+          needle = "      - name: Test the discovery album\n        run: node files/tamaphony/test_discovery_album.js\n"
+          add = "\n      - name: Test voluntary daycare\n        run: node files/tamaphony/test_daycare.js\n"
+          assert needle in s
+          if "test_daycare.js" not in s:
+              open(p, "w").write(s.replace(needle, needle + add))
+          PY
       - name: Run checks
         run: |
           set +e
