@@ -748,6 +748,37 @@
   .memory-list small { font-size: 11.5px; color: #8a8168; }
   .memory-empty { margin: 0; color: #8a8168; font-size: 12px; line-height: 1.4; }
   .memory-empty[hidden] { display: none !important; }
+  .pet-album-btn { justify-self: start; min-height: 44px; padding: 6px 14px; }
+  #albumView { max-width: 960px; }
+  #albumView .album-body { max-width: 860px; margin: 0 auto; padding: 12px 12px 32px; display: grid; gap: 12px; }
+  .album-lead { margin: 0; color: #6b7280; font-size: 12.5px; line-height: 1.45; }
+  .album-summary { font-size: 15px; font-weight: 700; color: var(--ink); }
+  .album-progress { height: 8px; border-radius: 999px; background: #e9e1cc; overflow: hidden; }
+  .album-progress > span { display: block; height: 100%; width: 0; background: #4fa35c; border-radius: 999px; transition: width .3s ease; }
+  .album-section { display: grid; gap: 8px; }
+  .album-section h2 { margin: 0; font-size: 13px; letter-spacing: .4px; text-transform: uppercase; color: #8a8168; }
+  .album-empty { margin: 0; color: #8a8168; font-size: 12.5px; line-height: 1.45; }
+  .album-empty[hidden] { display: none !important; }
+  .album-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+  .album-card { display: grid; justify-items: center; gap: 3px; padding: 10px 8px; border-radius: 12px; border: 1px solid var(--line); background: #fff; text-align: center; }
+  .album-card b { font-size: 13px; color: var(--ink); }
+  .album-card span { font-size: 11px; color: #6b7280; }
+  .album-card small { font-size: 11px; color: #8a8168; }
+  .album-traits { margin: 2px 0 0; font-size: 11px; line-height: 1.35; color: #55606f; }
+  .album-art { width: 56px; height: 56px; image-rendering: pixelated; display: block; }
+  .album-silhouette { filter: brightness(0); opacity: .22; }
+  .album-tile { display: grid; justify-items: center; gap: 4px; padding: 8px 4px; border-radius: 12px; border: 1px solid var(--line); background: #fff; text-align: center; }
+  .album-tile.found { background: #f6fbef; border-color: #b9d6a8; }
+  .album-tile b { font-size: 11.5px; color: var(--ink); }
+  .album-tile.silhouette-tile b { color: #8a8168; font-weight: 600; }
+  .album-family { display: grid; gap: 8px; padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); }
+  .album-family-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .album-family-head h3 { margin: 0; font-size: 15px; color: var(--ink); }
+  .album-family-head span { font-size: 12px; color: #6b7280; font-weight: 600; }
+  .album-family .album-grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+  .album-family .album-art { width: 40px; height: 40px; }
+  .album-family .album-tile { padding: 6px 3px; }
+  @media (prefers-reduced-motion: reduce) { .album-progress > span { transition: none; } }
   .newpet-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
   .newpet-head small { color: #8a8168; font-size: 11px; }
   .game-eggs { display: flex; gap: 8px; }
@@ -894,6 +925,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="19" r="2" fill="currentColor"/></svg>
       </button>
       <div class="menu" id="appMenu" role="menu" hidden>
+        <button type="button" class="menu-item" id="menuAlbum" role="menuitem">Discovery album</button>
         <button type="button" class="menu-item" id="menuDemo" role="menuitem">Sprite demo</button>
         <button type="button" class="menu-item" id="menuGrownup" role="menuitem">Grown-up: save files</button>
         <a class="menu-item game-android" id="gameAndroidLink" href="android.html" role="menuitem">Download for Android</a>
@@ -1158,6 +1190,12 @@
         <p id="gameLessonText">Learned to trust and try new things.</p>
       </div>
     </section>
+    <section class="pet-card" aria-label="Discovery album">
+      <div class="pet-card-head"><h2>Discovery album</h2></div>
+      <p class="pet-line" id="petAlbumCount">0 of 121 forms found</p>
+      <p class="pet-hint">Pictures of forms you raised in Play. Optional.</p>
+      <button type="button" class="btn pet-album-btn" id="petAlbumBtn">Open album</button>
+    </section>
     <section class="pet-card" aria-label="Traits and growth">
       <div class="traits-head"><h2>Traits learned</h2><span id="gamePathCount">0 of 3 traits</span></div>
       <div class="trait-list" id="gameTraits">
@@ -1204,6 +1242,30 @@
   </div>
 </section>
 
+<section id="albumView" class="view screen" role="region" aria-label="Discovery album" hidden>
+  <div class="demo-bar">
+    <button type="button" class="back-btn" id="albumBack" aria-label="Back" title="Back">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 2 4 8l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Back</span>
+    </button>
+    <b id="albumTitle">Discovery album</b>
+  </div>
+  <div class="album-body">
+    <p class="album-lead" id="albumLead">Forms you raised in Play. New pictures join here as your pets grow.</p>
+    <div class="album-summary" id="albumSummary" role="status">0 of 121 forms found</div>
+    <div class="album-progress" aria-hidden="true"><span id="albumProgressFill"></span></div>
+    <section class="album-section" aria-label="Forms found">
+      <h2>Found</h2>
+      <p class="album-empty" id="albumFoundEmpty">No forms yet. Hatch an egg in Play and its picture will appear here.</p>
+      <div class="album-grid" id="albumFound"></div>
+    </section>
+    <section class="album-section" aria-label="Family progress">
+      <h2>Family progress</h2>
+      <div class="album-families" id="albumFamilies"></div>
+    </section>
+  </div>
+</section>
+
 <section id="guideView" class="view screen" role="tabpanel" aria-labelledby="tabGuide" hidden>
   <header class="screen-head">
     <h1>Guide</h1>
@@ -1211,7 +1273,7 @@
   </header>
   <div class="guide-list" id="gameTip">
 <!-- GUIDE_START -->
-<details class="guide-card" open><summary>How to play</summary><div class="guide-body"><section class="guide-section"><h3 class="guide-heading">Growth</h3><p class="guide-lead">New pets start as an egg. A full egg-to-adult run takes 3 min 10 s.</p><div class="guide-stages" aria-label="Growth stages"><span class="guide-stage"><b>Egg</b><small>10 s</small></span><span class="guide-stage"><b>Baby</b><small>30 s</small></span><span class="guide-stage"><b>Child</b><small>1 min</small></span><span class="guide-stage"><b>Teen</b><small>1 min 30 s</small></span><span class="guide-stage"><b>Adult</b></span></div></section><section class="guide-section"><h3 class="guide-heading">Getting around</h3><ul class="guide-points"><li>Use the Play, Pet and Guide tabs at the bottom; Sprite demo and the Android download are in the top menu.</li><li>Save files are in the Grown-up area in the top menu. A save file keeps your pet, memories and unlocked forms; loading shows what will change before anything is replaced.</li><li>Open the cards below for Feed, Play, growth, sleep, offline time and the room.</li></ul></section></div></details>
+<details class="guide-card" open><summary>How to play</summary><div class="guide-body"><section class="guide-section"><h3 class="guide-heading">Growth</h3><p class="guide-lead">New pets start as an egg. A full egg-to-adult run takes 3 min 10 s.</p><div class="guide-stages" aria-label="Growth stages"><span class="guide-stage"><b>Egg</b><small>10 s</small></span><span class="guide-stage"><b>Baby</b><small>30 s</small></span><span class="guide-stage"><b>Child</b><small>1 min</small></span><span class="guide-stage"><b>Teen</b><small>1 min 30 s</small></span><span class="guide-stage"><b>Adult</b></span></div></section><section class="guide-section"><h3 class="guide-heading">Getting around</h3><ul class="guide-points"><li>Use the Play, Pet and Guide tabs at the bottom; Sprite demo and the Android download are in the top menu.</li><li>Save files are in the Grown-up area in the top menu. A save file keeps your pet, memories and unlocked forms; loading shows what will change before anything is replaced.</li><li>Forms you raise in Play add pictures to the Discovery album on the Pet screen. It is optional and keeps new friends as silhouettes until you meet them.</li><li>Open the cards below for Feed, Play, growth, sleep, offline time and the room.</li></ul></section></div></details>
 <details class="guide-card" data-kind="feed"><summary>Feed</summary><div class="guide-body"><p class="guide-sub">+ care over time, + a little joy</p><ul class="guide-points"><li>Feed fills the stomach; digestion adds Care over time.</li><li>Three quick Feeds make a 12 s tummy ache: Feed gives +1 Joy instead of +3 until it passes.</li><li>Feed 3 times → mess; tap the mess to clean it.</li></ul></div></details>
 <details class="guide-card" data-kind="play"><summary>Play</summary><div class="guide-body"><p class="guide-sub">+ joy, costs a little care</p><ul class="guide-points"><li>Play starts a 3-hop rhythm toy: tap the pet or Play when it hops.</li><li>A good hit gives +10 Joy; a miss gives +4 Joy.</li><li>Play has an 8 s cooldown from the start of each round: Play is refused with "Catch your breath!" until it ends.</li></ul></div></details>
 <details class="guide-card"><summary>Growth, traits and memories</summary><div class="guide-body"><ul class="guide-points"><li>Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ 65, mixed ≥ 45, poor &lt; 45.</li><li>All three good → secret Monarch.</li><li>Each trait also changes one small number.</li><li>While a stage grows, the Care card shows its live stage average and grade: good ≥ 65, mixed ≥ 45, poor &lt; 45.</li><li>Each lineage has a favorite: Dawn loves the sunrise snack (Feed), Moss loves leaf chase (Play), Star loves star tag (Play).</li><li>A favorite gives +4 Joy and a happy bounce.</li><li>First Feed, first Play, first clean and first full Care each flash a one-time celebration.</li><li>Each pet that becomes an angel goes into a short memory list, and the next new egg starts with +5 Joy and an "In memory of..." flash.</li><li>Each pet has a saved name. A new egg gets a friendly default name, and you can choose Name at hatch or on the Pet screen.</li></ul></div></details>
@@ -2085,6 +2147,17 @@
     grownUpTitle: "Grown-up area",
     tip: "Save files are in the Grown-up area in the top menu. A save file keeps your pet, memories and unlocked forms; loading shows what will change before anything is replaced.",
   };
+  // R59: discovery album. Keep the page usable with an older cached rules.js.
+  const ALBUM = F.discoveryAlbum || {
+    issue: 45,
+    secretForm: "adult-monarch",
+    secretLabel: "Secret friend",
+    secretFamilyLabel: "Secret",
+    title: "Discovery album",
+    totalForms: 121,
+    perLineage: 40,
+    tip: "Forms you raise in Play add pictures to the Discovery album on the Pet screen. It is optional and keeps new friends as silhouettes until you meet them.",
+  };
   const GRADES = F.grades.scale;
   const GROWING_STAGES = F.progression.gradedStages;
   const ROUTE_LENGTH = F.progression.routeLengthByStage;
@@ -2128,12 +2201,60 @@
   let savePreview = null;       // R58 file or recovery copy waiting for Replace (not saved)
   let recoverySeq = 0;          // R58 local recovery copy id sequence (not saved)
   let shownRecovery = [];       // R58 recovery copies currently listed (not saved)
+  let petVisits = new Set();    // R59 forms already counted for the current pet visit (not saved)
   let move = { timer: 0, spot: 0, wander: null, wanderIndex: -1, step: 0 }; // R49 pet movement (visual only, not saved)
   const reducedMotionQuery = window.matchMedia
     ? window.matchMedia("(prefers-reduced-motion: reduce)")
     : { matches: false };
 
   const shortName = (id) => (NAMES[id] || id).split(" (")[0];
+
+  // R59: forms that can be raised in Play: 3 eggs, 3 babies, 9 children, 27 teens,
+  // 78 adult forms (perfect care becomes the shared secret Monarch) and Monarch = 121.
+  function buildAlbumForms() {
+    const forms = [];
+    const add = (id, stage, family, lineage, route) => {
+      if (!NAMES[id] || forms.some((form) => form.id === id)) return;
+      const traits = (route || []).map((grade, index) => {
+        const key = ["baby", "child", "teen"][index];
+        return TRAITS[key] && TRAITS[key][grade] ? TRAITS[key][grade].name : "";
+      }).filter(Boolean);
+      forms.push({
+        id: id,
+        name: shortName(id),
+        stage: stage,
+        family: family,
+        lineage: lineage,
+        traits: traits,
+        secret: id === (ALBUM.secretForm || "adult-monarch"),
+      });
+    };
+    Object.keys(F.lineages).forEach((lin) => {
+      const cfg = F.lineages[lin];
+      add(cfg.egg, "egg", lin, lin, []);
+      add(cfg.baby, "baby", lin, lin, []);
+    });
+    Object.keys(F.lineages).forEach((lin) => {
+      GRADES.forEach((g1) => add(formId("child", lin, [g1]), "child", lin, lin, [g1]));
+    });
+    Object.keys(F.lineages).forEach((lin) => {
+      GRADES.forEach((g1) => GRADES.forEach((g2) =>
+        add(formId("teen", lin, [g1, g2]), "teen", lin, lin, [g1, g2])
+      ));
+    });
+    Object.keys(F.lineages).forEach((lin) => {
+      GRADES.forEach((g1) => GRADES.forEach((g2) => GRADES.forEach((g3) => {
+        // Perfect care maps to the shared secret Monarch in Play, never to the all-good adult sprite.
+        if (g1 === "good" && g2 === "good" && g3 === "good") return;
+        add(formId("adult", lin, [g1, g2, g3]), "adult", lin, lin, [g1, g2, g3]);
+      })));
+    });
+    add(ALBUM.secretForm || "adult-monarch", "adult", "secret", "secret", []);
+    return forms;
+  }
+  const ALBUM_FORMS = buildAlbumForms();
+  const ALBUM_BY_ID = Object.fromEntries(ALBUM_FORMS.map((form) => [form.id, form]));
+  const ALBUM_FAMILY_ORDER = Object.keys(F.lineages).concat(["secret"]);
 
   // R57: pet identity. petId and name stay separate from egg, sprite, lineage and stage.
   let petIdSeq = 0;
@@ -2272,25 +2393,173 @@
       // Storage can be blocked or full. The game still works without a memory list.
     }
   }
-  // R58: unlocked collection data (forms reached in Play). Issue #45 will fill this list.
-  function freshCollection() { return { v: SAVE_FILES.collectionVersion || 1, forms: [] }; }
+  // R58/R59: unlocked collection data (forms reached in Play), with visit counts and discovery dates.
+  function freshCollection() { return { v: SAVE_FILES.collectionVersion || 1, forms: [], visits: {} }; }
   function normalizeCollectionData(data) {
     const fresh = freshCollection();
     if (!data || typeof data !== "object" || Array.isArray(data) || data.v !== fresh.v) return fresh;
-    const forms = Array.isArray(data.forms)
-      ? data.forms.filter((id) => typeof id === "string" && Object.prototype.hasOwnProperty.call(NAMES, id))
-      : [];
-    return { v: fresh.v, forms: Array.from(new Set(forms)).slice(0, SF.MAX_COLLECTION_FORMS) };
+    const clean = SF.cleanCollection(data);
+    const forms = [];
+    const visits = {};
+    clean.forms.forEach((id) => {
+      if (!ALBUM_BY_ID[id] || visits[id]) return;
+      forms.push(id);
+      visits[id] = clean.visits[id] || { count: 1, firstAt: 0 };
+    });
+    return { v: clean.v, forms: forms, visits: visits };
   }
   function loadCollection() {
     let raw;
     try { raw = localStorage.getItem(SAVE_FILES.collectionKey); } catch (e) { return freshCollection(); }
     if (!raw) return freshCollection();
+    let normalized;
     try {
-      return normalizeCollectionData(JSON.parse(raw));
+      normalized = normalizeCollectionData(JSON.parse(raw));
     } catch (e) {
       return freshCollection();
     }
+    // R59: migrate an older {v:1, forms} collection list to the dated visit shape.
+    try {
+      if (JSON.stringify(normalized) !== raw) saveCollection(normalized);
+    } catch (e) { /* ignore */ }
+    return normalized;
+  }
+  function saveCollection(col) {
+    try {
+      localStorage.setItem(SAVE_FILES.collectionKey, JSON.stringify(col));
+      return true;
+    } catch (e) {
+      return false; // Storage can be blocked or full. Play still works without the album.
+    }
+  }
+  function albumFamilyLabel(family) {
+    if (family === "secret") return ALBUM.secretFamilyLabel || "Secret";
+    return (LIN_LABEL[family] || family) + " line";
+  }
+  function albumFoundDate(ms) {
+    if (!ms) return "Found earlier";
+    const text = SF.formatDate(ms);
+    return text ? "Found " + text.slice(0, 10) : "Found earlier";
+  }
+  function albumCountText(count) {
+    if (!count || count <= 1) return "Raised once";
+    return "Raised " + count + " times";
+  }
+  // R59: count an earned form once per pet visit, not on reload, import, restore or Sprite demo.
+  function recordDiscovery(formId) {
+    if (offline || !formId || !ALBUM_BY_ID[formId]) return false;
+    if (petVisits.has(formId)) return false;
+    const col = loadCollection();
+    const now = Date.now();
+    const existing = col.visits[formId];
+    if (existing) {
+      existing.count = Math.min(SF.MAX_VISIT_COUNT || 1000000, Math.max(1, existing.count || 1) + 1);
+    } else {
+      col.forms.push(formId);
+      col.visits[formId] = { count: 1, firstAt: now };
+    }
+    const saved = saveCollection(col);
+    petVisits.add(formId);
+    renderAlbumBadge();
+    if (currentView === "album") renderAlbum();
+    return saved;
+  }
+  function albumTile(form, discovered) {
+    const tile = document.createElement("div");
+    tile.className = "album-tile" + (discovered ? " found" : " silhouette-tile");
+    tile.dataset.form = form.id;
+    const img = document.createElement("img");
+    if (discovered) {
+      img.src = "sprites/" + form.id + ".svg";
+      img.alt = form.name;
+      img.className = "album-art";
+    } else {
+      // Hidden names stay hidden; the secret form uses a generic egg silhouette.
+      img.src = "sprites/" + (form.secret ? "egg-dawn" : form.id) + ".svg";
+      img.alt = "";
+      img.className = "album-art album-silhouette";
+    }
+    const label = document.createElement("b");
+    label.textContent = discovered ? form.name : (form.secret ? (ALBUM.secretLabel || "Secret friend") : "?");
+    tile.append(img, label);
+    return tile;
+  }
+  function albumFoundCard(form, visit) {
+    const card = document.createElement("article");
+    card.className = "album-card album-found-card";
+    card.dataset.form = form.id;
+    const img = document.createElement("img");
+    img.src = "sprites/" + form.id + ".svg";
+    img.alt = form.name;
+    img.className = "album-art";
+    const name = document.createElement("b");
+    name.textContent = form.name;
+    const meta = document.createElement("span");
+    meta.textContent = STAGE_WORD[form.stage] + " · " + albumFamilyLabel(form.family);
+    const info = document.createElement("small");
+    info.textContent = albumFoundDate(visit.firstAt) + " · " + albumCountText(visit.count);
+    const traits = document.createElement("p");
+    traits.className = "album-traits";
+    traits.textContent = form.secret
+      ? "Perfect care friend"
+      : "Traits: " + (form.traits.length ? form.traits.join(", ") : "none yet");
+    card.append(img, name, meta, info, traits);
+    return card;
+  }
+  function renderAlbum() {
+    const summary = $("albumSummary");
+    const fill = $("albumProgressFill");
+    const foundEl = $("albumFound");
+    const emptyEl = $("albumFoundEmpty");
+    const familiesEl = $("albumFamilies");
+    if (!summary || !foundEl || !familiesEl) return;
+    const title = $("albumTitle");
+    if (title) title.textContent = ALBUM.title || "Discovery album";
+    const col = loadCollection();
+    const total = ALBUM_FORMS.length;
+    const foundIds = col.forms.filter((id) => ALBUM_BY_ID[id]);
+    const foundCount = foundIds.length;
+    summary.textContent = foundCount + " of " + total + " forms found";
+    if (fill) fill.style.width = (total ? Math.round(foundCount / total * 100) : 0) + "%";
+    const foundCards = foundIds.map((id) =>
+      albumFoundCard(ALBUM_BY_ID[id], col.visits[id] || { count: 1, firstAt: 0 })
+    );
+    foundEl.replaceChildren(...foundCards);
+    if (emptyEl) emptyEl.hidden = foundCards.length > 0;
+    const familyNodes = ALBUM_FAMILY_ORDER.map((family) => {
+      const forms = ALBUM_FORMS.filter((form) => form.family === family);
+      const found = forms.filter((form) => !!col.visits[form.id]).length;
+      const box = document.createElement("section");
+      box.className = "album-family";
+      box.dataset.family = family;
+      const head = document.createElement("div");
+      head.className = "album-family-head";
+      const familyTitle = document.createElement("h3");
+      familyTitle.textContent = albumFamilyLabel(family);
+      const count = document.createElement("span");
+      count.textContent = found + " of " + forms.length + " found";
+      head.append(familyTitle, count);
+      const bar = document.createElement("div");
+      bar.className = "album-progress";
+      bar.setAttribute("aria-hidden", "true");
+      const barFill = document.createElement("span");
+      barFill.style.width = (forms.length ? Math.round(found / forms.length * 100) : 0) + "%";
+      bar.append(barFill);
+      const grid = document.createElement("div");
+      grid.className = "album-grid album-family-grid";
+      grid.append(...forms.map((form) => albumTile(form, !!col.visits[form.id])));
+      box.append(head, bar, grid);
+      return box;
+    });
+    familiesEl.replaceChildren(...familyNodes);
+  }
+  function renderAlbumBadge() {
+    const el = $("petAlbumCount");
+    if (!el) return;
+    const col = loadCollection();
+    const found = col.forms.filter((id) => ALBUM_BY_ID[id]).length;
+    const text = found + " of " + ALBUM_FORMS.length + " forms found";
+    if (el.textContent !== text) el.textContent = text;
   }
   function recordMemory() {
     if (!g) return;
@@ -2574,6 +2843,7 @@
   function installPet(built) {
     if (!built || !built.pet) return;
     cancelRhythm();
+    petVisits = new Set(); // R59: a loaded, imported or restored pet does not count its current form again.
     g = built.pet;
     care = built.care;
     joy = built.joy;
@@ -2596,6 +2866,7 @@
       const built = buildPetFromSave(JSON.parse(raw));
       if (!built) return false;
       installPet(built);
+      loadCollection(); // R59: migrate an older collection list on open without adding a visit.
       // R29: run the game clocks for time that passed while the page was closed.
       const away = built.savedAt === null || g.stage === "angel"
         ? 0
@@ -3212,6 +3483,8 @@
     document.querySelectorAll(".game-egg").forEach((b) =>
       b.classList.toggle("active", b.dataset.gameEgg === id)
     );
+    petVisits = new Set();
+    recordDiscovery(g.sprite); // R59: a new egg is a new visit to that egg form.
     saveGame();
     flashGame(memory ? memoryFlash(memory) : "An egg!");
     renderGame();
@@ -3223,6 +3496,7 @@
     if (!event) return;
     if (event.type === "hatch") {
       cancelRhythm();
+      recordDiscovery(g.sprite); // R59: hatching is a new visit to the baby form.
       saveGame();
       milestoneRecovery("hatch");
       flashGame("Hatched!");
@@ -3232,6 +3506,7 @@
     }
     if (event.type === "evolve") {
       cancelRhythm(); // R37: growing to a new stage ends an active rhythm round.
+      recordDiscovery(g.sprite); // R59: each new stage form is one new visit.
       saveGame();
       milestoneRecovery("evolve");
       setLesson(event.from, event.grade, true);
@@ -3879,10 +4154,11 @@
 
   // ---- app shell: tabs, menu and views (R55) ----
   const tabs = [...document.querySelectorAll(".tab-btn")];
-  const views = { play: $("playView"), pet: $("petView"), guide: $("guideView"), grownup: $("grownupView"), demo: $("demoView") };
+  const views = { play: $("playView"), pet: $("petView"), guide: $("guideView"), album: $("albumView"), grownup: $("grownupView"), demo: $("demoView") };
   let currentView = "play";
   let demoReturn = "play";
   let grownupReturn = "play";
+  let albumReturn = "play";
   const menuBtn = $("menuBtn");
   const appMenu = $("appMenu");
   function closeMenu() {
@@ -3896,6 +4172,7 @@
     currentView = name;
     if (name === "demo" && prev !== "demo" && views[prev]) demoReturn = prev;
     if (name === "grownup" && prev !== "grownup" && views[prev]) grownupReturn = prev;
+    if (name === "album" && prev !== "album" && views[prev]) albumReturn = prev;
     if (name !== "grownup") closeSavePreview();
     document.body.classList.toggle("in-demo", name === "demo");
     if (name !== "play" && document.fullscreenElement) {
@@ -3918,6 +4195,8 @@
       clearImportInput();
       refreshRecoveryList();
     }
+    if (name === "album") renderAlbum();
+    if (name === "pet") renderAlbumBadge();
     if (name === "play") {
       gLast = performance.now();
       layoutGrid(); // R53: the screen grid follows the display size.
@@ -3947,6 +4226,7 @@
       if (!appMenu.hidden && !appMenu.contains(e.target) && e.target !== menuBtn) closeMenu();
     });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
+    $("menuAlbum").addEventListener("click", () => { closeMenu(); showView("album"); });
     $("menuDemo").addEventListener("click", () => { closeMenu(); showView("demo"); });
     $("menuGrownup").addEventListener("click", () => { closeMenu(); showView("grownup"); });
   }
@@ -3954,6 +4234,10 @@
   if (demoBack) demoBack.addEventListener("click", () => showView(demoReturn));
   const grownupBack = $("grownupBack");
   if (grownupBack) grownupBack.addEventListener("click", () => showView(grownupReturn));
+  const albumBack = $("albumBack");
+  if (albumBack) albumBack.addEventListener("click", () => showView(albumReturn));
+  const petAlbumBtn = $("petAlbumBtn");
+  if (petAlbumBtn) petAlbumBtn.addEventListener("click", () => showView("album"));
   $("saveExportBtn").addEventListener("click", exportSaveFile);
   $("importFile").addEventListener("change", onImportFilePicked);
   $("savePreviewCancel").addEventListener("click", closeSavePreview);
@@ -4106,6 +4390,7 @@
             points: [
               APP_SHELL.tip,
               SAVE_FILES.tip,
+              ALBUM.tip,
               "Open the cards below for Feed, Play, growth, sleep, offline time and the room."
             ]
           }

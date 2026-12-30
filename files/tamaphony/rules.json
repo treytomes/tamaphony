@@ -1,6 +1,6 @@
 {
   "schema": "tamaphony-rules/1",
-  "updated": "2026-12-29",
+  "updated": "2026-12-30",
   "description": "Declarative facts and IF-THEN rules for Tamaphony. This is a knowledge base, not an inference engine: the page reads facts from the generated rules.js and applies the rules directly.",
   "facts": {
     "stages": {
@@ -1750,6 +1750,28 @@
       "grownUpTitle": "Grown-up area",
       "tip": "Save files are in the Grown-up area in the top menu. A save file keeps your pet, memories and unlocked forms; loading shows what will change before anything is replaced.",
       "note": "Issue #44. A separate Grown-up area in the top menu holds the file tools, away from everyday play on Play, Pet and Guide. Save a copy downloads versioned local JSON (format tamaphony-save, formatVersion 1) with exportedAt, the saved pet, memories and unlocked collection data. Loading a file validates and migrates it before anything is replaced: older pet saves (for example one with no petId or name) get the normal silent migration. A preview shows the current pet next to the pet in the file (name, stage and line) and the memory counts; Cancel is the first choice and nothing changes until Replace pet. Before any replacement, and at hatch, evolve, angel or a new egg, the page keeps a bounded rotating recovery copy in tamaphony-recovery-v1 (newest 3 kept, oldest dropped). Recovery copies can be previewed and restored the same way. A pending marker in tamaphony-save-pending-v1 rolls back a failed write and recovers the last recovery copy after an interrupted write. An unavailable storage case (blocked or full) keeps the game playable, export still works from the live pet, and loading a file shows a clear message and changes nothing. Browser downloads use a local file; the Android app hands files through the system file picker and a small save bridge, with no network and no new permission. Core play stays offline and existing pets stay compatible; Sprite demo and all gameplay numbers, timers, grades, sounds and sprites are unchanged (the sprite count stays 126); cache tamaphony-v50."
+    },
+    "discoveryAlbum": {
+      "issue": 45,
+      "secretForm": "adult-monarch",
+      "secretLabel": "Secret friend",
+      "secretFamily": "secret",
+      "secretFamilyLabel": "Secret",
+      "title": "Discovery album",
+      "entryAtNewEgg": true,
+      "entryAtHatch": true,
+      "entryAtEvolve": true,
+      "countOnReload": false,
+      "countInSpriteDemo": false,
+      "silhouettes": true,
+      "picturesFirst": true,
+      "optional": true,
+      "noFailureWords": true,
+      "totalForms": 121,
+      "perLineage": 40,
+      "font": "plain JavaScript",
+      "tip": "Forms you raise in Play add pictures to the Discovery album on the Pet screen. It is optional and keeps new friends as silhouettes until you meet them.",
+      "note": "Issue #45. The Discovery album is an optional screen opened from the Pet screen or the top menu. It tracks the unique forms the player has actually raised in Play: 3 eggs, 3 babies, 9 children, 27 teens, 78 grown-up forms and the shared secret Monarch (121 forms; 40 per lineage plus the secret family). Each form is counted once per visit when a new egg starts, the egg hatches, or the pet grows in Play; a reload, an imported or restored pet, or the Sprite demo preview never counts. repeat visits by another pet add to the same form count, and the shared Monarch form counts once for every lineage that reaches perfect care. Collection data stays local in tamaphony-collection-v1 across pets and is kept in export files and recovery copies. Each entry keeps its discovery date, visit count, lineage, traits and family progress; undiscovered forms show as silhouettes with a hidden name, and the secret form stays a surprise until it is found; family progress calls no route a failure. Existing pets and old collection lists stay compatible: old {v:1, forms} data loads with count 1 and no date, and exports and recovery copies keep the dates and counts. No Care, Joy, timer, grade, growth, sound or sprite changes (the sprite count stays 126); Sprite demo is unchanged; cache tamaphony-v51."
     }
   },
   "rules": [
@@ -2800,6 +2822,26 @@
         "Imported pets resume from now and do not lose Care for the time since the file or copy was made; existing saves and pets stay compatible; Sprite demo and all gameplay numbers, timers, grades, sounds and sprites are unchanged (the sprite count stays 126); cache tamaphony-v50"
       ],
       "source": "save_files.js buildExport(), parseExportText(), buildRecoverySnapshot(), rotateRecovery(); lcd-demo.html exportSaveFile(), handleImportText(), openSavePreview(), confirmSavePreview(), captureRecovery(), recoverPendingWrite(); MainActivity.java file handoff; test_save_files.js"
+    },
+    {
+      "id": "R59-DISCOVERY-ALBUM",
+      "scope": "play",
+      "when": [
+        "a new egg starts in Play, an egg hatches, or the pet grows to a new form in Play",
+        "the player opens the discovery album from the Pet screen or the top menu"
+      ],
+      "then": [
+        "Issue #45: the album is optional and lives on its own screen, opened from the Pet screen or the top menu; Play, Pet, Guide and the bottom tabs stay unchanged",
+        "the album tracks the unique forms the player has actually raised in Play, with silhouettes, discovery date, visit count, lineage, traits and family progress",
+        "the album counts only forms reachable in Play: 3 eggs, 3 babies, 9 children, 27 teens, 78 adult forms and the shared secret Monarch (121 forms; 40 per lineage plus the secret family)",
+        "each earned form counts once per visit: a new egg, a hatch and each growth in Play add one visit; a reload, an imported or restored pet and the Sprite demo preview never count",
+        "repeat visits from another pet raise the same form's count without adding a duplicate; the shared Monarch form counts once for every lineage that reaches perfect care and shows in the secret family",
+        "each discovered entry shows its picture first, name, discovery date, count, lineage and learned traits; undiscovered forms show a silhouette and a hidden name; the secret form stays a surprise with a generic silhouette and secret label until found",
+        "family progress shows found counts for each lineage family and the secret family without calling any route a failure, and the album avoids failure wording",
+        "collection data is saved locally in tamaphony-collection-v1 across pets and kept in export files and recovery copies with discovery dates and counts; old {v:1, forms} collection lists load as found once with no date",
+        "existing saves and pets stay compatible; storage being unavailable keeps play working; Sprite demo and all gameplay numbers, timers, grades, sounds and sprites are unchanged (the sprite count stays 126); cache tamaphony-v51"
+      ],
+      "source": "save_files.js cleanCollection(), buildExport(), parseExportText(); lcd-demo.html buildAlbumForms(), recordDiscovery(), renderAlbum(), loadCollection(), saveCollection(), startGame(), evolveGame(), showView(); test_discovery_album.js"
     }
   ]
 }

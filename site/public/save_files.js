@@ -11,8 +11,12 @@
 //     exportedAt: <ms>,
 //     pet: <pet save v1>,
 //     memories: { v: 1, list: [...] },
-//     collection: { v: 1, forms: [...] }
+//     collection: { v: 1, forms: [...], visits: { <id>: { count, firstAt } } }
 //   }
+//
+// Issue #45: `forms` stays the discovery list in discovery order. `visits`
+// keeps the visit count and first discovery time for each form. Older save
+// files with only `forms` still load, with count 1 and no date (firstAt 0).
 
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
@@ -31,6 +35,7 @@
   const MAX_SNAPSHOTS = 3;
   const MAX_MEMORIES = 20;
   const MAX_COLLECTION_FORMS = 126;
+  const MAX_VISIT_COUNT = 1000000;
   const MAX_ID_LENGTH = 64;
   const MAX_REASON_LENGTH = 40;
   const MAX_SUMMARY_LENGTH = 120;
@@ -49,7 +54,7 @@
   }
 
   function freshCollection() {
-    return { v: COLLECTION_VERSION, forms: [] };
+    return { v: COLLECTION_VERSION, forms: [], visits: {} };
   }
 
   function cleanMemories(value) {
@@ -64,11 +69,32 @@
 
   function cleanCollection(value) {
     if (!isPlainObject(value)) return freshCollection();
-    const forms = Array.isArray(value.forms)
-      ? Array.from(new Set(value.forms.filter((form) => typeof form === "string" && form.trim()).map((form) => form.trim())))
-          .slice(0, MAX_COLLECTION_FORMS)
-      : [];
-    return { v: COLLECTION_VERSION, forms: forms };
+    const forms = [];
+    if (Array.isArray(value.forms)) {
+      value.forms.forEach((form) => {
+        if (typeof form !== "string") return;
+        const id = form.trim();
+        if (!id || forms.includes(id) || forms.length >= MAX_COLLECTION_FORMS) return;
+        forms.push(id);
+      });
+    }
+    const rawVisits = isPlainObject(value.visits) ? value.visits : {};
+    const visits = {};
+    forms.forEach((id) => {
+      const item = rawVisits[id];
+      let count = 1;
+      let firstAt = 0;
+      if (isPlainObject(item)) {
+        if (typeof item.count === "number" && Number.isFinite(item.count) && item.count >= 1) {
+          count = Math.min(MAX_VISIT_COUNT, Math.floor(item.count));
+        }
+        if (typeof item.firstAt === "number" && Number.isFinite(item.firstAt) && item.firstAt > 0) {
+          firstAt = Math.min(8640000000000000, Math.round(item.firstAt));
+        }
+      }
+      visits[id] = { count: count, firstAt: firstAt };
+    });
+    return { v: COLLECTION_VERSION, forms: forms, visits: visits };
   }
 
   function buildExport(input, now) {
@@ -148,6 +174,9 @@
         return fail("The collection in this file uses an unsupported format.");
       }
       if (raw.collection.forms !== undefined && !Array.isArray(raw.collection.forms)) {
+        return fail("The collection in this file is not valid.");
+      }
+      if (raw.collection.visits !== undefined && !isPlainObject(raw.collection.visits)) {
         return fail("The collection in this file is not valid.");
       }
     } else {
@@ -286,7 +315,9 @@
     MAX_SNAPSHOTS: MAX_SNAPSHOTS,
     MAX_MEMORIES: MAX_MEMORIES,
     MAX_COLLECTION_FORMS: MAX_COLLECTION_FORMS,
+    MAX_VISIT_COUNT: MAX_VISIT_COUNT,
     REASONS: REASONS,
+    cleanCollection: cleanCollection,
     freshMemories: freshMemories,
     freshCollection: freshCollection,
     freshRecoveryStore: freshRecoveryStore,

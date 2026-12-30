@@ -174,10 +174,10 @@ def main():
         "R45-LIVE-AVERAGE", "R46-ADULT-WARNING", "R47-OFFLINE-GROWTH", "R48-ROOM-PROPS",
         "R49-PET-MOVEMENT", "R50-MESS-ROOM", "R51-LINE-HOME", "R52-FLOOR-ROOM",
         "R53-ALIGN-GRID", "R54-SLEEP-DIM", "R55-APP-SHELL", "R56-MESS-CALL",
-        "R57-PET-IDENTITY", "R58-SAVE-FILES",
+        "R57-PET-IDENTITY", "R58-SAVE-FILES", "R59-DISCOVERY-ALBUM",
     ]
     check(rule_ids[-len(added_rules):] == added_rules,
-          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement, mess room, line home, floor room, align grid sleep dim, app shell, mess call pet identity and save file rules R19-R58")
+          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement, mess room, line home, floor room, align grid sleep dim, app shell, mess call, pet identity, save file and discovery album rules R19-R59")
     for rule in rules["rules"]:
         if rule["id"] in added_rules:
             want_scope = "both" if rule["id"] in ("R40-PATH-CHECK", "R41-PLAYTEST-PASS", "R43-ANDROID-APP", "R44-GRADE-LINE", "R55-APP-SHELL") else "play"
@@ -1286,9 +1286,10 @@ def main():
         f"then a {call['cooldownSeconds']}-second cooldown.",
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
-        "`R01` to `R58`", "BACKLOG.md",
-        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, petMovement, messRoom, messCall, lineHome, floor, grid, sleepDim, appShell, petIdentity, saveFiles, rulePilot, grades",
+        "`R01` to `R59`", "BACKLOG.md",
+        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, petMovement, messRoom, messCall, lineHome, floor, grid, sleepDim, appShell, petIdentity, saveFiles, discoveryAlbum, rulePilot, grades",
         "The `saveFiles` fact block records the save file format, preview, recovery copies and Android/browser handoff (Issue #44).",
+        "The `discoveryAlbum` fact block records the optional discovery album (Issue #45).",
         "The `gradeLine` fact block records the Feed-only grade line change (Issue #15), the re-graded playtest runs and the 230-second simulation rerun.",
         "The `liveAverage` fact block records the live stage average display (Issue #16).",
         "The `adultStatus` fact block records the adult warning status order (Issue #17).",
@@ -1376,7 +1377,7 @@ def main():
     for token in ("R39-MEMORY-ANGEL", "tamaphony-angels-v1", "memories.headStartJoy", "memories.maxEntries",
                   "In memory of", "gameMemory", "lifespan", "traits", "Sprite demo"):
         check(token in rules_md, f"RULES.md must describe the memories details: {token}")
-    check("`R01` to `R58`" in rules_md, "RULES.md must number the rules R01 to R58")
+    check("`R01` to `R59`" in rules_md, "RULES.md must number the rules R01 to R59")
     check("growth path check" in rules_md, "RULES.md must list growth path check in the facts")
     check("### Added in this pass (growth path check)" in rules_md,
           "RULES.md must record the growth path check pass")
@@ -1568,7 +1569,7 @@ def main():
             check(old_token not in site_android, f"site/public/android.html must not show the old download: {old_token}")
     site_sw_path = os.path.join(site_public, "sw.js")
     if os.path.isfile(site_sw_path):
-        check("tamaphony-v50" in read(site_sw_path), "site/public/sw.js must use tamaphony-v50")
+        check("tamaphony-v51" in read(site_sw_path), "site/public/sw.js must use tamaphony-v51")
     site_version_path = os.path.join(site_public, "version.json")
     if os.path.isfile(site_version_path):
         check(json.loads(read(site_version_path)).get("version") == "2.1.0",
@@ -1759,11 +1760,11 @@ def main():
           "BACKLOG.md must not keep the Android app in the open ideas")
     for token in ("files/android/", "files/tamaphony/android.html", "independent Android app", "WebView shell",
                   "no INTERNET permission", "Google Play", "Play App Signing", "PRIVACY.md",
-                  "outside the repository", "androidApp", "`R01` to `R58`", "tamaphony-2.0.0.apk", "v2.0.0",
+                  "outside the repository", "androidApp", "`R01` to `R59`", "tamaphony-2.0.0.apk", "v2.0.0",
                   "tamaphony-2.1.0.apk", "v2.1.0", "build_web.py", "test_web_build.py", "web.yml", "--sync-site"):
         check(token in readme, f"README is missing the Android app fact: {token!r}")
-    check('"./android.html"' in sw and "tamaphony-v50" in sw,
-          "sw.js must cache ./android.html under tamaphony-v50")
+    check('"./android.html"' in sw and "tamaphony-v51" in sw,
+          "sw.js must cache ./android.html under tamaphony-v51")
     for token in ('id="gameAndroidLink"', 'href="android.html"', ".in-android-app .game-android"):
         check(token in html, f"lcd-demo.html must contain: {token}")
 
@@ -2787,7 +2788,7 @@ def main():
     for token in ("R56-MESS-CALL", "messCall", "Issue #30", "messAwakeTime", "hungry > mess > bored",
                   "tamaphony-v48"):
         check(token in readme, f"README must describe the mess call: {token}")
-    check("tamaphony-v50" in sw, "sw.js must use the current cache tamaphony-v50")
+    check("tamaphony-v51" in sw, "sw.js must use the current cache tamaphony-v51")
 
     # ---- Optional pet naming (R57, Issue #43) -----------------------------
     pet_identity = facts.get("petIdentity", {})
@@ -2922,6 +2923,71 @@ def main():
     for token in ("Issue #44", "onShowFileChooser", "ACTION_OPEN_DOCUMENT", "TamaphonyFiles.saveFile",
                   "ACTION_CREATE_DOCUMENT", "No permission", "138 assets"):
         check(token in android_md, f"files/android/README.md must describe the save file handoff: {token}")
+
+    # ---- Discovery album (R59, Issue #45) ---------------------------------
+    album = facts.get("discoveryAlbum", {})
+    for key in ("issue", "secretForm", "secretLabel", "secretFamily", "secretFamilyLabel",
+                "title", "entryAtNewEgg", "entryAtHatch", "entryAtEvolve", "countOnReload",
+                "countInSpriteDemo", "silhouettes", "picturesFirst", "optional", "noFailureWords",
+                "totalForms", "perLineage", "tip", "note"):
+        check(key in album, f"discoveryAlbum fact is missing {key}")
+    check(album.get("issue") == 45, "discoveryAlbum must record Issue #45")
+    check(album.get("secretForm") == "adult-monarch", "discoveryAlbum secretForm must be adult-monarch")
+    check(album.get("totalForms") == 121 and album.get("perLineage") == 40,
+          "discoveryAlbum must record 121 forms and 40 per lineage")
+    check(album.get("entryAtNewEgg") is True and album.get("entryAtHatch") is True and
+          album.get("entryAtEvolve") is True and album.get("countOnReload") is False and
+          album.get("countInSpriteDemo") is False,
+          "discoveryAlbum must count new egg, hatch and evolve, not reload or Sprite demo")
+    check(album.get("silhouettes") is True and album.get("picturesFirst") is True and
+          album.get("optional") is True and album.get("noFailureWords") is True,
+          "discoveryAlbum must keep the album optional, pictures first, with silhouettes and no failure wording")
+    for token in ("Issue #45", "optional", "once per visit", "reload", "imported or restored",
+                  "Sprite demo", "repeat", "shared Monarch", "discovery date", "count", "lineage",
+                  "traits", "family progress", "silhouettes", "secret", "surprise", "failure",
+                  "tamaphony-collection-v1", "{v:1, forms}", "export", "recovery", "126", "tamaphony-v51"):
+        check(token in album.get("note", ""), f"discoveryAlbum.note must state: {token}")
+    r59 = next((r for r in rules["rules"] if r["id"] == "R59-DISCOVERY-ALBUM"), {})
+    r59_text = json.dumps(r59, ensure_ascii=False)
+    check(r59.get("scope") == "play", "R59-DISCOVERY-ALBUM must have scope play")
+    for token in ("R59-DISCOVERY-ALBUM", "Issue #45", "optional", "121", "40 per lineage",
+                  "once per visit", "reload", "imported or restored", "Sprite demo", "repeat",
+                  "shared Monarch", "picture", "silhouettes", "secret", "surprise", "family progress",
+                  "failure", "tamaphony-collection-v1", "{v:1, forms}", "test_discovery_album.js",
+                  "126", "tamaphony-v51"):
+        check(token in r59_text, f"R59-DISCOVERY-ALBUM must state: {token}")
+    for token in ("MAX_VISIT_COUNT", "visits", "cleanCollection: cleanCollection", "raw.collection.visits"):
+        check(token in sf_src, f"save_files.js must carry the discovery album data: {token}")
+    for token in ('id="albumView"', 'id="albumFound"', 'id="albumFamilies"', 'id="albumSummary"',
+                  'id="petAlbumBtn"', 'id="menuAlbum"', 'id="albumBack"', 'function buildAlbumForms()',
+                  'function recordDiscovery(formId)', 'function renderAlbum()', 'function renderAlbumBadge()',
+                  'function loadCollection()', 'function saveCollection(col)', 'ALBUM.tip',
+                  'album-silhouette', 'Secret friend', 'petVisits = new Set();'):
+        check(token in html, f"lcd-demo.html must implement the discovery album wiring: {token}")
+    check("recordDiscovery(g.sprite)" in html, "new egg, hatch and evolve must record discoveries")
+    test_da_src = read(os.path.join(HERE, "test_discovery_album.js"))
+    for token in ("new egg counts once", "reload does not count", "repeat discoveries share one form",
+                  "shared Monarch counts once across lineages", "backups keep discovery dates and counts",
+                  "old collection lists migrate", "Sprite demo never counts", "pictures come first",
+                  "album is optional", "no failure wording", "121 forms and 40 per lineage"):
+        check(token in test_da_src, f"test_discovery_album.js must test: {token}")
+    check("test_discovery_album.js" in web_workflow,
+          "the web workflow must run test_discovery_album.js")
+    check("### Started in this pass (discovery album, Issue #45)" in rules_md,
+          "RULES.md must record the discovery album pass")
+    for token in ("R59-DISCOVERY-ALBUM", "discoveryAlbum", "Issue #45", "once per visit",
+                  "reload", "imported or restored", "Sprite demo", "repeat", "shared Monarch",
+                  "discovery date", "family progress", "silhouettes", "secret", "surprise",
+                  "failure", "tamaphony-collection-v1", "test_discovery_album.js", "121", "tamaphony-v51"):
+        check(token in rules_md, f"RULES.md must describe the discovery album details: {token}")
+    check("Discovery album" in backlog and
+          "[#45](https://github.com/treytomes/tamaphony/issues/45)" in backlog,
+          "BACKLOG.md must record the discovery album task with Issue #45")
+    for token in ("R59-DISCOVERY-ALBUM", "discoveryAlbum", "Issue #45", "121", "40 per lineage",
+                  "once per visit", "reload", "Sprite demo", "shared Monarch", "pictures first",
+                  "silhouettes", "secret", "surprise", "family progress", "failure",
+                  "tamaphony-collection-v1", "test_discovery_album.js", "126", "tamaphony-v51"):
+        check(token in readme, f"README must describe the discovery album: {token}")
 
     return report()
 

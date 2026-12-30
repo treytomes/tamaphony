@@ -1170,6 +1170,7 @@ def build_demo_options():
                     "points": [
                         FACTS["appShell"]["tip"],
                         FACTS["saveFiles"]["tip"],
+                        FACTS["discoveryAlbum"]["tip"],
                         "Open the cards below for Feed, Play, growth, sleep, offline time and the room.",
                     ],
                 },
