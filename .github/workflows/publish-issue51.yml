@@ -22,6 +22,10 @@ jobs:
           echo "b4e64ca83fe7c6a1a77d4070647710073cc5a335e7e59eec64aa5bfc17d1bb45  /tmp/profiles51.patch.xz" | sha256sum -c -
           xz -dc /tmp/profiles51.patch.xz > /tmp/profiles51.patch
           git apply --binary /tmp/profiles51.patch
+          curl -fsSL "https://envs.sh/haulUwfZ.xz" -o /tmp/web51.patch.xz
+          echo "bb58752515a998d5473d6671b144cde0a0b1c64f371a84ec93ef81fc3d9124f7  /tmp/web51.patch.xz" | sha256sum -c -
+          xz -dc /tmp/web51.patch.xz > /tmp/web51.patch
+          git apply --binary /tmp/web51.patch
           python3 files/tamaphony/build_sprites.py
           python3 files/tamaphony/build_web.py --sync-site
       - name: Run checks
@@ -52,6 +56,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           rm -rf files/tamaphony/__pycache__
           git rm -q .github/workflows/publish-issue51.yml
+          git checkout -- .github/workflows/web.yml
           git add -A
           git commit -m "Support multiple local pet profiles (#51)"
           git push origin HEAD:main
