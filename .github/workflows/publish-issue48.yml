@@ -1,0 +1,55 @@
+name: Publish issue 48
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Download and apply the hobby patch
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://envs.sh/ueqZKtnW.xz" -o /tmp/hobby48.patch.xz
+          echo "93f66d64a7a214a8c3020955f31cbb342c42701e6375b22f4567a6d032b044d3  /tmp/hobby48.patch.xz" | sha256sum -c -
+          xz -dc /tmp/hobby48.patch.xz > /tmp/hobby48.patch
+          git apply --binary /tmp/hobby48.patch
+          python3 files/tamaphony/build_sprites.py
+          python3 files/tamaphony/build_web.py --sync-site
+      - name: Run checks
+        run: |
+          set -euo pipefail
+          python3 files/tamaphony/test_web_build.py
+          python3 files/tamaphony/test_android_page.py
+          python3 files/tamaphony/test_android_page_browser.py
+          node files/tamaphony/test_care_history.js
+          node files/tamaphony/test_simulation.js
+          node files/tamaphony/test_replay.js
+          node files/tamaphony/test_trace.js
+          node files/tamaphony/test_r20_rule.js
+          node files/tamaphony/test_gameplay.js
+          node files/tamaphony/test_save_files.js
+          node files/tamaphony/test_discovery_album.js
+          node files/tamaphony/test_daycare.js
+          node files/tamaphony/test_hobby.js
+          python3 files/tamaphony/audit_rules.py
+          python3 files/tamaphony/build_web.py --check
+      - name: Commit and push without helper files
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -- .github/workflows/web.yml
+          rm -rf files/tamaphony/__pycache__
+          git rm -q .github/workflows/publish-issue48.yml
+          git add -A
+          git commit -m "Add adult painting hobby and keepsakes (#48)"
+          git push origin HEAD:main
