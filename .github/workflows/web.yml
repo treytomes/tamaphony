@@ -53,6 +53,9 @@ jobs:
       - name: Test voluntary daycare
         run: node files/tamaphony/test_daycare.js
 
+      - name: Test the adult painting hobby
+        run: node files/tamaphony/test_hobby.js
+
       - name: Audit rules, web sources and site/public
         run: python3 files/tamaphony/audit_rules.py
 
