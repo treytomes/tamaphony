@@ -133,6 +133,159 @@
     return Object.assign({}, state, { pet: clonePet(state.pet) });
   }
 
+  // R63 (Issue #50): evaluate one low-pressure gentle ball action. The session
+  // shape is passed in context.session ({ active, joyGained, joyCooldown }); this
+  // function never changes the state, facts or session passed in. It checks the
+  // stage and state, returns the exact Joy gain and the next rest timer, and can
+  // record an opt-in trace entry. Care, sleepiness and Play cooldown never change.
+  function gentlePlay(state, facts, action, context) {
+    if (!state || !state.pet) throw new TypeError("gentle play needs a pet");
+    if (!facts || !facts.gentlePlay) throw new TypeError("gentle play needs rule facts");
+    const ctx = context || {};
+    const cfg = facts.gentlePlay;
+    const act = action || "tick";
+    const pet = state.pet;
+    const sess = ctx.session || {};
+    const active = sess.active === true;
+    const joyGained = Number.isFinite(sess.joyGained) ? Math.max(0, sess.joyGained) : 0;
+    let joyCooldown = Number.isFinite(sess.joyCooldown) ? Math.max(0, sess.joyCooldown) : 0;
+    let joyGainedAfter = joyGained;
+    const elapsed = Number.isFinite(ctx.elapsed) ? Math.max(0, ctx.elapsed) : 0;
+    const stages = Array.isArray(cfg.stages) ? cfg.stages : [];
+    const stageFacts = facts.stages && facts.stages[pet.stage];
+    const stageAllowed = stages.indexOf(pet.stage) >= 0 && !!(stageFacts && stageFacts.playAllowed);
+    const resting = pet.daycare === true;
+    const asleep = pet.asleep === true;
+    const care = typeof state.care === "number" ? state.care : 0;
+    const sick = care <= 0;
+    const blocked = resting ? "resting" : !stageAllowed ? "locked" : asleep ? "sleeping" : sick ? "sick" : "";
+    const joyPerPat = typeof cfg.joyPerPat === "number" ? cfg.joyPerPat : 0;
+    const maxJoy = typeof cfg.maxJoyPerSession === "number" ? cfg.maxJoyPerSession : 0;
+    const patCooldown = typeof cfg.patJoyCooldownSeconds === "number" ? Math.max(0, cfg.patJoyCooldownSeconds) : 0;
+    let ok = false;
+    let reason = "";
+    let activeAfter = active;
+    let joyGain = 0;
+    let rewarded = false;
+    let reaction = "";
+    let message = "";
+    if (act === "tick") {
+      if (joyCooldown > 0) joyCooldown = Math.max(0, joyCooldown - elapsed);
+      if (active && blocked) {
+        activeAfter = false;
+        joyGainedAfter = 0;
+        reason = blocked;
+      } else {
+        ok = true;
+        reason = active ? "ticking" : "idle";
+      }
+    } else if (act === "start") {
+      if (active) reason = "active";
+      else if (ctx.busy) reason = "busy";
+      else if (blocked) reason = blocked;
+      else {
+        ok = true;
+        activeAfter = true;
+        joyGainedAfter = 0;
+        reason = "started";
+        reaction = "start";
+        message = cfg.startMessage || "Ball time!";
+      }
+    } else if (act === "pat") {
+      if (!active) reason = "idle";
+      else if (blocked) {
+        activeAfter = false;
+        joyGainedAfter = 0;
+        reason = blocked;
+      } else {
+        ok = true;
+        reaction = "pat";
+        message = cfg.patMessage || "Pat pat!";
+        if (joyGained >= maxJoy) {
+          reason = "cap";
+        } else if (joyCooldown > 0) {
+          reason = "rest";
+        } else {
+          const room = Math.max(0, maxJoy - joyGained);
+          joyGain = Math.max(0, Math.min(joyPerPat, room));
+          joyGainedAfter = joyGained + joyGain;
+          joyCooldown = patCooldown;
+          rewarded = joyGain > 0;
+          reason = rewarded ? "rewarded" : "cap";
+          if (rewarded && joyGainedAfter >= maxJoy) message = cfg.capMessage || message;
+        }
+      }
+    } else if (act === "stop") {
+      if (!active) reason = "idle";
+      else {
+        ok = true;
+        activeAfter = false;
+        joyGainedAfter = 0;
+        reason = "stopped";
+        reaction = "stop";
+        message = cfg.stopMessage || "All done!";
+      }
+    } else {
+      throw new TypeError("unknown gentle play action: " + act);
+    }
+    if (ctx.trace) {
+      const traceTime = ctx.trace && typeof ctx.trace.now === "function" ? ctx.trace.now()
+        : Number.isFinite(ctx.time) ? ctx.time : 0;
+      addTrace(ctx.trace, {
+        time: traceTime,
+        mode: "action",
+        ruleRef: "descriptive",
+        rule: "R63-GENTLE-PLAY",
+        phase: "gentle-play",
+        inputs: {
+          action: act,
+          stage: pet.stage,
+          asleep: asleep,
+          sick: sick,
+          daycare: resting,
+          active: active,
+          joyGained: joyGained,
+          joyCooldown: joyCooldown,
+          care: state.care,
+          joy: state.joy,
+        },
+        evaluated: [
+          { path: "facts.gentlePlay.stages", value: stages.slice() },
+          { path: "facts.gentlePlay.joyPerPat", value: joyPerPat },
+          { path: "facts.gentlePlay.maxJoyPerSession", value: maxJoy },
+          { path: "facts.gentlePlay.patJoyCooldownSeconds", value: patCooldown },
+        ],
+        decision: act + ": " + (ok ? reason : "ignored (" + reason + ")"),
+        changes: {
+          active: activeAfter,
+          joyGain: joyGain,
+          joyGained: joyGainedAfter,
+          joyCooldown: joyCooldown,
+          careChanged: false,
+          gaugesChanged: joyGain > 0,
+        },
+      });
+    }
+    return {
+      ok: ok,
+      reason: reason,
+      action: act,
+      stage: pet.stage,
+      active: activeAfter,
+      joyGain: joyGain,
+      joyGained: joyGainedAfter,
+      joyCooldown: joyCooldown,
+      rewarded: rewarded,
+      reaction: reaction,
+      message: message,
+      careCost: typeof cfg.careCost === "number" ? cfg.careCost : 0,
+      sleepiness: typeof cfg.sleepiness === "number" ? cfg.sleepiness : 0,
+      playCooldown: typeof cfg.playCooldownSeconds === "number" ? cfg.playCooldownSeconds : 0,
+      careChanged: false,
+      gaugesChanged: joyGain > 0,
+    };
+  }
+
   // R62 (Issue #49): report one tap on the room toy to the simulation. The potted
   // plant is the one contextual toy. This is a pure interaction report: it checks
   // the stage and daycare, never changes Care, Joy, timers or any gauge, and can
@@ -1090,6 +1243,7 @@
 
   return {
     step: step,
+    gentlePlay: gentlePlay,
     roomToy: roomToy,
     gradeFor: gradeFor,
     stageAverage: stageAverage,

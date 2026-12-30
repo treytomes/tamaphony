@@ -909,6 +909,34 @@
       "tip": "When the pet is a child or older, tap the potted plant in the room: it rustles and sways for a moment. The little sparkle is your hint. A tap is harmless: Care, Joy and the pet stay the same.",
       "note": "Issue #49: roomToy turns one existing room prop into a discoverable contextual toy without crowding Play. The potted plant (child, teen and adult on all three lines) is a real button with a generous transparent hit area (at least 44 px), a gentle sparkle invitation and a brief wiggle reaction; there is no new toolbar or permanent action button, and a stray tap is harmless. An awake healthy pet flashes The plant rustles!; while the pet sleeps or is sick the plant gives only a quiet sway with no sound or flash and the pet stays asleep; in daycare, or before the plant unlocks (egg, baby, angel), a tap does nothing. The page reports each tap to simulation.js roomToy(), which checks the stage and daycare, never changes Care, Joy, timers or any gauge, and can record an opt-in trace entry; no save field changes. The plant never takes taps from the pet or mess, and a tap never feeds, plays, cleans or wakes the pet. The rattle and window stay visual only and pointer-events none. No Care, Joy, timer, grade, sound or sprite changes (126 sprites), existing pets stay compatible, core play stays offline-first and Sprite demo is unchanged. Cache tamaphony-v54; tested by test_room_toy.js."
     },
+    "gentlePlay": {
+      "issue": 50,
+      "id": "ball",
+      "label": "Ball",
+      "startLabel": "Ball",
+      "stopLabel": "Stop",
+      "prompt": "Pat the pet!",
+      "stages": [
+        "baby",
+        "child",
+        "teen",
+        "adult"
+      ],
+      "joyPerPat": 2,
+      "maxJoyPerSession": 6,
+      "patJoyCooldownSeconds": 2.5,
+      "careCost": 0,
+      "sleepiness": 0,
+      "playCooldownSeconds": 0,
+      "timingWindow": null,
+      "ballRollSeconds": 2.4,
+      "patMessage": "Pat pat!",
+      "capMessage": "Nice rolling!",
+      "startMessage": "Ball time!",
+      "stopMessage": "All done!",
+      "tip": "Ball is the calm Play choice: no timer, no hurry. Tap Ball, pat the pet while the ball rolls, and tap Stop any time to go back. Stopping takes no Joy away.",
+      "note": "Issue #50: gentlePlay adds a low-pressure alternative to the rhythm toy without removing or changing Play. The Play actions add a Ball button for baby, child, teen and adult pets on all three lines. Tapping Ball starts a calm ball session: the floor ball rolls back and forth, a simple prompt appears, and the normal actions give way to one large Stop button. Tapping the pet gives a gentle pat with a pop and a kind flash, with no timer, no timing window, no score and no need for sound or reading; a pat gives +joyPerPat (2) Joy with a patJoyCooldownSeconds (2.5 s) rest between Joy pats, up to maxJoyPerSession (6) Joy per session. Taps during the rest or after the cap still give the gentle pat reaction and never take anything away. Ball costs no Care, adds no sleepiness and starts no rhythm Play cooldown; it does not set the first Play checkpoint or trigger favorite or trait bonuses. Stop ends the session at once and keeps every Joy earned; leaving Play, daycare, sleep, sickness (Care 0), growth, the angel, a new egg, loading a save or Sprite demo end the session safely. The pat Joy rest keeps counting down while the page is open and is not saved. Each action is reported to simulation.js gentlePlay(), which checks the stage and state, never changes Care or any other gauge, returns the exact Joy gain and can record an opt-in trace entry. No new save field (existing pets stay compatible), no new sound or sprite (126 sprites), core play stays offline-first, reduced motion turns the ball roll off, and Sprite demo is unchanged. Cache tamaphony-v55; tested by test_gentle_play.js."
+    },
     "petMovement": {
       "issue": 20,
       "idleSpots": [
@@ -2974,6 +3002,28 @@
         "the plant never takes taps from the pet or mess, and a tap never feeds, plays, cleans or wakes the pet; taps change no Care, Joy, timer, grade, sound or sprite (126 sprites), existing pets stay compatible, core play stays offline-first and Sprite demo is unchanged; cache tamaphony-v54; tested by test_room_toy.js"
       ],
       "source": "lcd-demo.html renderGame(), tapPlant(), plantReaction(); simulation.js roomToy(); test_room_toy.js"
+    },
+    {
+      "id": "R63-GENTLE-PLAY",
+      "scope": "play",
+      "when": [
+        "stage is baby, child, teen or adult (stage.playAllowed), the pet is awake and healthy (care > 0), not in daycare, no rhythm round is active, and the player taps the Ball button",
+        "a gentle ball session is active and the player taps the pet, taps Stop, or the Play clock advances"
+      ],
+      "then": [
+        "Issue #50: gentlePlay adds a low-pressure alternative to the rhythm toy; the existing Play button and rhythm toy (R37) stay available and unchanged, Ball never starts a rhythm round and rhythm never starts a gentle session",
+        "a new gentle ball session starts only for an allowed stage; egg, angel, sleep, sickness (Care 0), daycare and an active rhythm round refuse it with no changes",
+        "while the session is active the floor ball rolls back and forth (visual only, g-ball-roll), the prompt shows Pat the pet!, the normal actions give way to one large Stop button and pet movement pauses",
+        "tapping the pet is always a gentle pat: it pops the pet and flashes patMessage with no timing window and no need for sound or reading; within the session it gives +gentlePlay.joyPerPat (2) Joy at most once per patJoyCooldownSeconds (2.5 s), up to maxJoyPerSession (6) Joy (cap 100)",
+        "a pat during the rest or after the Joy cap gives no Joy and still shows the gentle pat reaction; when a pat reaches the Joy cap the flash uses capMessage",
+        "the pat Joy rest keeps counting down on the live Play clock across a Stop or a new session and pauses offline; it is transient and not saved",
+        "Ball costs no Care, adds no sleepiness, starts no Play cooldown (R42) and changes no first Play checkpoint, favorite, trait bonus, grade, mess, call or other gauge",
+        "tapping Stop ends the session at once with stopMessage and keeps every Joy earned; stopping early adds no loss, no penalty, no cooldown and no shame",
+        "sleep, sickness (Care 0), growth to a new stage, the angel, a new egg, loading or importing a save, daycare or leaving Play (Pet, Guide or Sprite demo) ends the session safely; no further Joy is given and no earned Joy is removed",
+        "each action is reported to simulation.js gentlePlay(state, facts, action, context): the report never mutates the input, changes Care or any gauge other than the returned Joy gain, and can record an opt-in trace entry",
+        "no save field, sound or sprite is added (126 sprites), reduced motion turns the ball roll off, core play stays offline-first, existing pets stay compatible and Sprite demo has none; cache tamaphony-v55; tested by test_gentle_play.js"
+      ],
+      "source": "lcd-demo.html startGentlePlay(), gentleTap(), stopGentlePlay(), cancelGentlePlay(), gentleStep(), renderGame(), petTap(), stepGame(); simulation.js gentlePlay(); test_gentle_play.js"
     }
   ]
 }

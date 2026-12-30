@@ -130,6 +130,7 @@ def main():
     call = facts["attentionCall"]
     stomach = facts["stomach"]
     stuffy = facts["stuffy"]
+    gentle_play = facts["gentlePlay"]
     rhythm = facts["rhythm"]
     play_limit = facts["playLimit"]
     checkpoints = facts["checkpoints"]
@@ -175,10 +176,10 @@ def main():
         "R49-PET-MOVEMENT", "R50-MESS-ROOM", "R51-LINE-HOME", "R52-FLOOR-ROOM",
         "R53-ALIGN-GRID", "R54-SLEEP-DIM", "R55-APP-SHELL", "R56-MESS-CALL",
         "R57-PET-IDENTITY", "R58-SAVE-FILES", "R59-DISCOVERY-ALBUM", "R60-DAYCARE",
-        "R61-HOBBY", "R62-ROOM-TOY",
+        "R61-HOBBY", "R62-ROOM-TOY", "R63-GENTLE-PLAY",
     ]
     check(rule_ids[-len(added_rules):] == added_rules,
-          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement, mess room, line home, floor room, align grid sleep dim, app shell, mess call, pet identity, save file, discovery album, daycare, hobby and room toy rules R19-R62")
+          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement, mess room, line home, floor room, align grid sleep dim, app shell, mess call, pet identity, save file, discovery album, daycare, hobby, room toy and gentle play rules R19-R63")
     for rule in rules["rules"]:
         if rule["id"] in added_rules:
             want_scope = "both" if rule["id"] in ("R40-PATH-CHECK", "R41-PLAYTEST-PASS", "R43-ANDROID-APP", "R44-GRADE-LINE", "R55-APP-SHELL") else "play"
@@ -193,7 +194,8 @@ def main():
                 "Align the screen grid with the pet pixels", "Dim the screen during sleep",
                 "Redesign the app shell for a normal Android app look", "Call after 100 dirty awake seconds",
                 "Optional pet naming", "Save files, preview and recovery copies", "Voluntary daycare",
-                "Adult hobby and keepsakes", "Make room objects interactive without crowding Play"):
+                "Adult hobby and keepsakes", "Make room objects interactive without crowding Play",
+                "Add a low-pressure alternative to the rhythm game"):
         check(done in backlog, f"BACKLOG.md must record the done task: {done}")
     check(len(re.findall(r"- \[ \] (.+)", backlog)) == 0,
           "BACKLOG.md must not keep built ideas as open checkboxes")
@@ -1001,6 +1003,11 @@ def main():
         "A good hit gives +" + str(rhythm["goodJoyGain"]) + " Joy; a miss gives +" + str(rhythm["missJoyGain"]) + " Joy.",
         "Play has an " + str(play_limit["cooldownSeconds"]) + " s cooldown from the start of each round: Play is refused with \"" +
         play_limit["message"] + "\" until it ends.",
+        "Ball is a calm Play choice: tap Ball, pat the pet while the ball rolls, and tap Stop any time to go back.",
+        "A pat gives +" + str(gentle_play["joyPerPat"]) + " Joy, with " + str(gentle_play["patJoyCooldownSeconds"]) +
+        " s between Joy pats and up to " + str(gentle_play["maxJoyPerSession"]) +
+        " Joy per session. Ball costs no Care and adds no sleepiness.",
+        gentle_play["tip"],
         "Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ " +
         str(g["good"]) + ", mixed ≥ " + str(g["mixed"]) + ", poor < " + str(g["mixed"]) + ".",
         "All three good → secret Monarch.",
@@ -1062,6 +1069,7 @@ def main():
         'SLEEP_DIM.tip',
         'DAYCARE.tip',
         'HOBBY.tip',
+        'GENTLE.tip',
     ):
         check(token in html, f"Guide renderer must contain: {token}")
 
@@ -1293,8 +1301,8 @@ def main():
         f"then a {call['cooldownSeconds']}-second cooldown.",
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
-        "`R01` to `R62`", "BACKLOG.md",
-        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, roomToy, petMovement, messRoom, messCall, lineHome, floor, grid, sleepDim, appShell, petIdentity, saveFiles, discoveryAlbum, daycare, hobby, rulePilot, grades",
+        "`R01` to `R63`", "BACKLOG.md",
+        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, roomToy, gentlePlay, petMovement, messRoom, messCall, lineHome, floor, grid, sleepDim, appShell, petIdentity, saveFiles, discoveryAlbum, daycare, hobby, rulePilot, grades",
         "The `saveFiles` fact block records the save file format, preview, recovery copies and Android/browser handoff (Issue #44).",
         "The `discoveryAlbum` fact block records the optional discovery album (Issue #45).",
         "The `daycare` fact block records voluntary daycare (Issue #46).",
@@ -1305,6 +1313,7 @@ def main():
         "The `offlineGrowth` fact block records the paused offline growth timers (Issue #18).",
         "The `roomProps` fact block records the room props that grow with the pet (Issue #19).",
         "The `roomToy` fact block records the interactive potted-plant room toy (Issue #49).",
+        "The `gentlePlay` fact block records the gentle Ball play (Issue #50).",
         "The `petMovement` fact block records the pet movement (Issue #20).",
         "The `messRoom` fact block records the mess pile on the floor of the display (Issue #21).",
         "The `messCall` fact block records the persistent mess call after 100 dirty awake seconds (Issue #30).",
@@ -1387,7 +1396,7 @@ def main():
     for token in ("R39-MEMORY-ANGEL", "tamaphony-angels-v1", "memories.headStartJoy", "memories.maxEntries",
                   "In memory of", "gameMemory", "lifespan", "traits", "Sprite demo"):
         check(token in rules_md, f"RULES.md must describe the memories details: {token}")
-    check("`R01` to `R62`" in rules_md, "RULES.md must number the rules R01 to R62")
+    check("`R01` to `R63`" in rules_md, "RULES.md must number the rules R01 to R63")
     check("growth path check" in rules_md, "RULES.md must list growth path check in the facts")
     check("### Added in this pass (growth path check)" in rules_md,
           "RULES.md must record the growth path check pass")
@@ -1579,7 +1588,7 @@ def main():
             check(old_token not in site_android, f"site/public/android.html must not show the old download: {old_token}")
     site_sw_path = os.path.join(site_public, "sw.js")
     if os.path.isfile(site_sw_path):
-        check("tamaphony-v54" in read(site_sw_path), "site/public/sw.js must use tamaphony-v54")
+        check("tamaphony-v55" in read(site_sw_path), "site/public/sw.js must use tamaphony-v55")
     site_version_path = os.path.join(site_public, "version.json")
     if os.path.isfile(site_version_path):
         check(json.loads(read(site_version_path)).get("version") == "2.1.0",
@@ -1770,11 +1779,11 @@ def main():
           "BACKLOG.md must not keep the Android app in the open ideas")
     for token in ("files/android/", "files/tamaphony/android.html", "independent Android app", "WebView shell",
                   "no INTERNET permission", "Google Play", "Play App Signing", "PRIVACY.md",
-                  "outside the repository", "androidApp", "`R01` to `R62`", "tamaphony-2.0.0.apk", "v2.0.0",
+                  "outside the repository", "androidApp", "`R01` to `R63`", "tamaphony-2.0.0.apk", "v2.0.0",
                   "tamaphony-2.1.0.apk", "v2.1.0", "build_web.py", "test_web_build.py", "web.yml", "--sync-site"):
         check(token in readme, f"README is missing the Android app fact: {token!r}")
-    check('"./android.html"' in sw and "tamaphony-v54" in sw,
-          "sw.js must cache ./android.html under tamaphony-v54")
+    check('"./android.html"' in sw and "tamaphony-v55" in sw,
+          "sw.js must cache ./android.html under tamaphony-v55")
     for token in ('id="gameAndroidLink"', 'href="android.html"', ".in-android-app .game-android"):
         check(token in html, f"lcd-demo.html must contain: {token}")
 
@@ -2799,7 +2808,7 @@ def main():
     for token in ("R56-MESS-CALL", "messCall", "Issue #30", "messAwakeTime", "hungry > mess > bored",
                   "tamaphony-v48"):
         check(token in readme, f"README must describe the mess call: {token}")
-    check("tamaphony-v54" in sw, "sw.js must use the current cache tamaphony-v54")
+    check("tamaphony-v55" in sw, "sw.js must use the current cache tamaphony-v55")
 
     # ---- Optional pet naming (R57, Issue #43) -----------------------------
     pet_identity = facts.get("petIdentity", {})
@@ -3235,7 +3244,7 @@ def main():
                   "existing pets stay compatible and core play stays offline-first",
                   "the sparkle invitation and generous hit area guide a child with kind copy",
                   "The plant rustles!", "quiet sway", "R62-ROOM-TOY", "roomToy", "44 px",
-                  "sparkle", "test_room_toy.js", "tamaphony-v54", "126"):
+                  "sparkle", "test_room_toy.js", "tamaphony-v55", "126"):
         check(token in test_room_toy_src, f"test_room_toy.js must test: {token}")
     check("test_room_toy.js" in web_workflow, "the web workflow must run test_room_toy.js")
     check("### Started in this pass (room toy, Issue #49)" in rules_md,
@@ -3254,7 +3263,95 @@ def main():
                   "sick", "daycare", "existing pets", "offline-first", "126", "Sprite demo",
                   "test_room_toy.js", "tamaphony-v54"):
         check(token in readme, f"README must describe the room toy: {token}")
-    check("tamaphony-v54" in sw, "sw.js must use the current cache tamaphony-v54")
+    check("tamaphony-v55" in sw, "sw.js must use the current cache tamaphony-v55")
+
+    # ---- Gentle Ball play (R63, Issue #50) ----------------------------------
+    for key in ("issue", "id", "label", "startLabel", "stopLabel", "prompt", "stages",
+                "joyPerPat", "maxJoyPerSession", "patJoyCooldownSeconds", "careCost", "sleepiness",
+                "playCooldownSeconds", "timingWindow", "ballRollSeconds", "patMessage", "capMessage",
+                "startMessage", "stopMessage", "tip", "note"):
+        check(key in gentle_play, f"gentlePlay fact is missing {key}")
+    check(gentle_play.get("issue") == 50, "gentlePlay must record Issue #50")
+    check(gentle_play.get("id") == "ball" and gentle_play.get("label") == "Ball" and
+          gentle_play.get("startLabel") == "Ball" and gentle_play.get("stopLabel") == "Stop",
+          "gentlePlay must be the Ball activity with a plain Stop label")
+    check(gentle_play.get("prompt") == "Pat the pet!", "gentlePlay.prompt must be Pat the pet!")
+    check(gentle_play.get("stages") == ["baby", "child", "teen", "adult"],
+          "gentlePlay.stages must be baby, child, teen and adult")
+    check(gentle_play.get("joyPerPat") == 2 and gentle_play.get("maxJoyPerSession") == 6 and
+          gentle_play.get("patJoyCooldownSeconds") == 2.5,
+          "gentlePlay must give 2 Joy per pat, 2.5 s rest and 6 Joy per session")
+    check(gentle_play.get("careCost") == 0 and gentle_play.get("sleepiness") == 0 and
+          gentle_play.get("playCooldownSeconds") == 0 and gentle_play.get("timingWindow") is None,
+          "gentlePlay must cost no Care, add no sleepiness, start no Play cooldown and have no timing window")
+    check(gentle_play.get("ballRollSeconds", 0) > 0, "gentlePlay must keep a visual ball roll duration")
+    for token in ("patMessage", "capMessage", "startMessage", "stopMessage"):
+        check(isinstance(gentle_play.get(token), str) and gentle_play[token],
+              f"gentlePlay.{token} must be a friendly flash line")
+    for token in ("no timer", "no hurry", "Stop", "Stopping takes no Joy away"):
+        check(token in gentle_play.get("tip", ""), f"gentlePlay.tip must state: {token}")
+    gentle_note = gentle_play.get("note", "").lower()
+    for token in ("issue #50", "gentleplay", "ball", "rhythm", "baby", "child", "teen", "adult",
+                  "no timer", "timing window", "no score", "no need for sound or reading",
+                  "joyperpat", "2.5 s", "maxjoypersession", "6", "stop", "keeps every joy earned",
+                  "sleep", "sickness", "growth", "angel", "new egg", "daycare", "sprite demo",
+                  "simulation.js gentleplay()", "never changes care", "trace", "no new save field",
+                  "existing pets", "126 sprites", "offline-first", "reduced motion",
+                  "tamaphony-v55", "test_gentle_play.js"):
+        check(token in gentle_note, f"gentlePlay.note must state: {token}")
+    r63 = next((r for r in rules["rules"] if r["id"] == "R63-GENTLE-PLAY"), {})
+    r63_text = json.dumps(r63, ensure_ascii=False).lower()
+    check(r63.get("scope") == "play", "R63-GENTLE-PLAY must have scope play")
+    for token in ("r63-gentle-play", "issue #50", "gentleplay", "ball", "rhythm toy", "unchanged",
+                  "baby", "child", "teen", "adult", "pat the pet!", "stop", "joyperpat", "2.5",
+                  "maxjoypersession", "no timing window", "no need for sound or reading", "cap",
+                  "keeps every joy earned", "no penalty", "sleep", "sickness", "growth", "angel",
+                  "new egg", "daycare", "loading or importing a save", "sprite demo",
+                  "simulation.js gentleplay()", "never mutates the input", "trace", "no save field",
+                  "existing pets stay compatible", "126 sprites", "reduced motion", "offline-first",
+                  "tamaphony-v55", "test_gentle_play.js"):
+        check(token in r63_text, f"R63-GENTLE-PLAY must state: {token}")
+    for token in ("function gentlePlay(state, facts, action, context)", "gentlePlay: gentlePlay",
+                  'rule: "R63-GENTLE-PLAY"', 'phase: "gentle-play"', "facts.gentlePlay.joyPerPat",
+                  "careChanged: false"):
+        check(token in sim_src, f"simulation.js must implement the gentle play report: {token}")
+    for token in ('id="gameBall"', 'id="gameBallStop"', 'id="gameGentle"', 'id="gameGentlePrompt"',
+                  "repeat(4, minmax(0, 1fr))", ".action.ball", ".action.stop-ball", "g-ball-roll",
+                  "data-gentle", "const GENTLE = F.gentlePlay ||", "function startGentlePlay()",
+                  "function gentleTap()", "function stopGentlePlay()", "function cancelGentlePlay(opts)",
+                  "function gentleStep(dt)", "GENTLE.tip", "prefers-reduced-motion: reduce",
+                  "Sim.gentlePlay({ pet: g, care: care, joy: joy }, F, \"start\"",
+                  "Sim.gentlePlay({ pet: g, care: care, joy: joy }, F, \"pat\"",
+                  "Sim.gentlePlay({ pet: g, care: care, joy: joy }, F, \"stop\"",
+                  "Sim.gentlePlay({ pet: g, care: care, joy: joy }, F, \"tick\""):
+        check(token in html, f"lcd-demo.html must implement the gentle play wiring: {token}")
+    test_gentle_src = read(os.path.join(HERE, "test_gentle_play.js"))
+    for token in ("facts, rule, cache and page wiring describe gentle Ball play",
+                  "every stage can roll, pat and Stop without penalty while rhythm Play stays available",
+                  "pat rest, session cap, repeated taps and Joy cap are deterministic",
+                  "Stop, leaving Play, daycare and a new egg keep earned Joy",
+                  "sleep, sickness, evolution and the angel end the session safely",
+                  "pure simulation and page outcomes are deterministic and non-mutating",
+                  "existing pets stay compatible, core play stays offline-first and child cues stay kind",
+                  "R63-GENTLE-PLAY", "gentlePlay", "2.5", "Stop", "tamaphony-v55", "126"):
+        check(token in test_gentle_src, f"test_gentle_play.js must test: {token}")
+    check("test_gentle_play.js" in web_workflow, "the web workflow must run test_gentle_play.js")
+    check("### Started in this pass (gentle play, Issue #50)" in rules_md,
+          "RULES.md must record the gentle play pass")
+    for token in ("R63-GENTLE-PLAY", "gentlePlay", "Issue #50", "Ball", "rhythm toy", "Pat the pet!",
+                  "2.5 s", "6 Joy", "Stop", "no timer", "no score", "no penalty", "early exit",
+                  "sleep", "sickness", "growth", "angel", "new egg", "daycare", "simulation.js",
+                  "trace", "no save field", "existing pets", "offline-first", "126",
+                  "Sprite demo", "reduced motion", "test_gentle_play.js", "tamaphony-v55"):
+        check(token in rules_md, f"RULES.md must describe the gentle play details: {token}")
+    check("Add a low-pressure alternative to the rhythm game" in backlog and
+          "[#50](https://github.com/treytomes/tamaphony/issues/50)" in backlog,
+          "BACKLOG.md must record the gentle play task with Issue #50")
+    for token in ("R63-GENTLE-PLAY", "gentlePlay", "Issue #50", "Ball", "rhythm toy", "Pat the pet!",
+                  "2.5 s", "6 Joy", "Stop", "no timer", "no score", "simulation.js", "trace",
+                  "existing pets", "offline-first", "126", "Sprite demo", "test_gentle_play.js",
+                  "tamaphony-v55"):
+        check(token in readme, f"README must describe the gentle play: {token}")
 
     return report()
 

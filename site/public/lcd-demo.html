@@ -440,7 +440,10 @@
   .game-lcd[data-pillow="1"] .floor-pillow { display: block; }
   .game-lcd[data-ball="1"] .floor-ball { display: block; transform-origin: 50% 100%; animation: g-ball-hop .6s ease-in-out infinite; }
   @keyframes g-ball-hop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-22%); } }
+  .game-lcd[data-gentle="1"] .floor-ball { display: block; animation: g-ball-roll var(--ball-roll, 2.4s) ease-in-out infinite alternate; }
+  @keyframes g-ball-roll { from { transform: translateX(calc(var(--px, 12px) * -3)); } to { transform: translateX(calc(var(--px, 12px) * 3)); } }
   @media (prefers-reduced-motion: reduce) { .game-lcd[data-ball="1"] .floor-ball { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .game-lcd[data-gentle="1"] .floor-ball { animation: none; } }
   /* R48/R62: room props grow with the pet; the potted plant is a gentle tap toy. */
   .game-props {
     position: absolute; inset: 0; z-index: 1; pointer-events: none;
@@ -680,6 +683,15 @@
   .g-rhythm-dots i.hit { background: #4fa35c; }
   .g-rhythm-dots i.miss { background: #ef6b6b; }
   @keyframes g-beat-dot { to { transform: scale(1.35); } }
+  .g-gentle {
+    position: absolute; top: clamp(34px, 4.4vw, 52px); left: 50%; z-index: 4; max-width: 82%;
+    padding: 5px 10px 6px; border-radius: 12px; text-align: center;
+    background: #eef8ef; border: 2px solid var(--ink); color: #2f5b3a;
+    font-size: clamp(10px, 1.25vw, 13px); font-weight: 700; line-height: 1.25;
+    box-shadow: 0 2px 0 rgba(43, 47, 58, .25); pointer-events: none;
+    transform: translateX(-50%);
+  }
+  .g-gentle[hidden] { display: none !important; }
   .game-pet.sleeping img { animation: g-sleep-breathe 3.6s ease-in-out infinite; }
   @keyframes g-sleep-breathe { 50% { transform: translateY(2%) scale(1.015, .97); } }
   /* R54: reduced motion turns the dim transition, the Zzz float and the sleep breathe off. */
@@ -687,6 +699,7 @@
     .game-lcd::before, .game-lcd::after, .game-home, .game-floor, .game-props { transition: none; }
     .g-zzz { animation: none; }
     .game-pet.sleeping img { animation: none; }
+    .game-lcd[data-gentle="1"] .floor-ball { animation: none; }
   }
   .g-meter {
     position: absolute; left: 14px; right: 14px; bottom: 12px; height: 10px;
@@ -741,7 +754,7 @@
     box-shadow: none; overflow: hidden;
   }
   .game-card [hidden] { display: none !important; }
-  .actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
   .action {
     display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 10px; cursor: pointer;
     font: inherit; color: var(--ink); border: 1px solid var(--line); border-radius: 12px; background: #fff;
@@ -752,10 +765,13 @@
   .action:focus-visible { outline: 2px solid #8466d6; outline-offset: -2px; }
   .action.feed { background: #ffe9a8; border-color: #e0c46a; }
   .action.play { background: #e7ddfb; border-color: #b9a6ee; }
+  .action.ball { background: #e3f4e8; border-color: #a6d3b2; }
   .action.daycare { background: #dbe7ff; border-color: #a9c0e8; }
   .action.hatch { grid-column: 1 / -1; background: #ffe9a8; border-color: #e0c46a; }
   .action.resume { width: 100%; min-height: 56px; background: #dbe7ff; border-color: #7fa3d9; box-shadow: 0 3px 0 #7fa3d9; }
   .action.resume b { font-size: 16px; }
+  .action.stop-ball { width: 100%; min-height: 56px; background: #ffe9d6; border-color: #e0b56a; box-shadow: 0 3px 0 #e0b56a; }
+  .action.stop-ball b { font-size: 16px; }
   .action:disabled { opacity: .48; cursor: not-allowed; transform: none; filter: none; }
   .action svg { flex: none; width: 24px; height: 24px; display: block; }
   .action b { font-size: 14px; line-height: 1.1; }
@@ -934,8 +950,10 @@
     .prop-window { top: var(--grid-y, 0px); }
     .g-meter { left: 12px; right: 12px; bottom: 11px; height: 8px; }
     .gmsg { font-size: 14px; top: 10px; }
-    .actions { gap: 6px; }
-    .action { gap: 5px; padding: 8px 4px; }
+    .actions { gap: 5px; }
+    .action { gap: 3px; padding: 8px 2px; }
+    .action b { font-size: 12px; }
+    .action svg { width: 18px; height: 18px; }
   }
   @media (min-width: 900px) {
     .screen { max-width: 960px; }
@@ -952,9 +970,9 @@
     .game-status { height: 44px; max-height: 44px; padding: 6px 10px; font-size: 13px; }
     .game-progress { padding: 8px 12px; gap: 6px; }
     .stat { padding: 9px 12px; gap: 5px; }
-    .action { min-height: 52px; }
-    .action b { font-size: 15px; }
-    .action svg { width: 26px; height: 26px; }
+    .action { min-height: 52px; gap: 2px; padding: 8px 2px; }
+    .action b { font-size: 12px; }
+    .action svg { width: 18px; height: 18px; }
   }
   @media (max-height: 480px) and (orientation: landscape) {
     .play-layout {
@@ -975,12 +993,13 @@
     .stat { padding: 5px 8px; gap: 3px; }
     .stat-gauge { height: 7px; }
     .stat small { font-size: 9.5px; }
-    .action { min-height: 48px; padding: 4px 8px; }
-    .action b { font-size: 13px; }
-    .action svg { width: 20px; height: 20px; }
-    .actions { gap: 4px; }
-    .action { gap: 4px; padding: 4px 3px; }
-    .action.resume { min-height: 48px; }
+    .action { min-height: 48px; padding: 4px 2px; }
+    .action b { font-size: 11px; }
+    .action svg { width: 16px; height: 16px; }
+    .actions { gap: 3px; }
+    .action { gap: 2px; padding: 4px 2px; }
+    .action.resume, .action.stop-ball { min-height: 48px; }
+    .action.stop-ball b { font-size: 15px; }
     #petView, #guideView { max-width: 720px; }
   }
 </style>
@@ -1228,6 +1247,9 @@
               <span id="gameRhythmPrompt">Tap when the pet hops!</span>
               <span class="g-rhythm-dots" id="gameRhythmDots"></span>
             </div>
+            <div class="g-gentle" id="gameGentle" aria-hidden="true" hidden>
+              <span id="gameGentlePrompt">Pat the pet!</span>
+            </div>
             <div class="g-stuffy" id="gameStuffy" aria-hidden="true" hidden>
               <svg viewBox="0 0 16 16" aria-hidden="true">
                 <circle cx="8" cy="8" r="7" fill="#ffd9a0" stroke="#2b2f3a" stroke-width="1.4"/>
@@ -1270,11 +1292,19 @@
           <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="2" width="8" height="2" fill="#2b2f3a"/><rect x="2" y="4" width="2" height="8" fill="#2b2f3a"/><rect x="12" y="4" width="2" height="8" fill="#2b2f3a"/><rect x="4" y="12" width="8" height="2" fill="#2b2f3a"/><rect x="4" y="4" width="8" height="8" fill="#8466d6"/><rect x="5" y="5" width="2" height="2" fill="#b79cf7"/><rect x="8" y="7" width="3" height="3" fill="#fff8ec"/></svg>
           <b>Play</b>
         </button>
+        <button type="button" class="action ball" id="gameBall">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="2" width="6" height="1" fill="#2b2f3a"/><rect x="3" y="3" width="10" height="1" fill="#2b2f3a"/><rect x="2" y="4" width="12" height="2" fill="#2b2f3a"/><rect x="1" y="6" width="14" height="4" fill="#2b2f3a"/><rect x="2" y="10" width="12" height="2" fill="#2b2f3a"/><rect x="3" y="12" width="10" height="1" fill="#2b2f3a"/><rect x="5" y="13" width="6" height="1" fill="#2b2f3a"/><g fill="#4fa35c"><rect x="5" y="3" width="6" height="1"/><rect x="3" y="4" width="10" height="2"/><rect x="2" y="6" width="12" height="4"/><rect x="3" y="10" width="10" height="2"/><rect x="5" y="12" width="6" height="1"/></g><rect x="3" y="7" width="10" height="2" fill="#8fd18f"/><rect x="4" y="5" width="2" height="1" fill="#d9f2d9"/><rect x="5" y="7" width="2" height="1" fill="#d9f2d9"/></svg>
+          <b>Ball</b>
+        </button>
         <button type="button" class="action daycare" id="gameDaycareBtn">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2 2 7h1.6v6h8.8V7H14L8 2z" fill="#dbe7ff" stroke="#2b2f3a" stroke-width="1.4" stroke-linejoin="round"/><rect x="6.4" y="9" width="3.2" height="4" fill="#8466d6" stroke="#2b2f3a" stroke-width="1.2"/></svg>
           <b>Daycare</b>
         </button>
       </div>
+      <button type="button" class="action stop-ball" id="gameBallStop" aria-label="Stop ball play" hidden>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="2" fill="#ffb3a7" stroke="#2b2f3a" stroke-width="1.6"/></svg>
+        <b>Stop</b>
+      </button>
       <button type="button" class="action resume" id="gameResume" hidden>
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5-9-5.5z" fill="#dbe7ff" stroke="#2b2f3a" stroke-width="1.4" stroke-linejoin="round"/></svg>
         <b>Resume</b>
@@ -1416,7 +1446,7 @@
 <!-- GUIDE_START -->
 <details class="guide-card" open><summary>How to play</summary><div class="guide-body"><section class="guide-section"><h3 class="guide-heading">Growth</h3><p class="guide-lead">New pets start as an egg. A full egg-to-adult run takes 3 min 10 s.</p><div class="guide-stages" aria-label="Growth stages"><span class="guide-stage"><b>Egg</b><small>10 s</small></span><span class="guide-stage"><b>Baby</b><small>30 s</small></span><span class="guide-stage"><b>Child</b><small>1 min</small></span><span class="guide-stage"><b>Teen</b><small>1 min 30 s</small></span><span class="guide-stage"><b>Adult</b></span></div></section><section class="guide-section"><h3 class="guide-heading">Getting around</h3><ul class="guide-points"><li>Use the Play, Pet and Guide tabs at the bottom; Sprite demo and the Android download are in the top menu.</li><li>Save files are in the Grown-up area in the top menu. A save file keeps your pet, memories and unlocked forms; loading shows what will change before anything is replaced.</li><li>Forms you raise in Play add pictures to the Discovery album on the Pet screen. It is optional and keeps new friends as silhouettes until you meet them.</li><li>Open the cards below for Feed, Play, growth, sleep, offline time and the room.</li></ul></section></div></details>
 <details class="guide-card" data-kind="feed"><summary>Feed</summary><div class="guide-body"><p class="guide-sub">+ care over time, + a little joy</p><ul class="guide-points"><li>Feed fills the stomach; digestion adds Care over time.</li><li>Three quick Feeds make a 12 s tummy ache: Feed gives +1 Joy instead of +3 until it passes.</li><li>Feed 3 times → mess; tap the mess to clean it.</li></ul></div></details>
-<details class="guide-card" data-kind="play"><summary>Play</summary><div class="guide-body"><p class="guide-sub">+ joy, costs a little care</p><ul class="guide-points"><li>Play starts a 3-hop rhythm toy: tap the pet or Play when it hops.</li><li>A good hit gives +10 Joy; a miss gives +4 Joy.</li><li>Play has an 8 s cooldown from the start of each round: Play is refused with "Catch your breath!" until it ends.</li></ul></div></details>
+<details class="guide-card" data-kind="play"><summary>Play</summary><div class="guide-body"><p class="guide-sub">+ joy, costs a little care</p><ul class="guide-points"><li>Play starts a 3-hop rhythm toy: tap the pet or Play when it hops.</li><li>A good hit gives +10 Joy; a miss gives +4 Joy.</li><li>Play has an 8 s cooldown from the start of each round: Play is refused with "Catch your breath!" until it ends.</li><li>Ball is a calm Play choice: tap Ball, pat the pet while the ball rolls, and tap Stop any time to go back.</li><li>A pat gives +2 Joy, with 2.5 s between Joy pats and up to 6 Joy per session. Ball costs no Care and adds no sleepiness.</li><li>Ball is the calm Play choice: no timer, no hurry. Tap Ball, pat the pet while the ball rolls, and tap Stop any time to go back. Stopping takes no Joy away.</li></ul></div></details>
 <details class="guide-card"><summary>Growth, traits and memories</summary><div class="guide-body"><ul class="guide-points"><li>Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ 65, mixed ≥ 45, poor &lt; 45.</li><li>All three good → secret Monarch.</li><li>Each trait also changes one small number.</li><li>While a stage grows, the Care card shows its live stage average and grade: good ≥ 65, mixed ≥ 45, poor &lt; 45.</li><li>Each lineage has a favorite: Dawn loves the sunrise snack (Feed), Moss loves leaf chase (Play), Star loves star tag (Play).</li><li>A favorite gives +4 Joy and a happy bounce.</li><li>First Feed, first Play, first clean and first full Care each flash a one-time celebration.</li><li>Each pet that becomes an angel goes into a short memory list, and the next new egg starts with +5 Joy and an "In memory of..." flash.</li><li>Each pet has a saved name. A new egg gets a friendly default name, and you can choose Name at hatch or on the Pet screen.</li><li>When the pet grows up, Start painting on the Pet screen starts a calm hobby: the pet paints 3 strokes on its own and finishes for +5 Joy. Every 3 finished paintings adds a keepsake. You can pause any time with no penalty.</li></ul></div></details>
 <details class="guide-card"><summary>Calls, sleep and offline time</summary><div class="guide-body"><ul class="guide-points"><li>Care or Joy under 30 → the pet calls; tap the pet to answer.</li><li>After 100 s awake with a mess, the pet calls until you clean it. A hungry call comes first, and a mess call outranks a bored call.</li><li>After 100 s awake, a 20 s nap: Care drains slower, Joy refills; tap to wake.</li><li>When the pet sleeps, the screen dims like a night light: the grid and room go soft, the Zzz mark stays visible, and the screen comes back when the pet wakes.</li><li>If the page is closed, the pet stays in its stage and its growth timers pause (up to 8 hours), but it still loses Care at 0.1 per second (10 times slower) and can become an angel while you are away.</li><li>Start daycare for a break. Your pet rests safely: needs, age, growth, timers and rewards pause until you tap Resume.</li></ul></div></details>
 <details class="guide-card"><summary>The room</summary><div class="guide-body"><ul class="guide-points"><li>Props grow with the pet: a rattle as a baby, a potted plant as a child and a window as a teen; an adult keeps all three.</li><li>When the pet is a child or older, tap the potted plant in the room: it rustles and sways for a moment. The little sparkle is your hint. A tap is harmless: Care, Joy and the pet stay the same.</li><li>When the pet is awake and healthy, it hops between a few spots near the middle and takes a short wander when happy. Movement stops during sleep and the sick blink, pauses during a rhythm round, and turns off with reduced motion.</li><li>The mess now sits on the floor of the room: tap the pile to clean it.</li><li>Each pet line has its own room: Dawn a sunrise hill, Moss a meadow with a plant, and Star a night sky with a moon and stars.</li><li>The room has a floor along the bottom: a food bowl shows during Feed, a pillow at nap time and a ball during Play.</li><li>The screen grid now matches the pet's pixels: each grid cell is one pet pixel, and the floor and props sit on the same grid.</li></ul></div></details>
@@ -2202,6 +2232,8 @@
   const rhythmEl = $("gameRhythm");
   const rhythmPrompt = $("gameRhythmPrompt");
   const rhythmDots = $("gameRhythmDots");
+  const gentleEl = $("gameGentle");
+  const gentlePrompt = $("gameGentlePrompt");
   const lcd = $("gameLcd");
   const R = window.TamaphonyRules;
   const Sim = window.TamaphonySimulation;
@@ -2222,6 +2254,28 @@
   const STOMACH = F.stomach;
   const STUFFY = F.stuffy;
   const RHYTHM = F.rhythm;
+  // R63: low-pressure gentle ball play. Keep the page usable with an older cached rules.js.
+  const GENTLE = F.gentlePlay || {
+    issue: 50,
+    id: "ball",
+    label: "Ball",
+    startLabel: "Ball",
+    stopLabel: "Stop",
+    prompt: "Pat the pet!",
+    stages: ["baby", "child", "teen", "adult"],
+    joyPerPat: 2,
+    maxJoyPerSession: 6,
+    patJoyCooldownSeconds: 2.5,
+    careCost: 0,
+    sleepiness: 0,
+    playCooldownSeconds: 0,
+    ballRollSeconds: 2.4,
+    patMessage: "Pat pat!",
+    capMessage: "Nice rolling!",
+    startMessage: "Ball time!",
+    stopMessage: "All done!",
+    tip: "Ball is the calm Play choice: no timer, no hurry. Tap Ball, pat the pet while the ball rolls, and tap Stop any time to go back. Stopping takes no Joy away.",
+  };
   const PLAY_LIMIT = F.playLimit;
   const LIVE_AVG = F.liveAverage;
   const ADULT_STATUS = F.adultStatus;
@@ -2384,6 +2438,7 @@
   let happyTimer = 0;           // R30 happy bounce class timer
   let dreamTimer = 0;           // R33 dream bubble hide timer
   let rhythm = null;            // R37 active rhythm round (not saved)
+  let gentle = { active: false, joyGained: 0, joyCooldown: 0 }; // R63 gentle ball session and pat Joy rest (transient, not saved)
   let hopTimer = 0;             // R37 pet hop animation timer
   let bowlTimer = 0;            // R52 feed bowl show timer (visual only, not saved)
   let plantTimer = 0;           // R62 room toy wiggle timer (visual only, not saved)
@@ -3049,6 +3104,7 @@
   function installPet(built) {
     if (!built || !built.pet) return;
     cancelRhythm();
+    resetGentle();
     petVisits = new Set(); // R59: a loaded, imported or restored pet does not count its current form again.
     g = built.pet;
     care = built.care;
@@ -3508,7 +3564,7 @@
   }
 
   const movementAllowed = () =>
-    !!g && F.stages[g.stage].feedAllowed && care > 0 && !g.asleep && !rhythm && !reducedMotionQuery.matches;
+    !!g && F.stages[g.stage].feedAllowed && care > 0 && !g.asleep && !rhythm && !(gentle && gentle.active) && !reducedMotionQuery.matches;
 
   function startHappyWander() {
     if (!movementAllowed() || !MOVE.happyWander.route.length) return;
@@ -3684,6 +3740,7 @@
     joy = Math.min(JOY.max, JOY.playStart + (memory ? MEMORIES.headStartJoy : 0));
     sickWarned = false;
     cancelRhythm();
+    resetGentle();
     clearTimeout(faceTimer);
     clearTimeout(happyTimer);
     clearTimeout(dreamTimer);
@@ -3712,6 +3769,7 @@
     if (!event) return;
     if (event.type === "hatch") {
       cancelRhythm();
+      cancelGentlePlay({ silent: true });
       recordDiscovery(g.sprite); // R59: hatching is a new visit to the baby form.
       saveGame();
       milestoneRecovery("hatch");
@@ -3722,6 +3780,7 @@
     }
     if (event.type === "evolve") {
       cancelRhythm(); // R37: growing to a new stage ends an active rhythm round.
+      cancelGentlePlay({ silent: true }); // R63: growing to a new stage ends a gentle ball session.
       recordDiscovery(g.sprite); // R59: each new stage form is one new visit.
       saveGame();
       milestoneRecovery("evolve");
@@ -3745,6 +3804,7 @@
     if (event.type === "angel") {
       sickWarned = false;
       cancelRhythm(); // R37: the angel state ends any rhythm round.
+      cancelGentlePlay({ silent: true }); // R63: the angel state ends a gentle ball session.
       if (g.hobby) { g.hobby.active = false; g.hobby.progress = 0; } // R61: an angel stops painting.
       closeNameEditor(); // R57: the name editor closes when the pet becomes an angel.
       recordMemory(); // R39: keep a short memory of this angel.
@@ -3756,6 +3816,7 @@
     }
     if (event.type === "sleep") {
       cancelRhythm(); // R37: falling asleep ends any rhythm round.
+      cancelGentlePlay({ silent: true }); // R63: falling asleep ends a gentle ball session.
       flashGame("Zzz...");
       saveGame();
       return;
@@ -3878,7 +3939,7 @@
   }
   function hobbyReady() {
     return !!(g && g.stage === "adult" && g.hobby && g.hobby.active &&
-      !g.asleep && care > 0 && !rhythm && !daycareActive());
+      !g.asleep && care > 0 && !rhythm && !(gentle && gentle.active) && !daycareActive());
   }
   function toggleHobby() {
     if (!g || g.stage !== "adult" || daycareActive()) return false;
@@ -3934,6 +3995,7 @@
     if (want) {
       if (g.stage === "angel") return false;
       cancelRhythm();
+      cancelGentlePlay({ silent: true });
       closeNameEditor();
       clearTimeout(faceTimer);
       clearTimeout(happyTimer);
@@ -3967,6 +4029,7 @@
     const st = g.stage;
     const name = currentPetName();
     const resting = daycareActive();
+    const gentleActive = !!(gentle && gentle.active);
     if (st === "adult") ensureHobby();
     const sick = !resting && F.stages[st].canBeSick && care <= 0;
     const id = st === "angel" ? ANGEL_SPRITE : sick ? SICK_SPRITE : g.sprite;
@@ -4004,16 +4067,29 @@
     const showBowl = !resting && bowlTimer > 0 && st !== "egg" && st !== "angel";
     const showPillow = asleep;
     const showBall = !resting && !!rhythm && st !== "egg" && st !== "angel";
+    const showGentleBall = !resting && gentleActive && st !== "egg" && st !== "angel";
+    const drawBall = showBall || showGentleBall;
     if (lcd.dataset.bowl !== (showBowl ? "1" : "0")) lcd.dataset.bowl = showBowl ? "1" : "0";
     if (lcd.dataset.pillow !== (showPillow ? "1" : "0")) lcd.dataset.pillow = showPillow ? "1" : "0";
     if (lcd.dataset.ball !== (showBall ? "1" : "0")) lcd.dataset.ball = showBall ? "1" : "0";
+    if (showGentleBall) lcd.dataset.ball = "1";
+    const gentleNow = gentleActive ? "1" : "0";
+    if (lcd.dataset.gentle !== gentleNow) lcd.dataset.gentle = gentleNow;
+    lcd.style.setProperty("--ball-roll", (GENTLE.ballRollSeconds || 2.4) + "s");
+    if (gentleEl) {
+      if (gentleEl.hidden === gentleActive) gentleEl.hidden = !gentleActive;
+      const promptText = GENTLE.prompt || "Pat the pet!";
+      if (gentlePrompt && gentlePrompt.textContent !== promptText) gentlePrompt.textContent = promptText;
+    }
     petWrap.classList.toggle("sleeping", asleep);
     petWrap.classList.toggle("resting", resting);
     petWrap.setAttribute("aria-label", resting
       ? "Pet " + name + " is resting at daycare"
       : asleep ? "Pet " + name + " is asleep: tap to wake"
+      : gentleActive ? "Pet " + name + ": tap to pat"
       : "Pet " + name + ": tap to hear its sound");
-    petWrap.title = resting ? name + " is resting at daycare" : asleep ? "Tap to wake " + name : "Tap to hear " + name;
+    petWrap.title = resting ? name + " is resting at daycare" : asleep ? "Tap to wake " + name
+      : gentleActive ? "Tap to pat " + name : "Tap to hear " + name;
     // R50: the mess pile on the floor shows while the pet is dirty (same rule as before).
     const showMess = !resting && g.dirty && st !== "egg" && st !== "angel";
     const calling = !resting && !!g.callReason;
@@ -4161,6 +4237,9 @@
     } else if (asleep) {
       live = "ASLEEP"; liveCls += " sleep";
       status = name + " is asleep. Care drains slower and Joy refills. Tap the pet to wake." + messNote;
+    } else if (gentleActive) {
+      status = name + " is rolling the ball. Pat the pet, or tap Stop to go back." + messNote;
+      statusCls += " good";
     } else if (care < CARE.warnBelow) {
       // R46: the HUNGRY and BORED warnings come before the adult status, so adults warn too.
       live = ADULT_STATUS.warnPills.hungry; liveCls += " warn";
@@ -4248,6 +4327,8 @@
         hobbyText = name + " needs care first. Painting waits until " + name + " feels better.";
       } else if (rhythm) {
         hobbyText = name + " is playing. Painting waits for Play to finish.";
+      } else if (gentle && gentle.active) {
+        hobbyText = name + " is rolling the ball. Painting waits for Play to finish.";
       } else {
         hobbyText = name + " is painting: " + strokesDone + " of " + (HOBBY.strokes || 3) + " strokes done.";
       }
@@ -4289,11 +4370,21 @@
     $("gameFeed").disabled = resting || !F.stages[st].feedAllowed || g.asleep;
     // R31: Play stays enabled while awake so the refusal message can show.
     $("gamePlay").disabled = resting || !F.stages[st].playAllowed || g.asleep;
+    // R63: Ball is a calm Play choice; it waits during a rhythm round while awake.
+    $("gameBall").disabled = resting || !F.stages[st].playAllowed || g.asleep || !!rhythm || gentleActive;
     // R60: in daycare Feed, Play and Daycare give way to an obvious Resume button; R55: an angel shows Hatch.
+    // R63: a gentle ball session gives way to one large Stop button.
     const angelNow = st === "angel";
     const actionsEl = $("gameActions");
-    const hideActions = angelNow || resting;
+    const hideActions = angelNow || resting || gentleActive;
     if (actionsEl.hidden !== hideActions) actionsEl.hidden = hideActions;
+    const ballStopEl = $("gameBallStop");
+    if (ballStopEl) {
+      if (ballStopEl.hidden !== !gentleActive) ballStopEl.hidden = !gentleActive;
+      const stopLabel = GENTLE.stopLabel || "Stop";
+      const stopB = ballStopEl.querySelector("b");
+      if (stopB && stopB.textContent !== stopLabel) stopB.textContent = stopLabel;
+    }
     const resumeEl = $("gameResume");
     if (resumeEl) {
       if (resumeEl.hidden !== !resting) resumeEl.hidden = !resting;
@@ -4395,6 +4486,86 @@
     sfx("feed", true, voice);
   }
 
+  // R63: a calm ball activity. Tap Ball, pat the pet while the ball rolls; Stop goes back.
+  function gentleSession() {
+    return { active: !!(gentle && gentle.active), joyGained: gentle ? gentle.joyGained : 0, joyCooldown: gentle ? gentle.joyCooldown : 0 };
+  }
+  function resetGentle() {
+    gentle = { active: false, joyGained: 0, joyCooldown: 0 };
+  }
+  function cancelGentlePlay(opts) {
+    if (!gentle || !gentle.active) return false;
+    gentle.active = false;
+    gentle.joyGained = 0;
+    if (!(opts && opts.silent)) {
+      flashGame(GENTLE.stopMessage || "All done!");
+      sfx("select", true);
+    }
+    renderGame();
+    return true;
+  }
+  function startGentlePlay() {
+    if (!g || daycareActive() || rhythm) return false;
+    const res = Sim.gentlePlay({ pet: g, care: care, joy: joy }, F, "start", { session: gentleSession(), busy: !!rhythm, trace: trace });
+    if (!res.ok) {
+      if (res.reason === "sick") {
+        flashGame("Too weak...");
+        popPet();
+        sfx("pet", true, SICK_SPRITE);
+      }
+      return false;
+    }
+    gentle.active = true;
+    gentle.joyGained = 0;
+    resetMovement();
+    renderGame();
+    flashGame(res.message || GENTLE.startMessage || "Ball time!");
+    sfx("select", true);
+    return true;
+  }
+  function gentleTap() {
+    if (!g || !gentle || !gentle.active) return false;
+    const res = Sim.gentlePlay({ pet: g, care: care, joy: joy }, F, "pat", { session: gentleSession(), trace: trace });
+    if (!res.ok) {
+      if (!res.active) cancelGentlePlay({ silent: true });
+      return false;
+    }
+    gentle.joyGained = res.joyGained;
+    gentle.joyCooldown = res.joyCooldown;
+    if (res.joyGain > 0) {
+      joy = Math.min(JOY.max, joy + res.joyGain);
+      clearCallIfSatisfied();
+      saveGame();
+    }
+    popPet();
+    flashGame(res.message || GENTLE.patMessage || "Pat pat!");
+    sfx("pet", false, displaySpriteId());
+    renderGame();
+    return true;
+  }
+  function stopGentlePlay() {
+    if (!g || !gentle || !gentle.active) return false;
+    const res = Sim.gentlePlay({ pet: g, care: care, joy: joy }, F, "stop", { session: gentleSession(), trace: trace });
+    if (!res.ok) return false;
+    gentle.active = false;
+    gentle.joyGained = 0;
+    gentle.joyCooldown = res.joyCooldown;
+    renderGame();
+    flashGame(res.message || GENTLE.stopMessage || "All done!");
+    sfx("select", true);
+    return true;
+  }
+  function gentleStep(dt) {
+    if (!gentle) return;
+    const res = Sim.gentlePlay({ pet: g, care: care, joy: joy }, F, "tick", { session: gentleSession(), elapsed: dt });
+    gentle.joyCooldown = res.joyCooldown;
+    if (gentle.active && !res.active) {
+      gentle.active = false;
+      gentle.joyGained = 0;
+      renderGame();
+    }
+  }
+
   // R37: a Play starts a small rhythm toy. Tap the pet or Play when the pet hops.
   function hideRhythm() {
     rhythmEl.hidden = true;
@@ -4423,7 +4594,6 @@
   }
 
   function cancelRhythm() {
-    if (!rhythm) return;
     rhythm = null;
     hideRhythm();
   }
@@ -4528,6 +4698,7 @@
 
   function playWithPet() {
     if (!g || g.daycare === true || !F.stages[g.stage].playAllowed || g.asleep) return;
+    if (gentle && gentle.active) return; // R63: the Ball activity waits until Stop returns to normal Play.
     if (rhythm) { rhythmTap(); return; } // R37: tapping Play during a round is a beat tap.
     if (care <= 0) {
       flashGame("Too weak...");
@@ -4552,6 +4723,7 @@
 
   function petTap() {
     if (!g || g.daycare === true) return;
+    if (gentle && gentle.active) { gentleTap(); return; } // R63: tapping the pet during ball play is a gentle pat only.
     if (rhythm) { rhythmTap(); return; } // R37: tapping the pet during a round is a beat tap only.
     popPet();
     if (g.asleep) {
@@ -4615,6 +4787,8 @@
     if (wasEgg) return;
     // R37: the rhythm toy runs on the Play clock after sleep and calls.
     if (!offline && rhythm) rhythmStep(dt);
+    // R63: the gentle ball session runs on the live Play clock only; offline catch-up never advances it.
+    if (!offline) gentleStep(dt);
     // R61: the painting hobby runs on the live Play clock only; offline catch-up never advances it.
     if (!offline) hobbyStep(dt);
     // R49: pet movement runs on the Play clock; it pauses offline and during a rhythm round.
@@ -4695,8 +4869,11 @@
       tab.setAttribute("aria-selected", on ? "true" : "false");
       tab.tabIndex = on ? 0 : -1;
     });
-    // R37: leaving Play ends an active rhythm round.
-    if (prev === "play" && name !== "play") cancelRhythm();
+    // R37: leaving Play ends an active rhythm round; R63: and a gentle ball session.
+    if (prev === "play" && name !== "play") {
+      cancelRhythm();
+      cancelGentlePlay({ silent: true });
+    }
     if (name === "demo") saveGame();
     if (name === "grownup") {
       closeSavePreview();
@@ -4792,6 +4969,8 @@
 
   $("gameFeed").addEventListener("click", feed);
   $("gamePlay").addEventListener("click", playWithPet);
+  $("gameBall").addEventListener("click", startGentlePlay);
+  $("gameBallStop").addEventListener("click", stopGentlePlay);
   $("gameMess").addEventListener("click", (e) => {
     e.stopPropagation();
     cleanMess();
@@ -4931,7 +5110,10 @@
         points: [
           "Play starts a " + RHYTHM.beats + "-hop rhythm toy: tap the pet or Play when it hops.",
           "A good hit gives +" + RHYTHM.goodJoyGain + " Joy; a miss gives +" + RHYTHM.missJoyGain + " Joy.",
-          "Play has an " + PLAY_LIMIT.cooldownSeconds + " s cooldown from the start of each round: Play is refused with \"" + PLAY_LIMIT.message + "\" until it ends."
+          "Play has an " + PLAY_LIMIT.cooldownSeconds + " s cooldown from the start of each round: Play is refused with \"" + PLAY_LIMIT.message + "\" until it ends.",
+          "Ball is a calm Play choice: tap Ball, pat the pet while the ball rolls, and tap Stop any time to go back.",
+          "A pat gives +" + GENTLE.joyPerPat + " Joy, with " + GENTLE.patJoyCooldownSeconds + " s between Joy pats and up to " + GENTLE.maxJoyPerSession + " Joy per session. Ball costs no Care and adds no sleepiness.",
+          GENTLE.tip
         ]
       },
       {

@@ -1072,6 +1072,7 @@ def build_demo_options():
     favorites = FACTS["favorites"]
     stuffy = FACTS["stuffy"]
     rhythm = FACTS["rhythm"]
+    gentle = FACTS["gentlePlay"]
     play_limit = FACTS["playLimit"]
     live_average = FACTS["liveAverage"]
     checkpoints = FACTS["checkpoints"]
@@ -1194,6 +1195,9 @@ def build_demo_options():
                 f"Play starts a {rhythm['beats']}-hop rhythm toy: tap the pet or Play when it hops.",
                 f"A good hit gives +{rhythm['goodJoyGain']} Joy; a miss gives +{rhythm['missJoyGain']} Joy.",
                 f"Play has an {play_limit['cooldownSeconds']} s cooldown from the start of each round: Play is refused with \"{play_limit['message']}\" until it ends.",
+                f"Ball is a calm Play choice: tap Ball, pat the pet while the ball rolls, and tap Stop any time to go back.",
+                f"A pat gives +{gentle['joyPerPat']} Joy, with {gentle['patJoyCooldownSeconds']} s between Joy pats and up to {gentle['maxJoyPerSession']} Joy per session. Ball costs no Care and adds no sleepiness.",
+                gentle["tip"],
             ],
         ),
         guide_card(
