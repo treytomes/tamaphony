@@ -56,6 +56,9 @@ jobs:
       - name: Test the adult painting hobby
         run: node files/tamaphony/test_hobby.js
 
+      - name: Test the interactive room toy
+        run: node files/tamaphony/test_room_toy.js
+
       - name: Audit rules, web sources and site/public
         run: python3 files/tamaphony/audit_rules.py
 
