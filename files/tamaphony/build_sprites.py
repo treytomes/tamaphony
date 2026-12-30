@@ -1218,6 +1218,7 @@ def build_demo_options():
                 f"After {sleep['sleepyAfterAwakeSeconds']} s awake, a {sleep['sleepSeconds']} s nap: Care drains slower, Joy refills; tap to wake.",
                 FACTS["sleepDim"]["tip"],
                 offline_text,
+                FACTS["daycare"]["tip"],
             ],
         ),
         guide_card(

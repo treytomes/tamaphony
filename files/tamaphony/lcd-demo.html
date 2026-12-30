@@ -362,6 +362,7 @@
   .game-live.egg { background: #fff5dd; color: #8a5a12; border-color: rgba(138, 90, 18, .14); }
   .game-live.adult { background: #f3ead2; color: #7c5a16; border-color: rgba(124, 90, 22, .14); }
   .game-live.sleep { background: #e6eefc; color: #2f4b7a; border-color: rgba(47, 75, 122, .14); }
+  .game-live.daycare { background: #e6f1ff; color: #2f4b7a; border-color: rgba(47, 75, 122, .16); }
   .stage-body {
     position: relative; flex: 1 1 0; min-height: 0;
     display: flex; align-items: center; justify-content: center; padding: 2px 0;
@@ -401,6 +402,12 @@
   .game-lcd[data-asleep="1"] .game-home,
   .game-lcd[data-asleep="1"] .game-floor,
   .game-lcd[data-asleep="1"] .game-props { opacity: .55; }
+  /* R60: daycare is a calm resting state, distinct from sleep and offline time (visual only). */
+  .game-lcd[data-daycare="1"]::before {
+    opacity: 1;
+    background: radial-gradient(circle at 50% 46%, rgba(255, 248, 220, .10) 0, rgba(96, 132, 190, .16) 100%);
+  }
+  .game-pet.resting img { animation: none; }
   /* R51: each pet line has its own simple room background (static, visual only). */
   .game-home {
     position: absolute; inset: 0; z-index: 0; pointer-events: none;
@@ -550,6 +557,18 @@
   }
   .g-zzz[hidden] { display: none !important; }
   @keyframes g-zzz-float { 50% { transform: translateY(-3px); } }
+  .g-daycare {
+    position: absolute; top: clamp(8px, 1.2vw, 14px); left: clamp(10px, 1.5vw, 18px); z-index: 4;
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 8px 3px 6px; border-radius: 999px;
+    background: #e6f1ff; border: 2px solid var(--ink);
+    color: #2f4b7a; font-size: clamp(10px, 1.3vw, 14px); font-weight: 800; line-height: 1.1;
+    pointer-events: none;
+  }
+  .g-daycare svg { width: 1.2em; height: 1.2em; display: block; }
+  .g-daycare[hidden] { display: none !important; }
+  /* R60: keep the resting flash line below the daycare badge so the two cues never overlap. */
+  .game-lcd[data-daycare="1"] .gmsg { top: clamp(38px, 4.2vw, 48px); }
   .g-face {
     position: absolute; right: clamp(8px, 1.2vw, 14px); bottom: clamp(26px, 3.4vw, 40px); z-index: 4;
     width: clamp(30px, 3.6vw, 42px); height: clamp(30px, 3.6vw, 42px);
@@ -634,6 +653,8 @@
   .game-status.warn { background: #fff5dd; color: #8a5a12; }
   .game-status.bad { background: #fde8e8; color: #a52a2a; font-weight: 700; }
   .game-status.good { background: #f3ead2; color: #7c5a16; font-weight: 700; }
+  .game-status.daycare { background: #e8f1ff; color: #2f4b7a; }
+  .pet-card[hidden] { display: none !important; }
   .game-memory {
     margin: 0; padding: 8px 12px; border-radius: 14px; text-align: center;
     background: #f3ead2; border: 2px solid #e5d5a8; color: #7c5a16;
@@ -668,7 +689,7 @@
     box-shadow: none; overflow: hidden;
   }
   .game-card [hidden] { display: none !important; }
-  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .action {
     display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 10px; cursor: pointer;
     font: inherit; color: var(--ink); border: 1px solid var(--line); border-radius: 12px; background: #fff;
@@ -679,7 +700,10 @@
   .action:focus-visible { outline: 2px solid #8466d6; outline-offset: -2px; }
   .action.feed { background: #ffe9a8; border-color: #e0c46a; }
   .action.play { background: #e7ddfb; border-color: #b9a6ee; }
+  .action.daycare { background: #dbe7ff; border-color: #a9c0e8; }
   .action.hatch { grid-column: 1 / -1; background: #ffe9a8; border-color: #e0c46a; }
+  .action.resume { width: 100%; min-height: 56px; background: #dbe7ff; border-color: #7fa3d9; box-shadow: 0 3px 0 #7fa3d9; }
+  .action.resume b { font-size: 16px; }
   .action:disabled { opacity: .48; cursor: not-allowed; transform: none; filter: none; }
   .action svg { flex: none; width: 24px; height: 24px; display: block; }
   .action b { font-size: 14px; line-height: 1.1; }
@@ -858,6 +882,8 @@
     .prop-window { top: var(--grid-y, 0px); }
     .g-meter { left: 12px; right: 12px; bottom: 11px; height: 8px; }
     .gmsg { font-size: 14px; top: 10px; }
+    .actions { gap: 6px; }
+    .action { gap: 5px; padding: 8px 4px; }
   }
   @media (min-width: 900px) {
     .screen { max-width: 960px; }
@@ -900,6 +926,9 @@
     .action { min-height: 48px; padding: 4px 8px; }
     .action b { font-size: 13px; }
     .action svg { width: 20px; height: 20px; }
+    .actions { gap: 4px; }
+    .action { gap: 4px; padding: 4px 3px; }
+    .action.resume { min-height: 48px; }
     #petView, #guideView { max-width: 720px; }
   }
 </style>
@@ -949,7 +978,7 @@
       </div>
       <div class="stage-body" id="stageBody">
         <div class="device game-device">
-          <div class="lcd game-lcd" id="gameLcd" data-props="0" data-lineage="dawn" data-bowl="0" data-pillow="0" data-ball="0" data-asleep="0">
+          <div class="lcd game-lcd" id="gameLcd" data-props="0" data-lineage="dawn" data-bowl="0" data-pillow="0" data-ball="0" data-asleep="0" data-daycare="0">
             <!-- R51: each pet line has its own simple pixel room behind the props, mess and pet. -->
             <div class="game-home" id="gameHome" aria-hidden="true">
               <svg class="home home-dawn" viewBox="0 0 44 40" preserveAspectRatio="none" aria-hidden="true">
@@ -1110,6 +1139,10 @@
             <div class="gmsg" id="gameMsg" aria-hidden="true"></div>
             <div class="g-call" id="gameCall" aria-hidden="true" hidden>!</div>
             <div class="g-zzz" id="gameZzz" aria-hidden="true" hidden>Zzz</div>
+            <div class="g-daycare" id="gameDaycare" aria-hidden="true" hidden>
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2 2 7h1.8v6h8.4V7H14L8 2z" fill="#e6f1ff" stroke="#2b2f3a" stroke-width="1.4" stroke-linejoin="round"/><rect x="6.4" y="9" width="3.2" height="4" fill="#8466d6" stroke="#2b2f3a" stroke-width="1.2"/></svg>
+              <span id="gameDaycareCue">Resting at daycare</span>
+            </div>
             <div class="g-face" id="gameFace" aria-hidden="true" hidden>
               <svg viewBox="0 0 16 16" aria-hidden="true">
                 <circle cx="8" cy="8" r="7" fill="#ffe3a3" stroke="#2b2f3a" stroke-width="1.4"/>
@@ -1164,7 +1197,15 @@
           <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="2" width="8" height="2" fill="#2b2f3a"/><rect x="2" y="4" width="2" height="8" fill="#2b2f3a"/><rect x="12" y="4" width="2" height="8" fill="#2b2f3a"/><rect x="4" y="12" width="8" height="2" fill="#2b2f3a"/><rect x="4" y="4" width="8" height="8" fill="#8466d6"/><rect x="5" y="5" width="2" height="2" fill="#b79cf7"/><rect x="8" y="7" width="3" height="3" fill="#fff8ec"/></svg>
           <b>Play</b>
         </button>
+        <button type="button" class="action daycare" id="gameDaycareBtn">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2 2 7h1.6v6h8.8V7H14L8 2z" fill="#dbe7ff" stroke="#2b2f3a" stroke-width="1.4" stroke-linejoin="round"/><rect x="6.4" y="9" width="3.2" height="4" fill="#8466d6" stroke="#2b2f3a" stroke-width="1.2"/></svg>
+          <b>Daycare</b>
+        </button>
       </div>
+      <button type="button" class="action resume" id="gameResume" hidden>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5-9-5.5z" fill="#dbe7ff" stroke="#2b2f3a" stroke-width="1.4" stroke-linejoin="round"/></svg>
+        <b>Resume</b>
+      </button>
       <button type="button" class="action hatch" id="gameHatch" hidden>
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2c3 0 5 2 5 4.5S11 13 8 13 3 9 3 6.5 5 2 8 2z" fill="#ffd34d" stroke="#2b2f3a" stroke-width="1.4"/></svg>
         <b>Hatch a new egg</b>
@@ -1189,6 +1230,12 @@
         <b id="gameLessonName">Sunny Start</b>
         <p id="gameLessonText">Learned to trust and try new things.</p>
       </div>
+    </section>
+    <section class="pet-card" id="daycareCard" aria-label="Daycare">
+      <div class="pet-card-head"><h2>Daycare</h2></div>
+      <p class="pet-line" id="daycareStatus">Start daycare for a break. Needs, age, growth and timers pause until you resume.</p>
+      <p class="pet-hint" id="daycareHint">Your pet rests safely. Resume any time.</p>
+      <button type="button" class="btn pet-daycare-btn" id="petDaycareBtn">Start daycare</button>
     </section>
     <section class="pet-card" aria-label="Discovery album">
       <div class="pet-card-head"><h2>Discovery album</h2></div>
@@ -1277,7 +1324,7 @@
 <details class="guide-card" data-kind="feed"><summary>Feed</summary><div class="guide-body"><p class="guide-sub">+ care over time, + a little joy</p><ul class="guide-points"><li>Feed fills the stomach; digestion adds Care over time.</li><li>Three quick Feeds make a 12 s tummy ache: Feed gives +1 Joy instead of +3 until it passes.</li><li>Feed 3 times → mess; tap the mess to clean it.</li></ul></div></details>
 <details class="guide-card" data-kind="play"><summary>Play</summary><div class="guide-body"><p class="guide-sub">+ joy, costs a little care</p><ul class="guide-points"><li>Play starts a 3-hop rhythm toy: tap the pet or Play when it hops.</li><li>A good hit gives +10 Joy; a miss gives +4 Joy.</li><li>Play has an 8 s cooldown from the start of each round: Play is refused with "Catch your breath!" until it ends.</li></ul></div></details>
 <details class="guide-card"><summary>Growth, traits and memories</summary><div class="guide-body"><ul class="guide-points"><li>Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ 65, mixed ≥ 45, poor &lt; 45.</li><li>All three good → secret Monarch.</li><li>Each trait also changes one small number.</li><li>While a stage grows, the Care card shows its live stage average and grade: good ≥ 65, mixed ≥ 45, poor &lt; 45.</li><li>Each lineage has a favorite: Dawn loves the sunrise snack (Feed), Moss loves leaf chase (Play), Star loves star tag (Play).</li><li>A favorite gives +4 Joy and a happy bounce.</li><li>First Feed, first Play, first clean and first full Care each flash a one-time celebration.</li><li>Each pet that becomes an angel goes into a short memory list, and the next new egg starts with +5 Joy and an "In memory of..." flash.</li><li>Each pet has a saved name. A new egg gets a friendly default name, and you can choose Name at hatch or on the Pet screen.</li></ul></div></details>
-<details class="guide-card"><summary>Calls, sleep and offline time</summary><div class="guide-body"><ul class="guide-points"><li>Care or Joy under 30 → the pet calls; tap the pet to answer.</li><li>After 100 s awake with a mess, the pet calls until you clean it. A hungry call comes first, and a mess call outranks a bored call.</li><li>After 100 s awake, a 20 s nap: Care drains slower, Joy refills; tap to wake.</li><li>When the pet sleeps, the screen dims like a night light: the grid and room go soft, the Zzz mark stays visible, and the screen comes back when the pet wakes.</li><li>If the page is closed, the pet stays in its stage and its growth timers pause (up to 8 hours), but it still loses Care at 0.1 per second (10 times slower) and can become an angel while you are away.</li></ul></div></details>
+<details class="guide-card"><summary>Calls, sleep and offline time</summary><div class="guide-body"><ul class="guide-points"><li>Care or Joy under 30 → the pet calls; tap the pet to answer.</li><li>After 100 s awake with a mess, the pet calls until you clean it. A hungry call comes first, and a mess call outranks a bored call.</li><li>After 100 s awake, a 20 s nap: Care drains slower, Joy refills; tap to wake.</li><li>When the pet sleeps, the screen dims like a night light: the grid and room go soft, the Zzz mark stays visible, and the screen comes back when the pet wakes.</li><li>If the page is closed, the pet stays in its stage and its growth timers pause (up to 8 hours), but it still loses Care at 0.1 per second (10 times slower) and can become an angel while you are away.</li><li>Start daycare for a break. Your pet rests safely: needs, age, growth, timers and rewards pause until you tap Resume.</li></ul></div></details>
 <details class="guide-card"><summary>The room</summary><div class="guide-body"><ul class="guide-points"><li>Props grow with the pet: a rattle as a baby, a potted plant as a child and a window as a teen; an adult keeps all three.</li><li>When the pet is awake and healthy, it hops between a few spots near the middle and takes a short wander when happy. Movement stops during sleep and the sick blink, pauses during a rhythm round, and turns off with reduced motion.</li><li>The mess now sits on the floor of the room: tap the pile to clean it.</li><li>Each pet line has its own room: Dawn a sunrise hill, Moss a meadow with a plant, and Star a night sky with a moon and stars.</li><li>The room has a floor along the bottom: a food bowl shows during Feed, a pillow at nap time and a ball during Play.</li><li>The screen grid now matches the pet's pixels: each grid cell is one pet pixel, and the floor and props sit on the same grid.</li></ul></div></details>
 <!-- GUIDE_END -->
   </div>
@@ -2158,6 +2205,17 @@
     perLineage: 40,
     tip: "Forms you raise in Play add pictures to the Discovery album on the Pet screen. It is optional and keeps new friends as silhouettes until you meet them.",
   };
+  // R60: voluntary daycare. Keep the page usable with an older cached rules.js.
+  const DAYCARE = F.daycare || {
+    issue: 46,
+    saveField: "daycare",
+    sinceField: "daycareSince",
+    enterLabel: "Start daycare",
+    resumeLabel: "Resume",
+    restCue: "Resting at daycare",
+    returnCue: "Welcome back!",
+    tip: "Start daycare for a break. Your pet rests safely: needs, age, growth, timers and rewards pause until you tap Resume.",
+  };
   const GRADES = F.grades.scale;
   const GROWING_STAGES = F.progression.gradedStages;
   const ROUTE_LENGTH = F.progression.routeLengthByStage;
@@ -2643,6 +2701,8 @@
       checkpoints: pet.checkpoints,
       age: pet.age,
       memorial: pet.memorial,
+      daycare: pet.daycare === true,
+      daycareSince: pet.daycare === true ? (pet.daycareSince || savedAt) : 0,
       care: careNow,
       joy: joyNow,
       savedAt: savedAt,
@@ -2758,6 +2818,10 @@
           lifespanSeconds: Math.round(clampNumber(s.memorial.lifespanSeconds, 0, 86400, 0)),
         };
       }
+      // R60: daycare is optional in older saves; it freezes the pet until Resume.
+      let daycare = s.daycare === true;
+      let daycareSince = daycare ? clampNumber(s.daycareSince, 0, 8640000000000000, 0) : 0;
+      if (s.stage === "angel") { daycare = false; daycareSince = 0; }
       if (asleep && (sleepTimer <= 0 || savedCare <= 0)) asleep = false;
       if (!asleep) sleepTimer = 0;
       if (asleep) sleepiness = 0;
@@ -2827,6 +2891,8 @@
         checkpoints,
         age,
         memorial,
+        daycare,
+        daycareSince,
         perfect,
       };
       if (!["baby", "child", "teen"].some((k) => pet.grades[k] && TRAITS[k][pet.grades[k]].effect.type === "gift")) pet.giftTimer = 0;
@@ -2868,12 +2934,15 @@
       installPet(built);
       loadCollection(); // R59: migrate an older collection list on open without adding a visit.
       // R29: run the game clocks for time that passed while the page was closed.
-      const away = built.savedAt === null || g.stage === "angel"
+      // R60: a pet in daycare skips offline catch-up, even after a long absence.
+      const away = built.savedAt === null || g.stage === "angel" || g.daycare === true
         ? 0
         : clampNumber((Date.now() - built.savedAt) / 1000, 0, OFFLINE.maxSeconds, 0);
       if (away > 0) applyOffline(away);
       saveGame();
-      flashGame(away > 0 ? "Welcome back! " + formatAway(away) + " away." : "Welcome back!");
+      flashGame(g.daycare === true
+        ? (DAYCARE.restCue || "Resting at daycare") + "."
+        : away > 0 ? "Welcome back! " + formatAway(away) + " away." : "Welcome back!");
       renderGame();
       return true;
     } catch (e) {
@@ -3464,6 +3533,8 @@
       checkpoints: freshCheckpoints(),
       age: 0,
       memorial: memory ? { name: memory.name, traits: memory.traits, lifespanSeconds: memory.lifespanSeconds } : null,
+      daycare: false,
+      daycareSince: 0,
       perfect: false,
     };
     care = CARE.playStart;
@@ -3624,51 +3695,100 @@
     if (empty) empty.hidden = newest.length > 0;
   }
 
+  // R60: voluntary daycare freezes the pet until Resume, distinct from sleep and offline time.
+  function daycareActive() { return !!(g && g.daycare === true); }
+  function setDaycare(on, opts) {
+    if (!g) return false;
+    const want = on === true;
+    if (want === daycareActive()) return false;
+    if (want) {
+      if (g.stage === "angel") return false;
+      cancelRhythm();
+      closeNameEditor();
+      clearTimeout(faceTimer);
+      clearTimeout(happyTimer);
+      clearTimeout(dreamTimer);
+      faceEl.hidden = true;
+      dreamEl.hidden = true;
+      petWrap.classList.remove("happy", "beat");
+      bowlTimer = 0;
+      resetMovement();
+      g.daycare = true;
+      g.daycareSince = Date.now();
+      gLast = performance.now();
+      saveGame();
+      flashGame((DAYCARE.restCue || "Resting at daycare") + ".");
+    } else {
+      g.daycare = false;
+      g.daycareSince = 0;
+      // R60: resume starts a fresh time baseline, so time in daycare never counts as offline time.
+      gLast = performance.now();
+      saveGame();
+      flashGame(DAYCARE.returnCue || "Welcome back!");
+    }
+    renderGame();
+    if (!(opts && opts.silent)) sfx("select", true);
+    return true;
+  }
+
   function renderGame() {
     if (!g) return;
     const st = g.stage;
     const name = currentPetName();
-    const sick = F.stages[st].canBeSick && care <= 0;
+    const resting = daycareActive();
+    const sick = !resting && F.stages[st].canBeSick && care <= 0;
     const id = st === "angel" ? ANGEL_SPRITE : sick ? SICK_SPRITE : g.sprite;
     if (id !== shown) {
       shown = id;
       petImg.src = "sprites/" + id + ".svg";
     }
     if (petImg.alt !== name) petImg.alt = name;
-    const asleep = g.asleep && !sick && st !== "egg" && st !== "angel";
-    const stuffyShown = g.stuffyTimer > 0 && F.stages[st].feedAllowed && !sick && !asleep;
+    const asleep = g.asleep && !sick && st !== "egg" && st !== "angel" && !resting;
+    const stuffyShown = g.stuffyTimer > 0 && F.stages[st].feedAllowed && !sick && !asleep && !resting;
     const stuffyEl = $("gameStuffy");
     if (stuffyEl.hidden === stuffyShown) stuffyEl.hidden = !stuffyShown;
     lcd.classList.toggle("sick", sick);
     // R54: the display dims while the pet sleeps (visual only; a sick, egg or angel pet is never dimmed).
     const asleepNow = asleep ? "1" : "0";
     if (lcd.dataset.asleep !== asleepNow) lcd.dataset.asleep = asleepNow;
+    const daycareNow = resting ? "1" : "0";
+    if (lcd.dataset.daycare !== daycareNow) lcd.dataset.daycare = daycareNow;
     const propLevel = ROOM_PROPS.levelByStage[st] || 0;
     if (lcd.dataset.props !== String(propLevel)) lcd.dataset.props = String(propLevel);
     // R51: the room background follows the pet's line (Dawn, Moss or Star).
     const homeLine = HOME.byLineage[g.lineage] ? g.lineage : "dawn";
     if (lcd.dataset.lineage !== homeLine) lcd.dataset.lineage = homeLine;
     // R52: floor items are visual only: a food bowl after Feed, a pillow while asleep and a ball during a rhythm round.
-    const showBowl = bowlTimer > 0 && st !== "egg" && st !== "angel";
+    const showBowl = !resting && bowlTimer > 0 && st !== "egg" && st !== "angel";
     const showPillow = asleep;
-    const showBall = !!rhythm && st !== "egg" && st !== "angel";
+    const showBall = !resting && !!rhythm && st !== "egg" && st !== "angel";
     if (lcd.dataset.bowl !== (showBowl ? "1" : "0")) lcd.dataset.bowl = showBowl ? "1" : "0";
     if (lcd.dataset.pillow !== (showPillow ? "1" : "0")) lcd.dataset.pillow = showPillow ? "1" : "0";
     if (lcd.dataset.ball !== (showBall ? "1" : "0")) lcd.dataset.ball = showBall ? "1" : "0";
     petWrap.classList.toggle("sleeping", asleep);
-    petWrap.setAttribute("aria-label", asleep
-      ? "Pet " + name + " is asleep: tap to wake"
+    petWrap.classList.toggle("resting", resting);
+    petWrap.setAttribute("aria-label", resting
+      ? "Pet " + name + " is resting at daycare"
+      : asleep ? "Pet " + name + " is asleep: tap to wake"
       : "Pet " + name + ": tap to hear its sound");
-    petWrap.title = asleep ? "Tap to wake " + name : "Tap to hear " + name;
+    petWrap.title = resting ? name + " is resting at daycare" : asleep ? "Tap to wake " + name : "Tap to hear " + name;
     // R50: the mess pile on the floor shows while the pet is dirty (same rule as before).
-    const showMess = g.dirty && st !== "egg" && st !== "angel";
-    const calling = !!g.callReason;
+    const showMess = !resting && g.dirty && st !== "egg" && st !== "angel";
+    const calling = !resting && !!g.callReason;
     const messEl = $("gameMess");
     if (messEl.hidden === showMess) messEl.hidden = !showMess;
     const callEl = $("gameCall");
     if (callEl.hidden === calling) callEl.hidden = !calling;
     const zzzEl = $("gameZzz");
     if (zzzEl.hidden === asleep) zzzEl.hidden = !asleep;
+    // R60: a clear resting badge shows while the pet is in daycare.
+    const daycareEl = $("gameDaycare");
+    if (daycareEl.hidden === resting) daycareEl.hidden = !resting;
+    const daycareCueEl = $("gameDaycareCue");
+    if (daycareCueEl) {
+      const cue = (F.daycare && F.daycare.restCue) || "Resting at daycare";
+      if (daycareCueEl.textContent !== cue) daycareCueEl.textContent = cue;
+    }
 
     const careShown = Math.ceil(care);
     $("gameCareOut").textContent = careShown;
@@ -3708,6 +3828,10 @@
       $("gameNextLabel").textContent = "Game over";
       $("gameNextTime").textContent = "—";
       $("gameStageBar").style.width = "0%";
+    } else if (resting) {
+      $("gameNextLabel").textContent = "Daycare";
+      $("gameNextTime").textContent = "Paused";
+      $("gameStageBar").style.width = Math.max(0, Math.min(1, g.timer / total)) * 100 + "%";
     } else if (st === "adult") {
       $("gameNextLabel").textContent = g.perfect ? "Perfect care · final form ★" : "Grown up · final form";
       $("gameNextTime").textContent = "done";
@@ -3751,7 +3875,11 @@
     const callNote = calling && g.callReason !== "mess" ? " Tap the pet to answer." : "";
     const messNote = showMess && !sick ? " Clean the mess!" : "";
     const stuffyNote = stuffyShown ? " " + STUFFY.statusNote : "";
-    if (st === "egg") {
+    if (resting) {
+      live = "IN DAYCARE"; liveCls += " daycare";
+      status = name + " is resting at daycare. Tap Resume when you are ready.";
+      statusCls += " daycare";
+    } else if (st === "egg") {
       live = "HATCHING"; liveCls += " egg";
       status = name + " is warm. Hatch in " + formatWait(g.timer) + ".";
     } else if (st === "angel") {
@@ -3805,6 +3933,26 @@
     const ageText = "Age " + formatLifespan(g.age);
     const petAgeEl = $("petAge");
     if (petAgeEl && petAgeEl.textContent !== ageText) petAgeEl.textContent = ageText;
+    // R60: the Pet screen has a Daycare card with the same clear resting and Resume cues.
+    const daycareCard = $("daycareCard");
+    if (daycareCard && daycareCard.hidden !== (st === "angel")) daycareCard.hidden = st === "angel";
+    const daycareStatusEl = $("daycareStatus");
+    if (daycareStatusEl) {
+      const text = resting
+        ? name + " is resting at daycare. Needs, age, growth and timers are paused."
+        : "Start daycare for a break. Needs, age, growth and timers pause until you resume.";
+      if (daycareStatusEl.textContent !== text) daycareStatusEl.textContent = text;
+    }
+    const daycareHintEl = $("daycareHint");
+    if (daycareHintEl) {
+      const text = resting ? "Ready when you are. Tap Resume to play again." : "Your pet rests safely. Resume any time.";
+      if (daycareHintEl.textContent !== text) daycareHintEl.textContent = text;
+    }
+    const petDaycareBtn = $("petDaycareBtn");
+    if (petDaycareBtn) {
+      const text = resting ? (DAYCARE.resumeLabel || "Resume") : (DAYCARE.enterLabel || "Start daycare");
+      if (petDaycareBtn.textContent !== text) petDaycareBtn.textContent = text;
+    }
     // R57: the Play Name button appears at hatch; the Pet screen Name button stays until the angel.
     const gameNameBtn = $("gameNameBtn");
     const canNameOnPlay = st !== "egg" && st !== "angel";
@@ -3816,13 +3964,21 @@
     if (nameEditorEl && nameEditorEl.hidden !== !nameOpen) nameEditorEl.hidden = !nameOpen;
     renderMemories();
 
-    $("gameFeed").disabled = !F.stages[st].feedAllowed || g.asleep;
+    $("gameFeed").disabled = resting || !F.stages[st].feedAllowed || g.asleep;
     // R31: Play stays enabled while awake so the refusal message can show.
-    $("gamePlay").disabled = !F.stages[st].playAllowed || g.asleep;
-    // R55: in angel state Feed and Play give way to Hatch a new egg.
+    $("gamePlay").disabled = resting || !F.stages[st].playAllowed || g.asleep;
+    // R60: in daycare Feed, Play and Daycare give way to an obvious Resume button; R55: an angel shows Hatch.
     const angelNow = st === "angel";
     const actionsEl = $("gameActions");
-    if (actionsEl.hidden !== angelNow) actionsEl.hidden = angelNow;
+    const hideActions = angelNow || resting;
+    if (actionsEl.hidden !== hideActions) actionsEl.hidden = hideActions;
+    const resumeEl = $("gameResume");
+    if (resumeEl) {
+      if (resumeEl.hidden !== !resting) resumeEl.hidden = !resting;
+      const resumeLabelEl = resumeEl.querySelector("b");
+      const resumeText = (F.daycare && F.daycare.resumeLabel) || "Resume";
+      if (resumeLabelEl && resumeLabelEl.textContent !== resumeText) resumeLabelEl.textContent = resumeText;
+    }
     const hatchEl = $("gameHatch");
     if (hatchEl.hidden !== !angelNow) hatchEl.hidden = !angelNow;
   }
@@ -3844,7 +4000,7 @@
   }
 
   function cleanMess() {
-    if (!g || !g.dirty || g.stage === "egg" || g.stage === "angel") return;
+    if (!g || g.daycare === true || !g.dirty || g.stage === "egg" || g.stage === "angel") return;
     const firstClean = markCheckpoint("clean");
     g.dirty = false;
     g.feedCount = 0;
@@ -3857,7 +4013,7 @@
   }
 
   function feed() {
-    if (!g || !F.stages[g.stage].feedAllowed || g.asleep) return;
+    if (!g || g.daycare === true || !F.stages[g.stage].feedAllowed || g.asleep) return;
     if (g.fullness + STOMACH.mealSize > STOMACH.capacity) {
       flashGame("Too full...");
       showSleepyFace();
@@ -4024,7 +4180,7 @@
   }
 
   function playWithPet() {
-    if (!g || !F.stages[g.stage].playAllowed || g.asleep) return;
+    if (!g || g.daycare === true || !F.stages[g.stage].playAllowed || g.asleep) return;
     if (rhythm) { rhythmTap(); return; } // R37: tapping Play during a round is a beat tap.
     if (care <= 0) {
       flashGame("Too weak...");
@@ -4048,7 +4204,7 @@
   }
 
   function petTap() {
-    if (!g) return;
+    if (!g || g.daycare === true) return;
     if (rhythm) { rhythmTap(); return; } // R37: tapping the pet during a round is a beat tap only.
     popPet();
     if (g.asleep) {
@@ -4077,6 +4233,7 @@
   // ---- game clock ----
   // R29: run the normal Play rules for time that passed while the page was closed.
   function applyOffline(seconds) {
+    if (!g || g.daycare === true) return 0; // R60: daycare skips offline catch-up.
     const step = OFFLINE.stepSeconds;
     offline = true;
     let left = seconds;
@@ -4101,7 +4258,7 @@
   // R13 tick order: decay -> mess -> digest -> growth -> sick -> angel -> sleep -> call.
   // simulation.js runs the tick; this page applies events and runs the UI-only timers.
   function stepGame(dt) {
-    if (g.stage === "angel") return;
+    if (g.stage === "angel" || g.daycare === true) return; // R60: daycare freezes every Play tick.
     const wasEgg = g.stage === "egg";
     const tick = Sim.step({ pet: g, care, joy }, F, dt, { offline: offline, trace: trace, random: Math.random });
     g = tick.state.pet;
@@ -4128,8 +4285,11 @@
     const dt = Number.isFinite(elapsed) ? Math.max(0, Math.min(0.1, elapsed)) : 0;
     gLast = now;
     if (!demoView.hidden || !g) { requestAnimationFrame(gameTick); return; } // pause only while Sprite demo is open (R55)
-    if (g.stage !== "angel") stepGame(dt);
-    if (g.stage !== "angel" && now - lastSave >= AUTOSAVE_MS) saveGame();
+    // R60: daycare freezes the pet: no tick, no autosave, no decay or rewards.
+    if (g.daycare !== true) {
+      if (g.stage !== "angel") stepGame(dt);
+      if (g.stage !== "angel" && now - lastSave >= AUTOSAVE_MS) saveGame();
+    }
     renderGame();
     requestAnimationFrame(gameTick);
   }
@@ -4238,6 +4398,12 @@
   if (albumBack) albumBack.addEventListener("click", () => showView(albumReturn));
   const petAlbumBtn = $("petAlbumBtn");
   if (petAlbumBtn) petAlbumBtn.addEventListener("click", () => showView("album"));
+  const gameDaycareBtn = $("gameDaycareBtn");
+  if (gameDaycareBtn) gameDaycareBtn.addEventListener("click", () => setDaycare(true));
+  const gameResume = $("gameResume");
+  if (gameResume) gameResume.addEventListener("click", () => setDaycare(false));
+  const petDaycareBtn = $("petDaycareBtn");
+  if (petDaycareBtn) petDaycareBtn.addEventListener("click", () => setDaycare(!daycareActive()));
   $("saveExportBtn").addEventListener("click", exportSaveFile);
   $("importFile").addEventListener("change", onImportFilePicked);
   $("savePreviewCancel").addEventListener("click", closeSavePreview);
@@ -4437,7 +4603,8 @@
           MESS_CALL.tip,
           "After " + F.sleep.sleepyAfterAwakeSeconds + " s awake, a " + F.sleep.sleepSeconds + " s nap: Care drains slower, Joy refills; tap to wake.",
           SLEEP_DIM.tip,
-          offlineText
+          offlineText,
+          DAYCARE.tip
         ]
       },
       {

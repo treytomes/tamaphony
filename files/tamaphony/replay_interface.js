@@ -44,15 +44,19 @@ const PERSISTED_FIELDS = Object.freeze([
   "checkpoints",
   "age",
   "memorial",
+  "daycare",
+  "daycareSince",
   "care",
   "joy",
   "savedAt",
 ]);
 
 // savedAt is saved for normal resume/offline catch-up. Explicit snapshots may
-// include it for compatibility, but the injection path ignores it.
+// include it for compatibility, but the injection path ignores it. R60: daycare
+// and daycareSince are optional in older snapshots; fixtures may add them.
+const OPTIONAL_SNAPSHOT_FIELDS = Object.freeze(["savedAt", "daycare", "daycareSince"]);
 const REQUIRED_SNAPSHOT_FIELDS = Object.freeze(
-  PERSISTED_FIELDS.filter((field) => field !== "savedAt")
+  PERSISTED_FIELDS.filter((field) => !OPTIONAL_SNAPSHOT_FIELDS.includes(field))
 );
 
 const DERIVED_FIELDS = Object.freeze(["lineage", "sprite", "grades", "perfect"]);
@@ -278,6 +282,15 @@ function parseSnapshot(snapshot, facts) {
   }
   const stagePlayedOk = checkBoolean("stagePlayed");
   const shyBonusOk = checkBoolean("shyBonus");
+  // R60: daycare fields are optional in older snapshots; keep them valid when supplied.
+  checkBoolean("daycare");
+  const daycareSinceOk = checkNumber("daycareSince", 0, 8640000000000000);
+  if (snapshot.daycare === true && snapshot.stage === "angel") {
+    fail("daycare", "must be false in stage angel");
+  }
+  if (snapshot.daycare !== true && daycareSinceOk && snapshot.daycareSince !== 0) {
+    fail("daycareSince", "must be 0 when daycare is off");
+  }
 
   if (typeof snapshot.callReason !== "string" ||
       (snapshot.callReason !== "" && !facts.attentionCall.reasons.includes(snapshot.callReason))) {
@@ -529,6 +542,8 @@ function parseSnapshot(snapshot, facts) {
     checkpoints: checkpoints,
     age: snapshot.age,
     memorial: yieldedMemorial,
+    daycare: snapshot.daycare === true,
+    daycareSince: snapshot.daycare === true ? (snapshot.daycareSince || 0) : 0,
     perfect: perfect,
   };
 

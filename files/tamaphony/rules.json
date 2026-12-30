@@ -1772,6 +1772,31 @@
       "font": "plain JavaScript",
       "tip": "Forms you raise in Play add pictures to the Discovery album on the Pet screen. It is optional and keeps new friends as silhouettes until you meet them.",
       "note": "Issue #45. The Discovery album is an optional screen opened from the Pet screen or the top menu. It tracks the unique forms the player has actually raised in Play: 3 eggs, 3 babies, 9 children, 27 teens, 78 grown-up forms and the shared secret Monarch (121 forms; 40 per lineage plus the secret family). Each form is counted once per visit when a new egg starts, the egg hatches, or the pet grows in Play; a reload, an imported or restored pet, or the Sprite demo preview never counts. repeat visits by another pet add to the same form count, and the shared Monarch form counts once for every lineage that reaches perfect care. Collection data stays local in tamaphony-collection-v1 across pets and is kept in export files and recovery copies. Each entry keeps its discovery date, visit count, lineage, traits and family progress; undiscovered forms show as silhouettes with a hidden name, and the secret form stays a surprise until it is found; family progress calls no route a failure. Existing pets and old collection lists stay compatible: old {v:1, forms} data loads with count 1 and no date, and exports and recovery copies keep the dates and counts. No Care, Joy, timer, grade, growth, sound or sprite changes (the sprite count stays 126); Sprite demo is unchanged; cache tamaphony-v51."
+    },
+    "daycare": {
+      "issue": 46,
+      "saveField": "daycare",
+      "sinceField": "daycareSince",
+      "enterLabel": "Start daycare",
+      "resumeLabel": "Resume",
+      "restCue": "Resting at daycare",
+      "returnCue": "Welcome back!",
+      "pauseNeeds": true,
+      "pauseAge": true,
+      "pauseGrowth": true,
+      "pauseTimers": true,
+      "pauseRewards": true,
+      "pauseActions": true,
+      "distinctFromSleep": true,
+      "distinctFromOffline": true,
+      "freshBaselineOnResume": true,
+      "retroactiveDecay": false,
+      "retroactiveRewards": false,
+      "persistsAcrossReload": true,
+      "optional": true,
+      "shameFree": true,
+      "tip": "Start daycare for a break. Your pet rests safely: needs, age, growth, timers and rewards pause until you tap Resume.",
+      "note": "Issue #46: daycare is an explicit, reversible break, distinct from normal sleep and offline progression. Start daycare from the Play button or the Pet screen; the pet then shows a clear resting cue and an obvious Resume button. While daycare is on, the page skips every Play tick: Care, Joy, needs, age, growth timers, stage Care sampling, digestion, sleep, sickness clock, calls, mess, stuffy and Play cooldowns, gift timers, checkpoints, memories and discovery counts all freeze, and Feed, Play, pet taps and cleaning do nothing. Daycare saves as pet fields daycare (true or false) and daycareSince (epoch ms); a reload keeps the pet in daycare and skips offline catch-up even after a long absence, so there is no retroactive decay, growth or rewards. Resume turns daycare off and starts a fresh time baseline at the current clock (savedAt is reset) so only time after Resume counts; the flash says Welcome back! and no message shames the player for taking a break. Older saves without daycare fields load normally with daycare off, existing pets stay compatible, and normal offline behavior outside daycare is unchanged (R29, R47). Egg, baby, child, teen and adult pets can rest; an angel cannot, and a new egg clears daycare. export files and recovery copies keep the daycare fields because they are part of the pet save. No gameplay numbers, grades, sounds or sprites change (the sprite count stays 126); Sprite demo is unchanged. The service worker cache is tamaphony-v52. Tested by test_daycare.js."
     }
   },
   "rules": [
@@ -2842,6 +2867,25 @@
         "existing saves and pets stay compatible; storage being unavailable keeps play working; Sprite demo and all gameplay numbers, timers, grades, sounds and sprites are unchanged (the sprite count stays 126); cache tamaphony-v51"
       ],
       "source": "save_files.js cleanCollection(), buildExport(), parseExportText(); lcd-demo.html buildAlbumForms(), recordDiscovery(), renderAlbum(), loadCollection(), saveCollection(), startGame(), evolveGame(), showView(); test_discovery_album.js"
+    },
+    {
+      "id": "R60-DAYCARE",
+      "scope": "play",
+      "when": [
+        "the player starts daycare from the Play button or the Pet screen",
+        "the page closes, reloads or reopens while the pet is in daycare",
+        "the player taps Resume"
+      ],
+      "then": [
+        "Issue #46: daycare is an explicit, reversible break, distinct from normal sleep and offline progression; the button is optional and never opens by itself",
+        "while daycare is on, all Play ticks pause: Care, Joy, needs, age, growth timers, stage Care sampling, digestion, sleep, sickness clock, calls, mess, stuffy and Play cooldowns, gift timers, checkpoints, memories and discovery counts freeze, and Feed, Play, pet taps and cleaning do nothing",
+        "daycare is saved in the pet as daycare and daycareSince; a reload or long absence keeps the pet resting and skips offline catch-up with no retroactive decay, growth or rewards",
+        "Resume turns daycare off and starts a fresh time baseline at the current clock (savedAt resets) so only time after Resume counts, with no catch-up for time spent in daycare",
+        "the resting pet shows a clear resting cue (IN DAYCARE pill and Resting at daycare badge) and an obvious Resume button; Resume flashes Welcome back! and no copy shames the player for taking a break",
+        "existing pets and older saves without daycare fields load normally with daycare off; normal offline progression outside daycare is unchanged (R29, R47); egg through adult can rest, an angel cannot, and a new egg clears daycare",
+        "export files and recovery copies keep the daycare fields; no gameplay numbers, grades, sounds or sprites change (126 sprites), and Sprite demo is unchanged; cache tamaphony-v52; tested by test_daycare.js"
+      ],
+      "source": "lcd-demo.html setDaycare(), renderGame(), loadGame(), saveGame(); simulation.js step(); replay_interface.js; test_daycare.js"
     }
   ]
 }

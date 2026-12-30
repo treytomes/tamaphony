@@ -174,10 +174,10 @@ def main():
         "R45-LIVE-AVERAGE", "R46-ADULT-WARNING", "R47-OFFLINE-GROWTH", "R48-ROOM-PROPS",
         "R49-PET-MOVEMENT", "R50-MESS-ROOM", "R51-LINE-HOME", "R52-FLOOR-ROOM",
         "R53-ALIGN-GRID", "R54-SLEEP-DIM", "R55-APP-SHELL", "R56-MESS-CALL",
-        "R57-PET-IDENTITY", "R58-SAVE-FILES", "R59-DISCOVERY-ALBUM",
+        "R57-PET-IDENTITY", "R58-SAVE-FILES", "R59-DISCOVERY-ALBUM", "R60-DAYCARE",
     ]
     check(rule_ids[-len(added_rules):] == added_rules,
-          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement, mess room, line home, floor room, align grid sleep dim, app shell, mess call, pet identity, save file and discovery album rules R19-R59")
+          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement, mess room, line home, floor room, align grid sleep dim, app shell, mess call, pet identity, save file, discovery album and daycare rules R19-R60")
     for rule in rules["rules"]:
         if rule["id"] in added_rules:
             want_scope = "both" if rule["id"] in ("R40-PATH-CHECK", "R41-PLAYTEST-PASS", "R43-ANDROID-APP", "R44-GRADE-LINE", "R55-APP-SHELL") else "play"
@@ -191,7 +191,7 @@ def main():
                 "Show the mess in the room", "A home for each pet line", "Pixel floor in the extra room",
                 "Align the screen grid with the pet pixels", "Dim the screen during sleep",
                 "Redesign the app shell for a normal Android app look", "Call after 100 dirty awake seconds",
-                "Optional pet naming", "Save files, preview and recovery copies"):
+                "Optional pet naming", "Save files, preview and recovery copies", "Voluntary daycare"):
         check(done in backlog, f"BACKLOG.md must record the done task: {done}")
     check(len(re.findall(r"- \[ \] (.+)", backlog)) == 0,
           "BACKLOG.md must not keep built ideas as open checkboxes")
@@ -1018,6 +1018,7 @@ def main():
         facts["lineHome"]["tip"],
         facts["floor"]["tip"],
         facts["grid"]["tip"],
+        facts["daycare"]["tip"],
     ]
     for phrase in expected_guide_phrases:
         check(guide_norm(phrase) in guide_text, f"Guide copy is missing or stale: {phrase[:80]}")
@@ -1055,6 +1056,7 @@ def main():
         'FLOOR.tip',
         'GRID.tip',
         'SLEEP_DIM.tip',
+        'DAYCARE.tip',
     ):
         check(token in html, f"Guide renderer must contain: {token}")
 
@@ -1173,8 +1175,8 @@ def main():
               f"lcd-demo.html or simulation.js is missing stomach, sleep, mess, call, offline, reaction, dream, trait, favorite or live average wiring: {token}")
     check('$("gamePlay").disabled = !F.stages[st].playAllowed || care <= 0 || g.asleep' not in html,
           "Play button must stay enabled under Care 30 so the refusal message can show (R31)")
-    check('$("gamePlay").disabled = !F.stages[st].playAllowed || g.asleep' in html,
-          "Play button must be disabled only for egg, angel and asleep (R31)")
+    check('$("gamePlay").disabled = resting || !F.stages[st].playAllowed || g.asleep' in html,
+          "Play button must be disabled only for egg, angel, asleep and daycare (R31, R60)")
     for field, load_expr in (("dirty", "s.dirty === true"), ("feedCount", "s.feedCount"),
                              ("messAwakeTime", "s.messAwakeTime"),
                              ("callReason", "s.callReason"), ("callTime", "s.callTime"),
@@ -1286,10 +1288,11 @@ def main():
         f"then a {call['cooldownSeconds']}-second cooldown.",
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
-        "`R01` to `R59`", "BACKLOG.md",
-        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, petMovement, messRoom, messCall, lineHome, floor, grid, sleepDim, appShell, petIdentity, saveFiles, discoveryAlbum, rulePilot, grades",
+        "`R01` to `R60`", "BACKLOG.md",
+        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, petMovement, messRoom, messCall, lineHome, floor, grid, sleepDim, appShell, petIdentity, saveFiles, discoveryAlbum, daycare, rulePilot, grades",
         "The `saveFiles` fact block records the save file format, preview, recovery copies and Android/browser handoff (Issue #44).",
         "The `discoveryAlbum` fact block records the optional discovery album (Issue #45).",
+        "The `daycare` fact block records voluntary daycare (Issue #46).",
         "The `gradeLine` fact block records the Feed-only grade line change (Issue #15), the re-graded playtest runs and the 230-second simulation rerun.",
         "The `liveAverage` fact block records the live stage average display (Issue #16).",
         "The `adultStatus` fact block records the adult warning status order (Issue #17).",
@@ -1377,7 +1380,7 @@ def main():
     for token in ("R39-MEMORY-ANGEL", "tamaphony-angels-v1", "memories.headStartJoy", "memories.maxEntries",
                   "In memory of", "gameMemory", "lifespan", "traits", "Sprite demo"):
         check(token in rules_md, f"RULES.md must describe the memories details: {token}")
-    check("`R01` to `R59`" in rules_md, "RULES.md must number the rules R01 to R59")
+    check("`R01` to `R60`" in rules_md, "RULES.md must number the rules R01 to R60")
     check("growth path check" in rules_md, "RULES.md must list growth path check in the facts")
     check("### Added in this pass (growth path check)" in rules_md,
           "RULES.md must record the growth path check pass")
@@ -1569,7 +1572,7 @@ def main():
             check(old_token not in site_android, f"site/public/android.html must not show the old download: {old_token}")
     site_sw_path = os.path.join(site_public, "sw.js")
     if os.path.isfile(site_sw_path):
-        check("tamaphony-v51" in read(site_sw_path), "site/public/sw.js must use tamaphony-v51")
+        check("tamaphony-v52" in read(site_sw_path), "site/public/sw.js must use tamaphony-v52")
     site_version_path = os.path.join(site_public, "version.json")
     if os.path.isfile(site_version_path):
         check(json.loads(read(site_version_path)).get("version") == "2.1.0",
@@ -1760,11 +1763,11 @@ def main():
           "BACKLOG.md must not keep the Android app in the open ideas")
     for token in ("files/android/", "files/tamaphony/android.html", "independent Android app", "WebView shell",
                   "no INTERNET permission", "Google Play", "Play App Signing", "PRIVACY.md",
-                  "outside the repository", "androidApp", "`R01` to `R59`", "tamaphony-2.0.0.apk", "v2.0.0",
+                  "outside the repository", "androidApp", "`R01` to `R60`", "tamaphony-2.0.0.apk", "v2.0.0",
                   "tamaphony-2.1.0.apk", "v2.1.0", "build_web.py", "test_web_build.py", "web.yml", "--sync-site"):
         check(token in readme, f"README is missing the Android app fact: {token!r}")
-    check('"./android.html"' in sw and "tamaphony-v51" in sw,
-          "sw.js must cache ./android.html under tamaphony-v51")
+    check('"./android.html"' in sw and "tamaphony-v52" in sw,
+          "sw.js must cache ./android.html under tamaphony-v52")
     for token in ('id="gameAndroidLink"', 'href="android.html"', ".in-android-app .game-android"):
         check(token in html, f"lcd-demo.html must contain: {token}")
 
@@ -2309,7 +2312,7 @@ def main():
                   "prefers-reduced-motion: reduce", "visual only", "no sprite is added", "126",
                   "Sprite demo is unchanged"):
         check(token in r52_text, f"R52-FLOOR-ROOM must state: {token}")
-    for token in ('id="gameLcd" data-props="0" data-lineage="dawn" data-bowl="0" data-pillow="0" data-ball="0" data-asleep="0"',
+    for token in ('id="gameLcd" data-props="0" data-lineage="dawn" data-bowl="0" data-pillow="0" data-ball="0" data-asleep="0" data-daycare="0"',
                   '<!-- R52: pixel floor strip along the bottom of the room, with a bowl (Feed), pillow (nap) and ball (Play) (visual only). -->',
                   'class="game-floor" id="gameFloor" aria-hidden="true"',
                   '<svg class="floor-strip" viewBox="0 0 44 5" preserveAspectRatio="none" aria-hidden="true">',
@@ -2328,8 +2331,8 @@ def main():
                   '@media (prefers-reduced-motion: reduce) { .game-lcd[data-ball="1"] .floor-ball { animation: none; } }',
                   "const FLOOR = F.floor;", "let bowlTimer = 0;",
                   "// R52: floor items are visual only: a food bowl after Feed, a pillow while asleep and a ball during a rhythm round.",
-                  'const showBowl = bowlTimer > 0 && st !== "egg" && st !== "angel";',
-                  "const showPillow = asleep;", 'const showBall = !!rhythm && st !== "egg" && st !== "angel";',
+                  'const showBowl = !resting && bowlTimer > 0 && st !== "egg" && st !== "angel";',
+                  "const showPillow = asleep;", 'const showBall = !resting && !!rhythm && st !== "egg" && st !== "angel";',
                   'lcd.dataset.bowl = showBowl ? "1" : "0";', 'lcd.dataset.pillow = showPillow ? "1" : "0";',
                   'lcd.dataset.ball = showBall ? "1" : "0";',
                   "bowlTimer = FLOOR.bowlSeconds; // R52: the food bowl shows for a moment after an accepted Feed.",
@@ -2409,7 +2412,7 @@ def main():
                   "rhythm dots", "care meter", "corner badges", "visual only", "no sprite is added", "126",
                   "Sprite demo is unchanged"):
         check(token in r53_text, f"R53-ALIGN-GRID must state: {token}")
-    for token in ('id="gameLcd" data-props="0" data-lineage="dawn" data-bowl="0" data-pillow="0" data-ball="0" data-asleep="0"',
+    for token in ('id="gameLcd" data-props="0" data-lineage="dawn" data-bowl="0" data-pillow="0" data-ball="0" data-asleep="0" data-daycare="0"',
                   "/* R53: the Play screen grid is one pet pixel per cell, lined up with the pet's resting pixels (visual only). */",
                   ".game-lcd::after {",
                   "background-size: var(--px, 12px) var(--px, 12px);",
@@ -2513,7 +2516,7 @@ def main():
                   "no sleep timer, Care, Joy, grade, growth, save field, sound or sprite change",
                   "no sprite is added", "126", "Sprite demo is unchanged"):
         check(token in r54_text, f"R54-SLEEP-DIM must state: {token}")
-    for token in ('data-props="0" data-lineage="dawn" data-bowl="0" data-pillow="0" data-ball="0" data-asleep="0">',
+    for token in ('data-props="0" data-lineage="dawn" data-bowl="0" data-pillow="0" data-ball="0" data-asleep="0" data-daycare="0">',
                   "/* R54: the screen dims during sleep (visual only). The night veil sits above the pet and below the Zzz mark and care meter. */",
                   ".game-lcd::before {",
                   "z-index: 3; pointer-events: none;",
@@ -2788,7 +2791,7 @@ def main():
     for token in ("R56-MESS-CALL", "messCall", "Issue #30", "messAwakeTime", "hungry > mess > bored",
                   "tamaphony-v48"):
         check(token in readme, f"README must describe the mess call: {token}")
-    check("tamaphony-v51" in sw, "sw.js must use the current cache tamaphony-v51")
+    check("tamaphony-v52" in sw, "sw.js must use the current cache tamaphony-v52")
 
     # ---- Optional pet naming (R57, Issue #43) -----------------------------
     pet_identity = facts.get("petIdentity", {})
@@ -2988,6 +2991,82 @@ def main():
                   "silhouettes", "secret", "surprise", "family progress", "failure",
                   "tamaphony-collection-v1", "test_discovery_album.js", "126", "tamaphony-v51"):
         check(token in readme, f"README must describe the discovery album: {token}")
+
+    # ---- Voluntary daycare (R60, Issue #46) ---------------------------------
+    daycare_facts = facts.get("daycare", {})
+    for key in ("issue", "saveField", "sinceField", "enterLabel", "resumeLabel",
+                "restCue", "returnCue", "pauseNeeds", "pauseAge", "pauseGrowth",
+                "pauseTimers", "pauseRewards", "pauseActions", "distinctFromSleep",
+                "distinctFromOffline", "freshBaselineOnResume", "retroactiveDecay",
+                "retroactiveRewards", "persistsAcrossReload", "optional", "shameFree",
+                "tip", "note"):
+        check(key in daycare_facts, f"daycare fact is missing {key}")
+    check(daycare_facts.get("issue") == 46, "daycare must record Issue #46")
+    check(daycare_facts.get("saveField") == "daycare" and daycare_facts.get("sinceField") == "daycareSince",
+          "daycare must save as daycare and daycareSince")
+    for key in ("pauseNeeds", "pauseAge", "pauseGrowth", "pauseTimers", "pauseRewards",
+                "pauseActions", "distinctFromSleep", "distinctFromOffline",
+                "freshBaselineOnResume", "persistsAcrossReload", "optional", "shameFree"):
+        check(daycare_facts.get(key) is True, f"daycare.{key} must be true")
+    check(daycare_facts.get("retroactiveDecay") is False and daycare_facts.get("retroactiveRewards") is False,
+          "daycare must not grant retroactive decay or rewards")
+    for token in ("Issue #46", "explicit", "reversible", "distinct", "sleep", "offline",
+                  "freeze", "Care", "Joy", "age", "growth", "timers", "rewards", "reload",
+                  "long absence", "retroactive", "fresh time baseline", "savedAt", "Welcome back!",
+                  "shame", "Older saves", "existing pets", "new egg", "export", "recovery",
+                  "Sprite demo", "126", "tamaphony-v52", "test_daycare.js", "Resume", "resting"):
+        check(token in daycare_facts.get("note", ""), f"daycare.note must state: {token}")
+    for token in ("Start daycare", "Resume", "Resting at daycare", "Welcome back!"):
+        check(token in json.dumps(daycare_facts, ensure_ascii=False), f"daycare facts must state: {token}")
+    r60 = next((r for r in rules["rules"] if r["id"] == "R60-DAYCARE"), {})
+    r60_text = json.dumps(r60, ensure_ascii=False)
+    check(r60.get("scope") == "play", "R60-DAYCARE must have scope play")
+    for token in ("R60-DAYCARE", "Issue #46", "explicit", "reversible", "distinct", "sleep",
+                  "offline", "freeze", "Care", "Joy", "age", "growth", "timers", "rewards",
+                  "daycareSince", "reload", "long absence", "retroactive", "Resume",
+                  "fresh time baseline", "Welcome back!", "shame", "existing pets", "older saves",
+                  "new egg", "export", "recovery", "Sprite demo", "126", "tamaphony-v52",
+                  "test_daycare.js"):
+        check(token in r60_text, f"R60-DAYCARE must state: {token}")
+    for token in ("pet.daycare === true", "R60"):
+        check(token in sim_src, f"simulation.js must freeze a daycare pet: {token}")
+    for token in ("daycare", "daycareSince", "OPTIONAL_SNAPSHOT_FIELDS"):
+        check(token in replay_src, f"replay_interface.js must carry optional daycare snapshot fields: {token}")
+    for token in ('id="gameDaycareBtn"', 'id="gameResume"', 'id="daycareCard"', 'id="petDaycareBtn"',
+                  'id="gameDaycare"', 'data-daycare="0"', 'function setDaycare(on, opts)',
+                  'function daycareActive()', 'g.daycare === true', 'g.daycare = true;',
+                  'g.daycare = false;', 'daycare: pet.daycare === true', 'daycare: false,',
+                  'daycare = s.daycare === true', '|| g.daycare === true', 'if (g.daycare !== true)',
+                  'if (g.stage === "angel" || g.daycare === true) return;',
+                  'if (!g || g.daycare === true) return 0;', 'DAYCARE.tip', 'Resting at daycare',
+                  'Welcome back!', 'IN DAYCARE', 'Tap Resume when you are ready.', '"Paused"',
+                  'resting', 'daycareCard.hidden', 'action.daycare', 'action.resume', '.g-daycare',
+                  '.game-lcd[data-daycare="1"] .gmsg'):
+        check(token in html, f"lcd-demo.html must implement the daycare wiring: {token}")
+    check('data-daycare="1"' in html, "lcd-demo.html must style the daycare resting cue")
+    test_daycare_src = read(os.path.join(HERE, "test_daycare.js"))
+    for token in ("freezes needs, age, growth, timers and rewards", "rewards wait until Resume",
+                  "persists across close/reopen with a fresh time baseline", "long absence",
+                  "repeated toggles", "normal offline behavior outside daycare is unchanged",
+                  "existing pets stay compatible", "clear resting and return cues, resume is obvious",
+                  "never shames", "no retroactive", "egg through adult"):
+        check(token in test_daycare_src, f"test_daycare.js must test: {token}")
+    check("test_daycare.js" in web_workflow, "the web workflow must run test_daycare.js")
+    check("### Started in this pass (daycare, Issue #46)" in rules_md,
+          "RULES.md must record the daycare pass")
+    for token in ("R60-DAYCARE", "daycare", "Issue #46", "explicit", "reversible", "distinct",
+                  "sleep", "offline", "freeze", "long absence", "retroactive",
+                  "fresh time baseline", "Welcome back!", "shame", "Resume", "resting",
+                  "existing pets", "test_daycare.js", "tamaphony-v52", "126"):
+        check(token in rules_md, f"RULES.md must describe the daycare details: {token}")
+    check("Voluntary daycare" in backlog and
+          "[#46](https://github.com/treytomes/tamaphony/issues/46)" in backlog,
+          "BACKLOG.md must record the daycare task with Issue #46")
+    for token in ("R60-DAYCARE", "daycare", "Issue #46", "explicit", "reversible", "distinct",
+                  "sleep", "offline", "freeze", "long absence", "retroactive",
+                  "fresh time baseline", "Welcome back!", "shame", "test_daycare.js",
+                  "tamaphony-v52", "126"):
+        check(token in readme, f"README must describe the daycare: {token}")
 
     return report()
 

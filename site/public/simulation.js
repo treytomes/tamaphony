@@ -428,6 +428,8 @@
     const next = cloneState(state);
     const pet = next.pet;
     const events = [];
+    // R60: daycare freezes the whole pet: no tick, no events and no time passing.
+    if (pet.daycare === true) return { state: next, events };
     // R56: dirty awake time is optional in older states and capped at the threshold.
     if (!Number.isFinite(pet.messAwakeTime)) pet.messAwakeTime = 0;
     pet.messAwakeTime = Math.max(0, Math.min(facts.mess.callAfterAwakeSeconds || 0, pet.messAwakeTime));
