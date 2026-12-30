@@ -48,6 +48,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout HEAD -- .github/workflows/web.yml
           rm -rf files/tamaphony/__pycache__
           git rm -q .github/workflows/publish-issue49.yml
           git add -A
