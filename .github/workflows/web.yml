@@ -62,6 +62,9 @@ jobs:
       - name: Test gentle Ball play
         run: node files/tamaphony/test_gentle_play.js
 
+      - name: Test multiple local pet profiles
+        run: node files/tamaphony/test_pet_profiles.js
+
       - name: Audit rules, web sources and site/public
         run: python3 files/tamaphony/audit_rules.py
 
