@@ -24,6 +24,18 @@ jobs:
           git apply --binary /tmp/hobby48.patch
           python3 files/tamaphony/build_sprites.py
           python3 files/tamaphony/build_web.py --sync-site
+      - name: Stage the hobby workflow step for the audit
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('.github/workflows/web.yml')
+          s = p.read_text()
+          old = '      - name: Audit rules, web sources and site/public\n'
+          new = '      - name: Test the adult painting hobby\n        run: node files/tamaphony/test_hobby.js\n\n' + old
+          assert old in s
+          p.write_text(s.replace(old, new, 1))
+          PY
       - name: Run checks
         run: |
           set -euo pipefail
