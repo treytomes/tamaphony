@@ -22,8 +22,8 @@ jobs:
       - name: Download and apply the pet history patch
         run: |
           set -euo pipefail
-          curl -fsSL "https://envs.sh/D8Z5cqnV.xz" -o /tmp/history53.patch.xz
-          echo "71f0ca78fbf8e29b6212f19ddd4db89ce95582cdea2c07dd2960adeb63b4fb1c  /tmp/history53.patch.xz" | sha256sum -c -
+          curl -fsSL "https://envs.sh/PQLDWHOo.xz" -o /tmp/history53.patch.xz
+          echo "2c9b5ea1acc02bb16834d3998d89a0a44556cd31ce4021f93178560a8f4987d1  /tmp/history53.patch.xz" | sha256sum -c -
           xz -dc /tmp/history53.patch.xz > /tmp/history53.patch
           git apply --binary /tmp/history53.patch
           python3 files/tamaphony/build_sprites.py
@@ -57,6 +57,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           rm -rf files/tamaphony/__pycache__
           git rm -q .github/workflows/publish-issue53.yml
+          git checkout -- .github/workflows/web.yml
           git add -A
           git commit -m "Remember a bounded history of meaningful experiences for each living pet (#53)"
           git push origin HEAD:main
