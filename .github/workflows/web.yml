@@ -59,6 +59,9 @@ jobs:
       - name: Test the interactive room toy
         run: node files/tamaphony/test_room_toy.js
 
+      - name: Test gentle Ball play
+        run: node files/tamaphony/test_gentle_play.js
+
       - name: Audit rules, web sources and site/public
         run: python3 files/tamaphony/audit_rules.py
 
