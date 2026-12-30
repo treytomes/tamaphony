@@ -26,28 +26,57 @@ jobs:
           python3 files/tamaphony/build_web.py --sync-site
       - name: Run checks
         run: |
-          set -euo pipefail
-          python3 files/tamaphony/test_web_build.py
-          python3 files/tamaphony/test_android_page.py
-          python3 files/tamaphony/test_android_page_browser.py
-          node files/tamaphony/test_care_history.js
-          node files/tamaphony/test_simulation.js
-          node files/tamaphony/test_replay.js
-          node files/tamaphony/test_trace.js
-          node files/tamaphony/test_r20_rule.js
-          node files/tamaphony/test_gameplay.js
-          node files/tamaphony/test_save_files.js
-          node files/tamaphony/test_discovery_album.js
-          node files/tamaphony/test_daycare.js
-          python3 files/tamaphony/audit_rules.py
-          python3 files/tamaphony/build_web.py --check
+          set +e
+          (
+            set -euo pipefail
+            echo "== test_web_build"
+            python3 files/tamaphony/test_web_build.py
+            echo "== test_android_page"
+            python3 files/tamaphony/test_android_page.py
+            echo "== test_android_page_browser"
+            python3 files/tamaphony/test_android_page_browser.py
+            echo "== test_care_history"
+            node files/tamaphony/test_care_history.js
+            echo "== test_simulation"
+            node files/tamaphony/test_simulation.js
+            echo "== test_replay"
+            node files/tamaphony/test_replay.js
+            echo "== test_trace"
+            node files/tamaphony/test_trace.js
+            echo "== test_r20_rule"
+            node files/tamaphony/test_r20_rule.js
+            echo "== test_gameplay"
+            node files/tamaphony/test_gameplay.js
+            echo "== test_save_files"
+            node files/tamaphony/test_save_files.js
+            echo "== test_discovery_album"
+            node files/tamaphony/test_discovery_album.js
+            echo "== test_daycare"
+            node files/tamaphony/test_daycare.js
+            echo "== audit_rules"
+            python3 files/tamaphony/audit_rules.py
+            echo "== build_web check"
+            python3 files/tamaphony/build_web.py --check
+          ) > /tmp/checks.log 2>&1
+          rc=$?
+          cat /tmp/checks.log
+          if [ "$rc" -ne 0 ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            cp /tmp/checks.log .issue46-checks.log
+            git checkout -B issue-46-debug
+            git add -f .issue46-checks.log
+            git commit -m "Record issue 46 publish check log"
+            git push -f origin HEAD:refs/heads/issue-46-debug
+            exit 1
+          fi
       - name: Commit and push without helper files
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -- .github/workflows/android.yml .github/workflows/web.yml
-          rm -rf files/tamaphony/__pycache__
+          rm -rf files/tamaphony/__pycache__ .issue46-checks.log
           git rm -q .github/workflows/publish-issue46.yml
           git add -A
           git commit -m "Add voluntary daycare for safe breaks (#46)"
