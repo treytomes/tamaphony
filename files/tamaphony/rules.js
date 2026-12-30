@@ -1879,6 +1879,36 @@ window.TamaphonyRules = {
       "noMistakes": true,
       "tip": "When the pet grows up, Start painting on the Pet screen starts a calm hobby: the pet paints 3 strokes on its own and finishes for +5 Joy. Every 3 finished paintings adds a keepsake. You can pause any time with no penalty.",
       "note": "Issue #48: adult pets get a first repeatable hobby, Painting (R61-HOBBY). The Pet screen shows a Hobby: Painting card only for adult forms; all adult forms and the Monarch stay playable. Start painting begins a calm 9-second picture: the pet paints 3 strokes by itself, one every 3 seconds, and the room shows an easel with the picture growing while the pet dabs and pops. The child can watch or pause any time with no score, no mistake, no failure and no penalty. A finished painting adds +5 Joy once (capped at 100), counts one finished painting and resets the canvas; every 3 finished paintings earns a keepsake, shown on the card as Keepsake: First painting with a star and the keepsake count. Painting advances only while the page is open and the pet is an awake, healthy adult with no Play round and no daycare; sleeping, sickness, a Play round or daycare pauses the painting, and it resumes from the same stroke. Pause painting keeps the stroke progress and Keep painting continues; Feed, Play and normal care still work, so an interruption returns to normal care at any time with no penalty. Progress saves on the pet as hobby with active, progress and sessions; a reload keeps mid-painting progress and never grants a duplicate reward or a retroactive painting; the hobby does not run during offline catch-up. There is no daily streak or required return. Older saves and existing pets without hobby load cleanly with 0 paintings, export files and recovery copies keep the hobby fields, a new egg and the angel clear active progress, and Sprite demo, the evolution tree, grades, sounds and sprites are unchanged (126 sprites). Core play stays offline-first with no network. The service worker cache is tamaphony-v53. Tested by test_hobby.js."
+    },
+    "petProfiles": {
+      "issue": 51,
+      "version": 1,
+      "storageKey": "tamaphony-profiles-v1",
+      "activeSaveKey": "tamaphony-pet-v1",
+      "activeMemoriesKey": "tamaphony-angels-v1",
+      "sharedCollectionKey": "tamaphony-collection-v1",
+      "maxProfiles": 8,
+      "oneActive": true,
+      "inactiveFrozen": true,
+      "resumeBaseline": "switch",
+      "profileMemories": true,
+      "sharedDiscoveries": true,
+      "migratesSingleSave": true,
+      "switchPreview": true,
+      "switchKeepsBothPets": true,
+      "recoverOtherProfiles": true,
+      "offlineFirst": true,
+      "plainJavaScript": true,
+      "font": "plain JavaScript",
+      "title": "My pets",
+      "activeLabel": "Playing now",
+      "switchTitle": "Switch to {name}?",
+      "confirmLabel": "Switch pet",
+      "cancelLabel": "Cancel",
+      "fullMessage": "My pets is full. Choose a pet to play with.",
+      "previewNote": "Both pets stay safe. {current} waits until you come back.",
+      "tip": "Each pet is kept in its own safe slot. Pick a portrait to preview a switch; nothing changes until you choose Switch pet.",
+      "note": "Issue #51: local pet profiles (R64-PET-PROFILES). Each pet has its own profile slot in tamaphony-profiles-v1 (version 1, up to 8 profiles) keyed by a stable slot id, while tamaphony-pet-v1 and tamaphony-angels-v1 stay mirrors of the active slot and tamaphony-collection-v1 stays shared across all pets. On open, a single existing save (including legacyKey saves) migrates into one profile slot without losing pet fields, petId, name, memories, daycare, hobby or collection. The active pet runs normally; inactive pets are suspended with their saved state and no offline catch-up. Switching first suspends the current pet, sets the destination savedAt to now, shows a preview of both pets by portrait and name, and changes nothing unless the player chooses Switch pet (Cancel or Escape changes nothing); switching never replaces or deletes either pet. A picked egg adds a new pet profile and keeps the current pet safe; Start fresh replaces the current pet inside its own slot. Each profile keeps its own memory list; an ungiven memory gives its head start to the next new egg in the active profile and comes along to a new profile, while the Discovery album stays shared. Save files and recovery copies work on the active profile and never disturb other profiles; a pending write only restores the active slot. Older saves and existing pets stay compatible, core play stays offline-first in plain JavaScript, the sprite count stays 126, and Sprite demo, grades, sounds and gameplay numbers stay unchanged. Cache tamaphony-v56; tested by test_pet_profiles.js."
     }
   },
   "rules": [
@@ -1889,12 +1919,12 @@ window.TamaphonyRules = {
         "Play opens with no valid save, the player clicks Start fresh, or the player picks an egg button"
       ],
       "then": [
-        "clear the old saved pet when the player starts fresh or picks an egg",
+        "start fresh replaces the current pet inside its own profile slot; a picked egg adds a new pet profile and keeps the current pet safe (R64); other pets stay in My pets",
         "create stage egg with the chosen egg sprite",
         "timer = stages.egg.playSeconds",
         "care = gauges.care.playStart and joy = gauges.joy.playStart",
         "reset route, grades, averages, sick clock, mess, call, stomach, stuffy, sleep state, the Play cooldown (R42), checkpoint flags (R38), any rhythm round (R37) and the R39 memory card",
-        "if a remembered angel has not given a head start yet, the newest such memory gives it to this egg once: joy starts at gauges.joy.playStart + memories.headStartJoy (5), capped at gauges.joy.max (100), the memory is marked as given, and the flash area shows 'In memory of <name>! +5 Joy' instead of 'An egg!' (R39)",
+        "if a remembered angel in the active profile has not given a head start yet, the newest such memory gives it to this egg once: joy starts at gauges.joy.playStart + memories.headStartJoy (5), capped at gauges.joy.max (100), the memory is marked as given, and the flash area shows 'In memory of <name>! +5 Joy' instead of 'An egg!' (R39, R64)",
         "save the new egg and play the fresh or egg voice",
         "reset messAwakeTime := 0 and end any mess call"
       ],
@@ -2164,7 +2194,7 @@ window.TamaphonyRules = {
         "missing or invalid checkpoint flags load as false, and an egg save clears them, so a loaded pet still gets each celebration once (R38)",
         "missing or invalid savedAt loads with no offline progress",
         "invalid saves are ignored and Play starts a new Dawn egg",
-        "Start fresh removes the save; load restores the saved pet, applies offline progress (R29) for the time since savedAt, saves once and shows a welcome message",
+        "Start fresh replaces the pet inside its active profile slot; load restores the saved active profile pet, applies offline progress (R29) for the time since savedAt, saves once and shows a welcome message (R64)",
         "a rhythm round is not saved: loading or reloading starts no active round (R37)",
         "the R39 angel memory list is saved under memories.storageKey (tamaphony-angels-v1) and checked on load: bad JSON, a wrong version, a bad list or bad entries are ignored or dropped; a missing list loads as empty",
         "the save also stores messAwakeTime (dirty awake seconds for R56, 0 to 100); older saves load 0, and egg or angel saves load 0"
@@ -2591,7 +2621,7 @@ window.TamaphonyRules = {
         "each memory starts as not given; when a new egg starts, the newest memory that has not given a head start yet gives it to that egg once: joy starts at gauges.joy.playStart + memories.headStartJoy (70 + 5 = 75, capped at 100), the memory is marked as given and saved, and the flash area (#gameMsg) shows 'In memory of <name>! +5 Joy' instead of 'An egg!'",
         "each memory gives a head start to one egg only; other memories stay in the list; an egg with no ungiven memory starts with joy = gauges.joy.playStart (70) and the normal 'An egg!' flash",
         "while the egg is on screen, the memory card (#gameMemory) shows 'In memory of <name> (lived <lifespan>). Traits: <traits>. This egg starts with +5 Joy.'; the card hides at hatch and does not show on later stages",
-        "the memory list is validated on load: bad JSON, a wrong version, a bad list or bad entries are ignored or dropped; a missing list loads as empty; the list stays when Start fresh or an egg button clears the saved pet",
+        "the memory list is validated on load: bad JSON, a wrong version, a bad list or bad entries are ignored or dropped; a missing list loads as empty; each profile keeps its own memory list; Start fresh keeps the active profile list and a picked egg starts a new profile with only the used memory (R64)",
         "the pet save also stores age (seconds since the new egg, for lifespan) and memorial (the honored memory while the pet is an egg) (R17); older saves with no age estimate it from the stage timers and load with no memorial",
         "when offline catch-up makes a pet an angel (R29), it adds one memory the same way, with no flash or sound, and catch-up stops at the angel; starting the next egg is the only rule that gives the head start",
         "memories change no Care, grade, timer or sound; the +5 starting Joy is the only number change; a fresh egg without a memory is unchanged; Sprite demo has none (R18)"
@@ -3025,6 +3055,27 @@ window.TamaphonyRules = {
         "no save field, sound or sprite is added (126 sprites), reduced motion turns the ball roll off, core play stays offline-first, existing pets stay compatible and Sprite demo has none; cache tamaphony-v55; tested by test_gentle_play.js"
       ],
       "source": "lcd-demo.html startGentlePlay(), gentleTap(), stopGentlePlay(), cancelGentlePlay(), gentleStep(), renderGame(), petTap(), stepGame(); simulation.js gentlePlay(); test_gentle_play.js"
+    },
+    {
+      "id": "R64-PET-PROFILES",
+      "scope": "play",
+      "when": [
+        "one or more local pets are saved, the player opens My pets on the Pet screen, or a single existing save opens for the first time",
+        "the player starts a new egg, switches pets, imports or restores a save, or reloads the page"
+      ],
+      "then": [
+        "Issue #51: each pet has its own profile slot in tamaphony-profiles-v1 (version 1, max 8); one slot is active",
+        "tamaphony-pet-v1 and tamaphony-angels-v1 mirror the active slot; tamaphony-collection-v1 stays shared across every profile",
+        "a single existing save migrates into one profile slot without data loss, keeping pet, petId, name, memories, daycare, hobby and shared collection",
+        "My pets lists every pet by portrait and name; the active pet is marked Playing now",
+        "selecting another pet shows a preview with both pets by portrait and name; Cancel is first and changes nothing; only Switch pet switches",
+        "switching freezes the current pet and resets the destination savedAt to now, so inactive elapsed time is never caught up and both pets stay safe; switching never replaces or deletes a pet",
+        "a picked egg adds a new pet profile and keeps the current pet; Start fresh replaces the current pet inside its own slot; both ask first while the pet is alive",
+        "each profile keeps its own memory list; a switched profile shows and uses only its own memories; the Discovery album stays shared across profiles",
+        "save files, recovery copies and pending-write recovery update only the active profile and leave other profiles safe",
+        "older saves and existing pets stay compatible, core play stays offline-first in plain JavaScript, all gameplay numbers, timers, grades, sounds and sprites stay unchanged (126 sprites), Sprite demo is unchanged; cache tamaphony-v56; tested by test_pet_profiles.js"
+      ],
+      "source": "lcd-demo.html readProfilesStore(), normalizeProfileStore(), saveGame(), loadGame(), startGame(), renderProfiles(), openProfileSwitchPreview(), switchToProfile(), recoverPendingWrite(), replaceWithCandidate(); test_pet_profiles.js"
     }
   ]
 };

@@ -203,7 +203,9 @@ function factsAndPageWiring() {
   assertTrue(/prefers-reduced-motion:\s*reduce[\s\S]*data-gentle="1"[\s\S]*floor-ball[\s\S]*animation:\s*none/.test(HTML),
     "reduced motion turns the ball roll off");
   assertTrue(HTML.includes(GENTLE.tip), "the Guide Play card reuses the gentle play tip");
-  assertTrue(SW.includes('const CACHE = "tamaphony-v55";'), "the offline cache moves to tamaphony-v55");
+  const cacheName = (/const CACHE = "(tamaphony-v\d+)"/.exec(SW) || [])[1] || "";
+  assertTrue(/^tamaphony-v\d+$/.test(cacheName) && cacheName >= "tamaphony-v55",
+    "the offline cache moves to tamaphony-v55 or newer");
   assertEqual(MANIFEST.sprites.length, 126, "no sprite is added");
   assertTrue(typeof Sim.gentlePlay === "function", "simulation.js exports gentlePlay()");
 }

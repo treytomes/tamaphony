@@ -1078,6 +1078,7 @@ def build_demo_options():
     checkpoints = FACTS["checkpoints"]
     memories = FACTS["memories"]
     pet_identity = FACTS["petIdentity"]
+    pet_profiles = FACTS["petProfiles"]
     mess_call = FACTS["messCall"]
     play_feed_joy = FACTS["play"]["feed"]["joyGain"]
 
@@ -1212,6 +1213,7 @@ def build_demo_options():
                 checkpoints["tip"],
                 memories["tip"],
                 pet_identity["tip"],
+                pet_profiles["tip"],
                 FACTS["hobby"]["tip"],
             ],
         ),

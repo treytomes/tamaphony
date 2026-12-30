@@ -131,6 +131,7 @@ def main():
     stomach = facts["stomach"]
     stuffy = facts["stuffy"]
     gentle_play = facts["gentlePlay"]
+    pet_profiles = facts.get("petProfiles", {})
     rhythm = facts["rhythm"]
     play_limit = facts["playLimit"]
     checkpoints = facts["checkpoints"]
@@ -176,10 +177,10 @@ def main():
         "R49-PET-MOVEMENT", "R50-MESS-ROOM", "R51-LINE-HOME", "R52-FLOOR-ROOM",
         "R53-ALIGN-GRID", "R54-SLEEP-DIM", "R55-APP-SHELL", "R56-MESS-CALL",
         "R57-PET-IDENTITY", "R58-SAVE-FILES", "R59-DISCOVERY-ALBUM", "R60-DAYCARE",
-        "R61-HOBBY", "R62-ROOM-TOY", "R63-GENTLE-PLAY",
+        "R61-HOBBY", "R62-ROOM-TOY", "R63-GENTLE-PLAY", "R64-PET-PROFILES",
     ]
     check(rule_ids[-len(added_rules):] == added_rules,
-          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement, mess room, line home, floor room, align grid sleep dim, app shell, mess call, pet identity, save file, discovery album, daycare, hobby, room toy and gentle play rules R19-R63")
+          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement, mess room, line home, floor room, align grid sleep dim, app shell, mess call, pet identity, save file, discovery album, daycare, hobby, room toy, gentle play and pet profiles rules R19-R64")
     for rule in rules["rules"]:
         if rule["id"] in added_rules:
             want_scope = "both" if rule["id"] in ("R40-PATH-CHECK", "R41-PLAYTEST-PASS", "R43-ANDROID-APP", "R44-GRADE-LINE", "R55-APP-SHELL") else "play"
@@ -195,7 +196,8 @@ def main():
                 "Redesign the app shell for a normal Android app look", "Call after 100 dirty awake seconds",
                 "Optional pet naming", "Save files, preview and recovery copies", "Voluntary daycare",
                 "Adult hobby and keepsakes", "Make room objects interactive without crowding Play",
-                "Add a low-pressure alternative to the rhythm game"):
+                "Add a low-pressure alternative to the rhythm game",
+                "Support multiple local pet profiles with one active pet"):
         check(done in backlog, f"BACKLOG.md must record the done task: {done}")
     check(len(re.findall(r"- \[ \] (.+)", backlog)) == 0,
           "BACKLOG.md must not keep built ideas as open checkboxes")
@@ -1017,6 +1019,7 @@ def main():
         "A favorite gives +" + str(favorites["joyBonus"]) + " Joy and a happy bounce.",
         checkpoints["tip"],
         memories["tip"],
+        pet_profiles["tip"],
         call_text,
         f"After {sleep['sleepyAfterAwakeSeconds']} s awake, a {sleep['sleepSeconds']} s nap: Care drains slower, Joy refills; tap to wake.",
         facts["sleepDim"]["tip"],
@@ -1070,6 +1073,7 @@ def main():
         'DAYCARE.tip',
         'HOBBY.tip',
         'GENTLE.tip',
+        'PROFILES.tip',
     ):
         check(token in html, f"Guide renderer must contain: {token}")
 
@@ -1301,8 +1305,8 @@ def main():
         f"then a {call['cooldownSeconds']}-second cooldown.",
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
-        "`R01` to `R63`", "BACKLOG.md",
-        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, roomToy, gentlePlay, petMovement, messRoom, messCall, lineHome, floor, grid, sleepDim, appShell, petIdentity, saveFiles, discoveryAlbum, daycare, hobby, rulePilot, grades",
+        "`R01` to `R64`", "BACKLOG.md",
+        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, roomToy, gentlePlay, petMovement, messRoom, messCall, lineHome, floor, grid, sleepDim, appShell, petIdentity, petProfiles, saveFiles, discoveryAlbum, daycare, hobby, rulePilot, grades",
         "The `saveFiles` fact block records the save file format, preview, recovery copies and Android/browser handoff (Issue #44).",
         "The `discoveryAlbum` fact block records the optional discovery album (Issue #45).",
         "The `daycare` fact block records voluntary daycare (Issue #46).",
@@ -1314,6 +1318,7 @@ def main():
         "The `roomProps` fact block records the room props that grow with the pet (Issue #19).",
         "The `roomToy` fact block records the interactive potted-plant room toy (Issue #49).",
         "The `gentlePlay` fact block records the gentle Ball play (Issue #50).",
+        "The `petProfiles` fact block records local pet profiles (Issue #51).",
         "The `petMovement` fact block records the pet movement (Issue #20).",
         "The `messRoom` fact block records the mess pile on the floor of the display (Issue #21).",
         "The `messCall` fact block records the persistent mess call after 100 dirty awake seconds (Issue #30).",
@@ -1396,7 +1401,7 @@ def main():
     for token in ("R39-MEMORY-ANGEL", "tamaphony-angels-v1", "memories.headStartJoy", "memories.maxEntries",
                   "In memory of", "gameMemory", "lifespan", "traits", "Sprite demo"):
         check(token in rules_md, f"RULES.md must describe the memories details: {token}")
-    check("`R01` to `R63`" in rules_md, "RULES.md must number the rules R01 to R63")
+    check("`R01` to `R64`" in rules_md, "RULES.md must number the rules R01 to R64")
     check("growth path check" in rules_md, "RULES.md must list growth path check in the facts")
     check("### Added in this pass (growth path check)" in rules_md,
           "RULES.md must record the growth path check pass")
@@ -1588,7 +1593,7 @@ def main():
             check(old_token not in site_android, f"site/public/android.html must not show the old download: {old_token}")
     site_sw_path = os.path.join(site_public, "sw.js")
     if os.path.isfile(site_sw_path):
-        check("tamaphony-v55" in read(site_sw_path), "site/public/sw.js must use tamaphony-v55")
+        check("tamaphony-v56" in read(site_sw_path), "site/public/sw.js must use tamaphony-v56")
     site_version_path = os.path.join(site_public, "version.json")
     if os.path.isfile(site_version_path):
         check(json.loads(read(site_version_path)).get("version") == "2.1.0",
@@ -1779,11 +1784,11 @@ def main():
           "BACKLOG.md must not keep the Android app in the open ideas")
     for token in ("files/android/", "files/tamaphony/android.html", "independent Android app", "WebView shell",
                   "no INTERNET permission", "Google Play", "Play App Signing", "PRIVACY.md",
-                  "outside the repository", "androidApp", "`R01` to `R63`", "tamaphony-2.0.0.apk", "v2.0.0",
+                  "outside the repository", "androidApp", "`R01` to `R64`", "tamaphony-2.0.0.apk", "v2.0.0",
                   "tamaphony-2.1.0.apk", "v2.1.0", "build_web.py", "test_web_build.py", "web.yml", "--sync-site"):
         check(token in readme, f"README is missing the Android app fact: {token!r}")
-    check('"./android.html"' in sw and "tamaphony-v55" in sw,
-          "sw.js must cache ./android.html under tamaphony-v55")
+    check('"./android.html"' in sw and "tamaphony-v56" in sw,
+          "sw.js must cache ./android.html under tamaphony-v56")
     for token in ('id="gameAndroidLink"', 'href="android.html"', ".in-android-app .game-android"):
         check(token in html, f"lcd-demo.html must contain: {token}")
 
@@ -2808,7 +2813,7 @@ def main():
     for token in ("R56-MESS-CALL", "messCall", "Issue #30", "messAwakeTime", "hungry > mess > bored",
                   "tamaphony-v48"):
         check(token in readme, f"README must describe the mess call: {token}")
-    check("tamaphony-v55" in sw, "sw.js must use the current cache tamaphony-v55")
+    check("tamaphony-v56" in sw, "sw.js must use the current cache tamaphony-v56")
 
     # ---- Optional pet naming (R57, Issue #43) -----------------------------
     pet_identity = facts.get("petIdentity", {})
@@ -3244,7 +3249,7 @@ def main():
                   "existing pets stay compatible and core play stays offline-first",
                   "the sparkle invitation and generous hit area guide a child with kind copy",
                   "The plant rustles!", "quiet sway", "R62-ROOM-TOY", "roomToy", "44 px",
-                  "sparkle", "test_room_toy.js", "tamaphony-v55", "126"):
+                  "sparkle", "test_room_toy.js", "tamaphony-v56", "126"):
         check(token in test_room_toy_src, f"test_room_toy.js must test: {token}")
     check("test_room_toy.js" in web_workflow, "the web workflow must run test_room_toy.js")
     check("### Started in this pass (room toy, Issue #49)" in rules_md,
@@ -3263,7 +3268,7 @@ def main():
                   "sick", "daycare", "existing pets", "offline-first", "126", "Sprite demo",
                   "test_room_toy.js", "tamaphony-v54"):
         check(token in readme, f"README must describe the room toy: {token}")
-    check("tamaphony-v55" in sw, "sw.js must use the current cache tamaphony-v55")
+    check("tamaphony-v56" in sw, "sw.js must use the current cache tamaphony-v56")
 
     # ---- Gentle Ball play (R63, Issue #50) ----------------------------------
     for key in ("issue", "id", "label", "startLabel", "stopLabel", "prompt", "stages",
@@ -3352,6 +3357,93 @@ def main():
                   "existing pets", "offline-first", "126", "Sprite demo", "test_gentle_play.js",
                   "tamaphony-v55"):
         check(token in readme, f"README must describe the gentle play: {token}")
+
+    # ---- Local pet profiles (R64, Issue #51) --------------------------------
+    for key in ("issue", "version", "storageKey", "activeSaveKey", "activeMemoriesKey",
+                "sharedCollectionKey", "maxProfiles", "oneActive", "inactiveFrozen", "resumeBaseline",
+                "profileMemories", "sharedDiscoveries", "migratesSingleSave", "switchPreview",
+                "switchKeepsBothPets", "recoverOtherProfiles", "offlineFirst", "plainJavaScript",
+                "title", "activeLabel", "switchTitle", "confirmLabel", "cancelLabel", "fullMessage",
+                "previewNote", "tip", "note"):
+        check(key in pet_profiles, f"petProfiles fact is missing {key}")
+    check(pet_profiles.get("issue") == 51, "petProfiles must record Issue #51")
+    check(pet_profiles.get("version") == 1 and pet_profiles.get("maxProfiles") == 8,
+          "petProfiles must use version 1 and allow up to 8 profiles")
+    check(pet_profiles.get("storageKey") == "tamaphony-profiles-v1" and
+          pet_profiles.get("activeSaveKey") == facts["save"]["key"] and
+          pet_profiles.get("activeMemoriesKey") == memories["storageKey"] and
+          pet_profiles.get("sharedCollectionKey") == facts["saveFiles"]["collectionKey"],
+          "petProfiles must keep the active mirror keys and the shared collection key")
+    check(pet_profiles.get("oneActive") is True and pet_profiles.get("inactiveFrozen") is True and
+          pet_profiles.get("resumeBaseline") == "switch" and pet_profiles.get("profileMemories") is True and
+          pet_profiles.get("sharedDiscoveries") is True and pet_profiles.get("migratesSingleSave") is True and
+          pet_profiles.get("switchPreview") is True and pet_profiles.get("switchKeepsBothPets") is True and
+          pet_profiles.get("recoverOtherProfiles") is True and pet_profiles.get("offlineFirst") is True and
+          pet_profiles.get("plainJavaScript") is True,
+          "petProfiles must be one-active, frozen, previewed, migratable, recoverable, offline-first and plain JavaScript")
+    check(pet_profiles.get("title") == "My pets" and pet_profiles.get("activeLabel") == "Playing now" and
+          pet_profiles.get("switchTitle") == "Switch to {name}?" and pet_profiles.get("confirmLabel") == "Switch pet" and
+          pet_profiles.get("cancelLabel") == "Cancel",
+          "petProfiles must use the child-friendly My pets and switch labels")
+    for token in ("issue #51", "tamaphony-profiles-v1", "tamaphony-pet-v1", "tamaphony-angels-v1",
+                  "tamaphony-collection-v1", "legacykey", "slot", "migrates", "suspended",
+                  "no offline catch-up", "cancel", "escape", "switch pet", "never replaces or deletes",
+                  "picked egg adds a new pet profile", "start fresh replaces the current pet",
+                  "own memory list", "discovery album stays shared", "save files and recovery copies",
+                  "other profiles", "pending write", "older saves", "existing pets", "offline-first",
+                  "plain javascript", "126", "sprite demo", "tamaphony-v56", "test_pet_profiles.js"):
+        check(token in pet_profiles.get("note", "").lower(), f"petProfiles.note must state: {token}")
+    r64 = next((r for r in rules["rules"] if r["id"] == "R64-PET-PROFILES"), {})
+    r64_text = json.dumps(r64, ensure_ascii=False).lower()
+    check(r64.get("scope") == "play", "R64-PET-PROFILES must have scope play")
+    for token in ("r64-pet-profiles", "issue #51", "tamaphony-profiles-v1", "tamaphony-pet-v1",
+                  "tamaphony-angels-v1", "tamaphony-collection-v1", "one slot is active", "migrates",
+                  "without data loss", "portrait and name", "cancel", "switch pet", "savedat",
+                  "inactive elapsed time", "never replaces or deletes", "own memory list",
+                  "discovery album stays shared", "other profiles", "pending-write recovery",
+                  "offline-first", "plain javascript", "126 sprites", "sprite demo",
+                  "tamaphony-v56", "test_pet_profiles.js"):
+        check(token in r64_text, f"R64-PET-PROFILES must state: {token}")
+    for token in ('id="profilesCard"', 'id="profileList"', 'id="profileCount"', 'id="profileMsg"',
+                  'id="profileSwitch"', 'id="profileSwitchTitle"', 'id="profileSwitchCurrentImg"',
+                  'id="profileSwitchIncomingImg"', 'id="profileSwitchCancel"',
+                  'id="profileSwitchConfirm"', "function renderProfiles()",
+                  "function openProfileSwitchPreview(slotId)", "function closeProfileSwitch()",
+                  "function switchToProfile(slotId)", "function confirmProfileSwitch()",
+                  "function suspendActiveProfile(now)", "normalizeProfileStore(raw)",
+                  "PROFILES.tip", "tamaphony-profiles-v1", "stays safe in My pets",
+                  "will be replaced by a new egg from the same line", "Switch pet",
+                  "waits until you come back"):
+        check(token in html, f"lcd-demo.html must implement the pet profile wiring: {token}")
+    test_profiles_src = read(os.path.join(HERE, "test_pet_profiles.js"))
+    for token in ("factsRuleCacheAndKindWiring", "migratesExistingSingleSaveWithoutDataLoss",
+                  "newEggAddsProfileAndPreviewKeepsBothPets", "inactiveTimeIsFrozenAndIndependentProgress",
+                  "profilesKeepMemoriesSeparateAndAlbumShared", "backupAndRecoveryKeepOtherProfilesSafe",
+                  "R64-PET-PROFILES", "tamaphony-v56", "126", "Switch to Ada?", "Switch pet",
+                  "Cancel", "stays safe in My pets", "will be replaced by a new egg",
+                  "other profile", "shared Discovery album", "legacy save"):
+        check(token in test_profiles_src, f"test_pet_profiles.js must test: {token}")
+    check("test_pet_profiles.js" in web_workflow, "the web workflow must run test_pet_profiles.js")
+    check("### Started in this pass (pet profiles, Issue #51)" in rules_md,
+          "RULES.md must record the pet profiles pass")
+    for token in ("R64-PET-PROFILES", "petProfiles", "Issue #51", "tamaphony-profiles-v1",
+                  "tamaphony-pet-v1", "tamaphony-angels-v1", "tamaphony-collection-v1",
+                  "portrait and name", "Cancel first", "Switch pet", "savedAt",
+                  "inactive elapsed time", "never replaces or deletes", "own memory list",
+                  "Discovery album stays shared", "other profiles", "pending-write recovery",
+                  "older saves", "existing pets", "offline-first", "plain JavaScript", "126",
+                  "Sprite demo", "test_pet_profiles.js", "tamaphony-v56"):
+        check(token in rules_md, f"RULES.md must describe the pet profiles details: {token}")
+    check("Support multiple local pet profiles with one active pet" in backlog and
+          "[#51](https://github.com/treytomes/tamaphony/issues/51)" in backlog,
+          "BACKLOG.md must record the pet profiles task with Issue #51")
+    for token in ("R64-PET-PROFILES", "petProfiles", "Issue #51", "tamaphony-profiles-v1",
+                  "tamaphony-pet-v1", "tamaphony-angels-v1", "tamaphony-collection-v1", "My pets",
+                  "portrait and name", "Cancel", "Switch pet", "savedAt",
+                  "inactive elapsed time", "never replaces or deletes", "own memory list",
+                  "Discovery album", "other profiles", "plain JavaScript", "126", "Sprite demo",
+                  "test_pet_profiles.js", "tamaphony-v56"):
+        check(token in readme, f"README must describe the pet profiles: {token}")
 
     return report()
 

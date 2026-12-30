@@ -292,6 +292,9 @@
     display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px;
     background: #fff; border: 1px solid var(--line);
   }
+  .profile-preview-grid { grid-template-columns: 1fr 1fr; }
+  .profile-preview-side { justify-items: center; text-align: center; }
+  .profile-preview-art { width: 48px; height: 48px; object-fit: contain; image-rendering: pixelated; display: block; }
   .preview-side span { font-size: 10.5px; font-weight: 700; letter-spacing: .5px; color: #8a8168; text-transform: uppercase; }
   .preview-side b { font-size: 14px; color: var(--ink); }
   .preview-side small { font-size: 11.5px; color: #6b7280; }
@@ -840,6 +843,22 @@
   .memory-list small { font-size: 11.5px; color: #8a8168; }
   .memory-empty { margin: 0; color: #8a8168; font-size: 12px; line-height: 1.4; }
   .memory-empty[hidden] { display: none !important; }
+  .profile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
+  .profile-card {
+    display: grid; justify-items: center; gap: 2px; min-height: 96px; padding: 8px 6px;
+    font: inherit; color: var(--ink); background: #fff; border: 2px solid var(--line);
+    border-radius: 14px; cursor: pointer;
+  }
+  .profile-card:hover { background: #f8f4e8; }
+  .profile-card:focus-visible { outline: 2px solid #8466d6; outline-offset: 2px; }
+  .profile-card.active { background: #fff5dd; border-color: #e0c46a; cursor: default; }
+  .profile-card img.profile-art { width: 44px; height: 44px; object-fit: contain; image-rendering: pixelated; display: block; }
+  .profile-card b { font-size: 13px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .profile-card small { font-size: 10.5px; color: #8a8168; text-align: center; line-height: 1.2; }
+  .profile-count { font-size: 11.5px; color: #8a8168; font-weight: 600; }
+  .profile-msg { min-height: 18px; color: #365636; font-size: 12px; font-weight: 600; }
+  .profile-msg:empty { display: none; }
+  .profile-msg.bad { color: #a52a2a; }
   .pet-album-btn { justify-self: start; min-height: 44px; padding: 6px 14px; }
   #albumView { max-width: 960px; }
   #albumView .album-body { max-width: 860px; margin: 0 auto; padding: 12px 12px 32px; display: grid; gap: 12px; }
@@ -1334,6 +1353,12 @@
         <p id="gameLessonText">Learned to trust and try new things.</p>
       </div>
     </section>
+    <section class="pet-card" id="profilesCard" aria-label="My pets">
+      <div class="pet-card-head"><h2>My pets</h2><span class="profile-count" id="profileCount">1 pet</span></div>
+      <div class="profile-grid" id="profileList"></div>
+      <p class="pet-hint" id="profileHint">Each pet is kept in its own safe slot. Pick a portrait to preview a switch; nothing changes until you choose Switch pet.</p>
+      <p class="pet-line profile-msg" id="profileMsg" role="status"></p>
+    </section>
     <section class="pet-card" id="daycareCard" aria-label="Daycare">
       <div class="pet-card-head"><h2>Daycare</h2></div>
       <p class="pet-line" id="daycareStatus">Start daycare for a break. Needs, age, growth and timers pause until you resume.</p>
@@ -1394,14 +1419,14 @@
       <p class="memory-empty" id="petMemoriesEmpty">No memories yet. A pet that becomes an angel is remembered here.</p>
     </section>
     <section class="pet-card" id="newpetSection" aria-label="New egg">
-      <div class="newpet-head"><h2>Hatch a new egg</h2><small>Starts a fresh egg</small></div>
+      <div class="newpet-head"><h2>Hatch a new egg</h2><small>Adds a pet to My pets</small></div>
       <div class="game-eggs">
         <button type="button" class="btn game-egg active" data-game-egg="egg-dawn"><img src="sprites/egg-dawn.svg" alt="">Dawn</button>
         <button type="button" class="btn game-egg" data-game-egg="egg-moss"><img src="sprites/egg-moss.svg" alt="">Moss</button>
         <button type="button" class="btn game-egg" data-game-egg="egg-star"><img src="sprites/egg-star.svg" alt="">Star</button>
       </div>
-      <button type="button" class="btn fresh" id="gameFresh" title="Clears the saved pet and starts a fresh egg from the same egg line.">Start fresh</button>
-      <p class="pet-hint">Clears the saved pet. The game saves by itself.</p>
+      <button type="button" class="btn fresh" id="gameFresh" title="Replaces this pet in its slot with a fresh egg from the same egg line. Other pets stay safe.">Start fresh</button>
+      <p class="pet-hint">Dawn, Moss and Star add a new pet to My pets. Start fresh replaces this pet with a new egg from the same line. The game saves by itself.</p>
       <div class="confirm" id="newEggConfirm" role="alertdialog" aria-labelledby="newEggConfirmText" hidden>
         <p id="newEggConfirmText">Start a new egg?</p>
         <div class="confirm-buttons">
@@ -1447,7 +1472,7 @@
 <details class="guide-card" open><summary>How to play</summary><div class="guide-body"><section class="guide-section"><h3 class="guide-heading">Growth</h3><p class="guide-lead">New pets start as an egg. A full egg-to-adult run takes 3 min 10 s.</p><div class="guide-stages" aria-label="Growth stages"><span class="guide-stage"><b>Egg</b><small>10 s</small></span><span class="guide-stage"><b>Baby</b><small>30 s</small></span><span class="guide-stage"><b>Child</b><small>1 min</small></span><span class="guide-stage"><b>Teen</b><small>1 min 30 s</small></span><span class="guide-stage"><b>Adult</b></span></div></section><section class="guide-section"><h3 class="guide-heading">Getting around</h3><ul class="guide-points"><li>Use the Play, Pet and Guide tabs at the bottom; Sprite demo and the Android download are in the top menu.</li><li>Save files are in the Grown-up area in the top menu. A save file keeps your pet, memories and unlocked forms; loading shows what will change before anything is replaced.</li><li>Forms you raise in Play add pictures to the Discovery album on the Pet screen. It is optional and keeps new friends as silhouettes until you meet them.</li><li>Open the cards below for Feed, Play, growth, sleep, offline time and the room.</li></ul></section></div></details>
 <details class="guide-card" data-kind="feed"><summary>Feed</summary><div class="guide-body"><p class="guide-sub">+ care over time, + a little joy</p><ul class="guide-points"><li>Feed fills the stomach; digestion adds Care over time.</li><li>Three quick Feeds make a 12 s tummy ache: Feed gives +1 Joy instead of +3 until it passes.</li><li>Feed 3 times → mess; tap the mess to clean it.</li></ul></div></details>
 <details class="guide-card" data-kind="play"><summary>Play</summary><div class="guide-body"><p class="guide-sub">+ joy, costs a little care</p><ul class="guide-points"><li>Play starts a 3-hop rhythm toy: tap the pet or Play when it hops.</li><li>A good hit gives +10 Joy; a miss gives +4 Joy.</li><li>Play has an 8 s cooldown from the start of each round: Play is refused with "Catch your breath!" until it ends.</li><li>Ball is a calm Play choice: tap Ball, pat the pet while the ball rolls, and tap Stop any time to go back.</li><li>A pat gives +2 Joy, with 2.5 s between Joy pats and up to 6 Joy per session. Ball costs no Care and adds no sleepiness.</li><li>Ball is the calm Play choice: no timer, no hurry. Tap Ball, pat the pet while the ball rolls, and tap Stop any time to go back. Stopping takes no Joy away.</li></ul></div></details>
-<details class="guide-card"><summary>Growth, traits and memories</summary><div class="guide-body"><ul class="guide-points"><li>Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ 65, mixed ≥ 45, poor &lt; 45.</li><li>All three good → secret Monarch.</li><li>Each trait also changes one small number.</li><li>While a stage grows, the Care card shows its live stage average and grade: good ≥ 65, mixed ≥ 45, poor &lt; 45.</li><li>Each lineage has a favorite: Dawn loves the sunrise snack (Feed), Moss loves leaf chase (Play), Star loves star tag (Play).</li><li>A favorite gives +4 Joy and a happy bounce.</li><li>First Feed, first Play, first clean and first full Care each flash a one-time celebration.</li><li>Each pet that becomes an angel goes into a short memory list, and the next new egg starts with +5 Joy and an "In memory of..." flash.</li><li>Each pet has a saved name. A new egg gets a friendly default name, and you can choose Name at hatch or on the Pet screen.</li><li>When the pet grows up, Start painting on the Pet screen starts a calm hobby: the pet paints 3 strokes on its own and finishes for +5 Joy. Every 3 finished paintings adds a keepsake. You can pause any time with no penalty.</li></ul></div></details>
+<details class="guide-card"><summary>Growth, traits and memories</summary><div class="guide-body"><ul class="guide-points"><li>Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ 65, mixed ≥ 45, poor &lt; 45.</li><li>All three good → secret Monarch.</li><li>Each trait also changes one small number.</li><li>While a stage grows, the Care card shows its live stage average and grade: good ≥ 65, mixed ≥ 45, poor &lt; 45.</li><li>Each lineage has a favorite: Dawn loves the sunrise snack (Feed), Moss loves leaf chase (Play), Star loves star tag (Play).</li><li>A favorite gives +4 Joy and a happy bounce.</li><li>First Feed, first Play, first clean and first full Care each flash a one-time celebration.</li><li>Each pet that becomes an angel goes into a short memory list, and the next new egg starts with +5 Joy and an "In memory of..." flash.</li><li>Each pet has a saved name. A new egg gets a friendly default name, and you can choose Name at hatch or on the Pet screen.</li><li>Each pet is kept in its own safe slot. Pick a portrait to preview a switch; nothing changes until you choose Switch pet.</li><li>When the pet grows up, Start painting on the Pet screen starts a calm hobby: the pet paints 3 strokes on its own and finishes for +5 Joy. Every 3 finished paintings adds a keepsake. You can pause any time with no penalty.</li></ul></div></details>
 <details class="guide-card"><summary>Calls, sleep and offline time</summary><div class="guide-body"><ul class="guide-points"><li>Care or Joy under 30 → the pet calls; tap the pet to answer.</li><li>After 100 s awake with a mess, the pet calls until you clean it. A hungry call comes first, and a mess call outranks a bored call.</li><li>After 100 s awake, a 20 s nap: Care drains slower, Joy refills; tap to wake.</li><li>When the pet sleeps, the screen dims like a night light: the grid and room go soft, the Zzz mark stays visible, and the screen comes back when the pet wakes.</li><li>If the page is closed, the pet stays in its stage and its growth timers pause (up to 8 hours), but it still loses Care at 0.1 per second (10 times slower) and can become an angel while you are away.</li><li>Start daycare for a break. Your pet rests safely: needs, age, growth, timers and rewards pause until you tap Resume.</li></ul></div></details>
 <details class="guide-card"><summary>The room</summary><div class="guide-body"><ul class="guide-points"><li>Props grow with the pet: a rattle as a baby, a potted plant as a child and a window as a teen; an adult keeps all three.</li><li>When the pet is a child or older, tap the potted plant in the room: it rustles and sways for a moment. The little sparkle is your hint. A tap is harmless: Care, Joy and the pet stay the same.</li><li>When the pet is awake and healthy, it hops between a few spots near the middle and takes a short wander when happy. Movement stops during sleep and the sick blink, pauses during a rhythm round, and turns off with reduced motion.</li><li>The mess now sits on the floor of the room: tap the pile to clean it.</li><li>Each pet line has its own room: Dawn a sunrise hill, Moss a meadow with a plant, and Star a night sky with a moon and stars.</li><li>The room has a floor along the bottom: a food bowl shows during Feed, a pillow at nap time and a ball during Play.</li><li>The screen grid now matches the pet's pixels: each grid cell is one pet pixel, and the floor and props sit on the same grid.</li></ul></div></details>
 <!-- GUIDE_END -->
@@ -1775,6 +1800,33 @@
     <div class="confirm-buttons">
       <button type="button" class="btn" id="nameSkip">Skip</button>
       <button type="button" class="btn feed" id="nameSave">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="name-pop" id="profileSwitch" role="alertdialog" aria-modal="true" aria-labelledby="profileSwitchTitle" hidden>
+  <div class="name-box save-preview-box">
+    <h2 id="profileSwitchTitle">Switch pet?</h2>
+    <p class="name-hint" id="profileSwitchHint">Switching keeps both pets safe.</p>
+    <div class="preview-grid profile-preview-grid">
+      <div class="preview-side profile-preview-side">
+        <span>Playing now</span>
+        <img class="profile-preview-art" id="profileSwitchCurrentImg" src="sprites/egg-dawn.svg" alt="">
+        <b id="profileSwitchCurrent">Dawn · Egg · Dawn line</b>
+        <small id="profileSwitchCurrentMeta">0 memories</small>
+      </div>
+      <div class="preview-side profile-preview-side">
+        <span>Switch to</span>
+        <img class="profile-preview-art" id="profileSwitchIncomingImg" src="sprites/egg-dawn.svg" alt="">
+        <b id="profileSwitchIncoming">Moss · Egg · Moss line</b>
+        <small id="profileSwitchIncomingMeta">0 memories</small>
+      </div>
+    </div>
+    <p class="preview-note" id="profileSwitchNote">Both pets stay safe. The other pet waits until you come back.</p>
+    <p class="preview-error" id="profileSwitchError" role="alert" hidden></p>
+    <div class="confirm-buttons">
+      <button type="button" class="btn" id="profileSwitchCancel">Cancel</button>
+      <button type="button" class="btn feed" id="profileSwitchConfirm">Switch pet</button>
     </div>
   </div>
 </div>
@@ -2386,6 +2438,21 @@
     keepsakeMessage: "New keepsake: First painting!",
     tip: "When the pet grows up, Start painting on the Pet screen starts a calm hobby: the pet paints 3 strokes on its own and finishes for +5 Joy. Every 3 finished paintings adds a keepsake. You can pause any time with no penalty.",
   };
+  // R64: local pet profiles. Keep the page usable with an older cached rules.js.
+  const PROFILES = F.petProfiles || {
+    issue: 51,
+    version: 1,
+    storageKey: "tamaphony-profiles-v1",
+    maxProfiles: 8,
+    title: "My pets",
+    activeLabel: "Playing now",
+    switchTitle: "Switch to {name}?",
+    confirmLabel: "Switch pet",
+    cancelLabel: "Cancel",
+    fullMessage: "My pets is full. Choose a pet to play with.",
+    previewNote: "Both pets stay safe. {current} waits until you come back.",
+    tip: "Each pet is kept in its own safe slot. Pick a portrait to preview a switch; nothing changes until you choose Switch pet.",
+  };
   // R62: one room prop is a gentle contextual toy. Keep the page usable with an older cached rules.js.
   const ROOM_TOY = F.roomToy || {
     issue: 49,
@@ -2447,6 +2514,10 @@
   let recoverySeq = 0;          // R58 local recovery copy id sequence (not saved)
   let shownRecovery = [];       // R58 recovery copies currently listed (not saved)
   let petVisits = new Set();    // R59 forms already counted for the current pet visit (not saved)
+  let profiles = freshProfileStore(); // R64 local pet profiles (owner state; mirror keys follow the active slot)
+  let profileSeq = 0;                  // R64 local profile id sequence (not saved)
+  let profileSwitch = null;            // R64 profile switch preview waiting for Switch pet (not saved)
+  let profileShown = "";               // R64 profile card render cache (not saved)
   let move = { timer: 0, spot: 0, wander: null, wanderIndex: -1, step: 0 }; // R49 pet movement (visual only, not saved)
   const reducedMotionQuery = window.matchMedia
     ? window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -2518,6 +2589,78 @@
     petIdSeq += 1;
     const nonce = Math.floor(Math.random() * 0x100000000).toString(36);
     return "pet-" + Date.now().toString(36) + "-" + petIdSeq.toString(36) + "-" + nonce;
+  }
+  // R64: each pet has one profile slot. The active slot mirrors SAVE_KEY and MEM_KEY; collection stays shared.
+  function freshProfileStore() {
+    return { v: PROFILES.version || 1, activeId: "", profiles: [] };
+  }
+  function activeProfileSlot() {
+    if (!profiles || !profiles.activeId || !Array.isArray(profiles.profiles)) return null;
+    return profiles.profiles.find((slot) => slot && slot.id === profiles.activeId) || null;
+  }
+  function findProfileSlot(id) {
+    if (!id || !profiles || !Array.isArray(profiles.profiles)) return null;
+    return profiles.profiles.find((slot) => slot && slot.id === id) || null;
+  }
+  function newProfileId() {
+    profileSeq += 1;
+    const nonce = Math.floor(Math.random() * 0x100000000).toString(36);
+    return "profile-" + Date.now().toString(36) + "-" + profileSeq.toString(36) + "-" + nonce;
+  }
+  function profilePetSave(built) {
+    return buildPetSave(built.pet, built.care, built.joy, built.savedAt);
+  }
+  function normalizeProfileStore(raw) {
+    const fresh = freshProfileStore();
+    if (!raw || typeof raw !== "object" || raw.v !== fresh.v || !Array.isArray(raw.profiles)) return fresh;
+    const max = Math.max(1, PROFILES.maxProfiles || 8);
+    const seen = new Set();
+    const out = [];
+    raw.profiles.forEach((item) => {
+      if (!item || typeof item !== "object" || out.length >= max) return;
+      let id = typeof item.id === "string" ? item.id.trim().slice(0, 64) : "";
+      if (!id || seen.has(id)) id = newProfileId();
+      seen.add(id);
+      const built = buildPetFromSave(item.pet);
+      if (!built) return;
+      out.push({
+        id: id,
+        pet: profilePetSave(built),
+        memories: normalizeMemoryData(item.memories),
+        updatedAt: clampNumber(item.updatedAt, 0, 8640000000000000,
+          typeof built.savedAt === "number" ? built.savedAt : 0),
+      });
+    });
+    let activeId = typeof raw.activeId === "string" ? raw.activeId.trim() : "";
+    if (!out.some((slot) => slot.id === activeId)) activeId = out.length ? out[0].id : "";
+    return { v: fresh.v, activeId: activeId, profiles: out };
+  }
+  function readProfilesStore() {
+    const raw = storageGet(PROFILES.storageKey);
+    if (!raw) return { ok: false, store: freshProfileStore() };
+    try {
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object" || parsed.v !== (PROFILES.version || 1) ||
+          !Array.isArray(parsed.profiles)) {
+        return { ok: false, store: freshProfileStore() };
+      }
+      return { ok: true, store: normalizeProfileStore(parsed) };
+    } catch (e) {
+      return { ok: false, store: freshProfileStore() };
+    }
+  }
+  function persistProfiles() {
+    try {
+      localStorage.setItem(PROFILES.storageKey, JSON.stringify(profiles));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+  function writeMemoriesMirror(mem) {
+    try {
+      localStorage.setItem(MEMORIES.storageKey, JSON.stringify(normalizeMemoryData(mem)));
+    } catch (e) { /* storage can be blocked or full */ }
   }
   function currentPetName() {
     return g ? (g.name || shortName(g.sprite)) : "";
@@ -2621,7 +2764,7 @@
     });
     return { v: MEMORIES.version, list: list.slice(-MEMORIES.maxEntries) };
   }
-  function loadMemories() {
+  function readStoredMemories() {
     let raw;
     try { raw = localStorage.getItem(MEMORIES.storageKey); } catch (e) { return freshMemoryList(); }
     if (!raw) return freshMemoryList();
@@ -2631,9 +2774,20 @@
       return freshMemoryList();
     }
   }
+  function loadMemories() {
+    const slot = activeProfileSlot();
+    if (slot) return normalizeMemoryData(slot.memories);
+    return readStoredMemories();
+  }
   function saveMemories(mem) {
+    const clean = normalizeMemoryData(mem);
+    const slot = activeProfileSlot();
+    if (slot) {
+      slot.memories = clean;
+      persistProfiles();
+    }
     try {
-      localStorage.setItem(MEMORIES.storageKey, JSON.stringify({ v: MEMORIES.version, list: mem.list.slice(-MEMORIES.maxEntries) }));
+      localStorage.setItem(MEMORIES.storageKey, JSON.stringify(clean));
     } catch (e) {
       // Storage can be blocked or full. The game still works without a memory list.
     }
@@ -2906,21 +3060,25 @@
   }
   function saveGame() {
     if (!g || offline) return;
+    const now = Date.now();
+    const petObj = currentSaveObject(now);
+    const slot = activeProfileSlot();
+    if (slot) {
+      slot.pet = petObj;
+      slot.memories = loadMemories();
+      slot.updatedAt = now;
+    }
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify(currentSaveObject()));
+      if (slot) localStorage.setItem(PROFILES.storageKey, JSON.stringify(profiles));
+      localStorage.setItem(SAVE_KEY, JSON.stringify(petObj));
       localStorage.removeItem(LEGACY_SAVE_KEY);
     } catch (e) {
       // Storage can be blocked or full. The game still works without a save.
     }
     lastSave = performance.now();
+    renderProfiles();
   }
 
-  function clearSavedPet() {
-    try {
-      localStorage.removeItem(SAVE_KEY);
-      localStorage.removeItem(LEGACY_SAVE_KEY);
-    } catch (e) { /* ignore */ }
-  }
 
   // Read and check a saved pet. Rebuild the form from egg + stage + care route.
   // R58: returns a fresh candidate so import can validate before replacing anything.
@@ -3113,6 +3271,7 @@
     gLast = performance.now();
     lastSave = gLast;
     closeNameEditor();
+    closeProfileSwitch();
     if (plantBtn) { plantBtn.classList.remove("tapped"); plantBtn.dataset.reaction = ""; }
     clearTimeout(plantTimer);
     document.querySelectorAll(".game-egg").forEach((b) =>
@@ -3123,16 +3282,52 @@
 
   function loadGame() {
     recoverPendingWrite();
-    let raw;
-    try { raw = localStorage.getItem(SAVE_KEY) || localStorage.getItem(LEGACY_SAVE_KEY); } catch (e) { return false; }
-    if (!raw) return false;
+    const read = readProfilesStore();
+    const rawSave = storageGet(SAVE_KEY) || storageGet(LEGACY_SAVE_KEY);
+    let builtRaw = null;
+    if (rawSave) {
+      try { builtRaw = buildPetFromSave(JSON.parse(rawSave)); } catch (e) { builtRaw = null; }
+    }
+    if (read.ok && read.store.profiles.length) {
+      profiles = read.store;
+    } else if (builtRaw) {
+      // R64: migrate one existing save into its own profile slot without data loss.
+      const now = Date.now();
+      const slotId = newProfileId();
+      profiles = {
+        v: PROFILES.version || 1,
+        activeId: slotId,
+        profiles: [{
+          id: slotId,
+          pet: profilePetSave(builtRaw),
+          memories: readStoredMemories(),
+          updatedAt: now,
+        }],
+      };
+    } else if (read.ok) {
+      profiles = read.store;
+    } else {
+      profiles = freshProfileStore();
+    }
+    let slot = activeProfileSlot();
+    if (!slot) return false;
     try {
-      const built = buildPetFromSave(JSON.parse(raw));
+      // R64: an older page (or a test) can write the single-pet key directly. Adopt it into the active slot.
+      if (rawSave && builtRaw && rawSave !== JSON.stringify(slot.pet)) {
+        const now = Date.now();
+        slot.pet = profilePetSave(builtRaw);
+        slot.memories = readStoredMemories();
+        slot.updatedAt = now;
+      }
+      const built = buildPetFromSave(slot.pet);
       if (!built) return false;
+      slot.pet = profilePetSave(built);
       installPet(built);
+      writeMemoriesMirror(slot.memories);
       loadCollection(); // R59: migrate an older collection list on open without adding a visit.
       // R29: run the game clocks for time that passed while the page was closed.
       // R60: a pet in daycare skips offline catch-up, even after a long absence.
+      // R64: only the active pet is on the clock; inactive profiles wait safely in their slots.
       const away = built.savedAt === null || g.stage === "angel" || g.daycare === true
         ? 0
         : clampNumber((Date.now() - built.savedAt) / 1000, 0, OFFLINE.maxSeconds, 0);
@@ -3142,6 +3337,7 @@
         ? (DAYCARE.restCue || "Resting at daycare") + "."
         : away > 0 ? "Welcome back! " + formatAway(away) + " away." : "Welcome back!");
       renderGame();
+      renderProfiles();
       return true;
     } catch (e) {
       return false;
@@ -3237,6 +3433,32 @@
           : null) || read.store.snapshots[read.store.snapshots.length - 1];
       }
       if (snapshot) {
+        const built = buildPetFromSave(snapshot.pet);
+        if (built) {
+          const now = Date.now();
+          const readProfiles = readProfilesStore();
+          if (readProfiles.ok && readProfiles.store.profiles.length) {
+            profiles = readProfiles.store;
+            let slot = activeProfileSlot() || profiles.profiles[0];
+            slot.pet = profilePetSave(built);
+            slot.memories = normalizeMemoryData(snapshot.memories);
+            slot.updatedAt = now;
+            profiles.activeId = slot.id;
+          } else {
+            const slotId = newProfileId();
+            profiles = {
+              v: PROFILES.version || 1,
+              activeId: slotId,
+              profiles: [{
+                id: slotId,
+                pet: profilePetSave(built),
+                memories: normalizeMemoryData(snapshot.memories),
+                updatedAt: now,
+              }],
+            };
+          }
+          localStorage.setItem(PROFILES.storageKey, JSON.stringify(profiles));
+        }
         localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot.pet));
         localStorage.setItem(MEMORIES.storageKey, JSON.stringify(snapshot.memories));
         localStorage.setItem(SAVE_FILES.collectionKey, JSON.stringify(snapshot.collection));
@@ -3269,19 +3491,37 @@
     const oldLegacy = storageGet(LEGACY_SAVE_KEY);
     const oldMemories = storageGet(MEMORIES.storageKey);
     const oldCollection = storageGet(SAVE_FILES.collectionKey);
+    const oldProfiles = storageGet(PROFILES.storageKey);
+    const profilesBefore = JSON.stringify(profiles);
     const now = Date.now();
-    const petRaw = JSON.stringify(buildPetSave(candidate.pet, candidate.care, candidate.joy, now));
+    const petSave = buildPetSave(candidate.pet, candidate.care, candidate.joy, now);
+    const petRaw = JSON.stringify(petSave);
     const memoriesRaw = JSON.stringify(candidate.memories);
     const collectionRaw = JSON.stringify(candidate.collection);
+    let slot = activeProfileSlot();
+    if (!slot) {
+      const slotId = newProfileId();
+      slot = { id: slotId, pet: petSave, memories: candidate.memories, updatedAt: now };
+      profiles.profiles.push(slot);
+      profiles.activeId = slotId;
+    } else {
+      slot.pet = petSave;
+      slot.memories = candidate.memories;
+      slot.updatedAt = now;
+    }
+    const profileRaw = JSON.stringify(profiles);
     try {
       localStorage.setItem(SAVE_FILES.pendingKey, JSON.stringify({ v: 1, backupId: backup.snapshot.id, startedAt: now }));
+      localStorage.setItem(PROFILES.storageKey, profileRaw);
       localStorage.setItem(SAVE_KEY, petRaw);
       localStorage.setItem(MEMORIES.storageKey, memoriesRaw);
       localStorage.setItem(SAVE_FILES.collectionKey, collectionRaw);
       localStorage.removeItem(LEGACY_SAVE_KEY);
       localStorage.removeItem(SAVE_FILES.pendingKey);
     } catch (e) {
+      profiles = JSON.parse(profilesBefore);
       try {
+        if (oldProfiles === null) localStorage.removeItem(PROFILES.storageKey); else localStorage.setItem(PROFILES.storageKey, oldProfiles);
         if (oldSave === null) localStorage.removeItem(SAVE_KEY); else localStorage.setItem(SAVE_KEY, oldSave);
         if (oldLegacy === null) localStorage.removeItem(LEGACY_SAVE_KEY); else localStorage.setItem(LEGACY_SAVE_KEY, oldLegacy);
         if (oldMemories === null) localStorage.removeItem(MEMORIES.storageKey); else localStorage.setItem(MEMORIES.storageKey, oldMemories);
@@ -3339,6 +3579,7 @@
     installPet({ pet: request.candidate.pet, care: request.candidate.care, joy: request.candidate.joy, savedAt: null });
     lastSave = performance.now();
     renderGame();
+    renderProfiles();
     const name = request.candidate.pet.name;
     closeSavePreview();
     clearImportInput();
@@ -3698,8 +3939,26 @@
     opts = opts || {};
     const id = GAME_EGGS[eggId] ? eggId : "egg-dawn";
     const info = GAME_EGGS[id];
+    const mode = opts.profileMode === "replace" ? "replace" : "new";
+    const maxProfiles = Math.max(1, PROFILES.maxProfiles || 8);
+    if (mode === "new" && profiles.profiles.length >= maxProfiles) {
+      if (mode === "new" && g) setProfileMessage(PROFILES.fullMessage || "My pets is full. Choose a pet to play with.", true);
+      return false;
+    }
+    const now = Date.now();
+    let newMemories = null;
+    if (mode === "new") {
+      if (g && activeProfileSlot()) suspendActiveProfile(now);
+    }
     const memory = takeMemory(); // R39: one remembered angel gives this new egg its head start.
+    if (mode === "new") {
+      // R64: a new profile starts with its own memory list; only the memory that gave the head start comes along.
+      newMemories = memory
+        ? normalizeMemoryData({ v: MEMORIES.version, list: [Object.assign({}, memory, { given: true })] })
+        : freshMemoryList();
+    }
     closeNameEditor();
+    closeProfileSwitch();
     g = {
       egg: id,
       petId: newPetId(id),
@@ -3758,9 +4017,31 @@
     );
     petVisits = new Set();
     recordDiscovery(g.sprite); // R59: a new egg is a new visit to that egg form.
+    const petSave = buildPetSave(g, care, joy, now);
+    if (mode === "replace" && activeProfileSlot()) {
+      // R64: Start fresh replaces the pet inside its own slot and keeps the profile's memories.
+      const slot = activeProfileSlot();
+      slot.pet = petSave;
+      slot.memories = loadMemories();
+      slot.updatedAt = now;
+      writeMemoriesMirror(slot.memories);
+    } else {
+      // R64: a picked egg adds a new pet profile and keeps every other pet safe.
+      const slotId = newProfileId();
+      const slot = {
+        id: slotId,
+        pet: petSave,
+        memories: newMemories || freshMemoryList(),
+        updatedAt: now,
+      };
+      profiles.profiles.push(slot);
+      profiles.activeId = slotId;
+      writeMemoriesMirror(slot.memories);
+    }
     saveGame();
     flashGame(memory ? memoryFlash(memory) : "An egg!");
     renderGame();
+    renderProfiles();
     if (opts.action) sfx(opts.action, true, g.sprite);
   }
 
@@ -3900,6 +4181,205 @@
     }));
     const empty = $("petMemoriesEmpty");
     if (empty) empty.hidden = newest.length > 0;
+  }
+
+  // R64: local pet profiles. One pet is active; every other pet waits frozen in its own slot.
+  function suspendActiveProfile(now) {
+    if (!g) return;
+    const slot = activeProfileSlot();
+    if (!slot) return;
+    slot.pet = currentSaveObject(now);
+    slot.memories = loadMemories();
+    slot.updatedAt = now;
+  }
+  function setProfileMessage(text, bad) {
+    const el = $("profileMsg");
+    if (!el) return;
+    el.textContent = text || "";
+    el.className = "pet-line profile-msg" + (bad ? " bad" : "");
+  }
+  function profilePortraitForPet(petSave) {
+    if (!petSave || typeof petSave !== "object") return "egg-dawn";
+    if (petSave.stage === "angel") return ANGEL_SPRITE;
+    if (petSave.stage === "egg") return GAME_EGGS[petSave.egg] ? petSave.egg : "egg-dawn";
+    const built = buildPetFromSave(petSave);
+    return built ? built.pet.sprite : "egg-dawn";
+  }
+  function profilePetInfo(slot) {
+    if (!slot) {
+      return { name: "Friend", stage: "egg", lineage: "dawn", sprite: "egg-dawn", active: false, memories: 0 };
+    }
+    if (profiles.activeId === slot.id && g) {
+      return {
+        name: currentPetName(),
+        stage: g.stage,
+        lineage: g.lineage,
+        sprite: displaySpriteId(),
+        active: true,
+        memories: memoryCount(loadMemories()),
+      };
+    }
+    const built = buildPetFromSave(slot.pet);
+    return {
+      name: built ? built.pet.name : "Friend",
+      stage: built ? built.pet.stage : "egg",
+      lineage: built ? built.pet.lineage : "dawn",
+      sprite: profilePortraitForPet(slot.pet),
+      active: profiles.activeId === slot.id,
+      memories: memoryCount(normalizeMemoryData(slot.memories)),
+    };
+  }
+  function renderProfiles() {
+    const list = $("profileList");
+    if (!list) return;
+    const parts = profiles.profiles.map((slot) => {
+      const info = profilePetInfo(slot);
+      return [slot.id, info.name, info.stage, info.sprite, info.active ? 1 : 0, info.memories];
+    });
+    const sig = JSON.stringify([profiles.activeId, parts]);
+    if (sig !== profileShown) {
+      profileShown = sig;
+      const cards = profiles.profiles.map((slot) => {
+        const info = profilePetInfo(slot);
+        const active = slot.id === profiles.activeId;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "profile-card" + (active ? " active" : "");
+        btn.dataset.profile = slot.id;
+        btn.setAttribute("aria-pressed", active ? "true" : "false");
+        btn.setAttribute("aria-current", active ? "true" : "false");
+        btn.setAttribute("aria-label", active ? info.name + ", playing now" : "Switch to " + info.name);
+        const img = document.createElement("img");
+        img.src = "sprites/" + info.sprite + ".svg";
+        img.alt = "";
+        img.className = "profile-art";
+        const name = document.createElement("b");
+        name.textContent = info.name;
+        const meta = document.createElement("small");
+        meta.textContent = active
+          ? (PROFILES.activeLabel || "Playing now")
+          : STAGE_WORD[info.stage] + " · " + (LIN_LABEL[info.lineage] || info.lineage) + " line";
+        btn.append(img, name, meta);
+        btn.addEventListener("click", () => {
+          if (slot.id === profiles.activeId) return;
+          openProfileSwitchPreview(slot.id);
+        });
+        return btn;
+      });
+      list.replaceChildren(...cards);
+    }
+    const countEl = $("profileCount");
+    if (countEl) {
+      const count = profiles.profiles.length;
+      const text = count + (count === 1 ? " pet" : " pets");
+      if (countEl.textContent !== text) countEl.textContent = text;
+    }
+    const hintEl = $("profileHint");
+    if (hintEl && hintEl.textContent !== PROFILES.tip) hintEl.textContent = PROFILES.tip || "";
+  }
+  function openProfileSwitchPreview(slotId) {
+    const slot = findProfileSlot(slotId);
+    if (!g || !slot || slot.id === profiles.activeId) return false;
+    const built = buildPetFromSave(slot.pet);
+    if (!built) {
+      setProfileMessage("That pet could not be opened. Nothing was changed.", true);
+      return false;
+    }
+    profileSwitch = { slotId: slot.id };
+    setProfileMessage("");
+    const incoming = built.pet;
+    const incomingMemories = normalizeMemoryData(slot.memories);
+    const title = (PROFILES.switchTitle || "Switch to {name}?").replace("{name}", incoming.name);
+    $("profileSwitchTitle").textContent = title;
+    $("profileSwitchHint").textContent = "Nothing changes until you choose " + (PROFILES.confirmLabel || "Switch pet") + ".";
+    $("profileSwitchCurrent").textContent = petLabel(g);
+    $("profileSwitchCurrentMeta").textContent = countLabel(memoryCount(loadMemories()), "memory");
+    $("profileSwitchCurrentImg").src = "sprites/" + displaySpriteId() + ".svg";
+    $("profileSwitchCurrentImg").alt = currentPetName();
+    $("profileSwitchIncoming").textContent = petLabel(incoming);
+    $("profileSwitchIncomingMeta").textContent = countLabel(memoryCount(incomingMemories), "memory");
+    $("profileSwitchIncomingImg").src = "sprites/" + profilePortraitForPet(slot.pet) + ".svg";
+    $("profileSwitchIncomingImg").alt = incoming.name;
+    $("profileSwitchNote").textContent = (PROFILES.previewNote || "Both pets stay safe. {current} waits until you come back.")
+      .replace("{current}", currentPetName());
+    $("profileSwitchConfirm").textContent = PROFILES.confirmLabel || "Switch pet";
+    $("profileSwitchCancel").textContent = PROFILES.cancelLabel || "Cancel";
+    const err = $("profileSwitchError");
+    err.textContent = "";
+    err.hidden = true;
+    $("profileSwitch").hidden = false;
+    const cancel = $("profileSwitchCancel");
+    if (cancel && cancel.focus) cancel.focus();
+    return true;
+  }
+  function closeProfileSwitch() {
+    profileSwitch = null;
+    const box = $("profileSwitch");
+    if (box) box.hidden = true;
+    const err = $("profileSwitchError");
+    if (err) { err.hidden = true; err.textContent = ""; }
+  }
+  function switchToProfile(slotId) {
+    const dest = findProfileSlot(slotId);
+    if (!g || !dest || dest.id === profiles.activeId) {
+      return { ok: false, error: "That pet is already playing." };
+    }
+    const current = activeProfileSlot();
+    if (!current) return { ok: false, error: "Could not switch pets. Nothing was changed." };
+    const built = buildPetFromSave(dest.pet);
+    if (!built) return { ok: false, error: "That pet could not be opened. Nothing was changed." };
+    const now = Date.now();
+    const oldProfiles = JSON.stringify(profiles);
+    const oldSave = storageGet(SAVE_KEY);
+    const oldMem = storageGet(MEMORIES.storageKey);
+    // Freeze the current pet where it is, then start the destination from now so inactive time never counts.
+    suspendActiveProfile(now);
+    const destSave = profilePetSave(built);
+    destSave.savedAt = now;
+    const destBuilt = buildPetFromSave(destSave);
+    if (!destBuilt) {
+      profiles = JSON.parse(oldProfiles);
+      return { ok: false, error: "That pet could not be opened. Nothing was changed." };
+    }
+    dest.pet = destSave;
+    dest.updatedAt = now;
+    profiles.activeId = dest.id;
+    const profileRaw = JSON.stringify(profiles);
+    const destMemories = normalizeMemoryData(dest.memories);
+    const memRaw = JSON.stringify(destMemories);
+    try {
+      localStorage.setItem(PROFILES.storageKey, profileRaw);
+      localStorage.setItem(SAVE_KEY, JSON.stringify(destSave));
+      localStorage.setItem(MEMORIES.storageKey, memRaw);
+      localStorage.removeItem(LEGACY_SAVE_KEY);
+    } catch (e) {
+      profiles = JSON.parse(oldProfiles);
+      try {
+        if (oldSave === null) localStorage.removeItem(SAVE_KEY); else localStorage.setItem(SAVE_KEY, oldSave);
+        if (oldMem === null) localStorage.removeItem(MEMORIES.storageKey); else localStorage.setItem(MEMORIES.storageKey, oldMem);
+        localStorage.setItem(PROFILES.storageKey, oldProfiles);
+      } catch (rollbackError) { /* the old keys stay when storage is blocked */ }
+      return { ok: false, error: "Could not save the switch. Your pet was not changed." };
+    }
+    installPet(destBuilt);
+    saveGame();
+    renderGame();
+    renderProfiles();
+    setProfileMessage("Switched to " + destBuilt.pet.name + ".", false);
+    flashGame("Now playing with " + destBuilt.pet.name + "!");
+    sfx("select", true);
+    return { ok: true };
+  }
+  function confirmProfileSwitch() {
+    if (!profileSwitch) return;
+    const request = profileSwitch;
+    const err = $("profileSwitchError");
+    const result = switchToProfile(request.slotId);
+    if (!result.ok) {
+      if (err) { err.textContent = result.error || "Could not switch pets. Nothing was changed."; err.hidden = false; }
+      return;
+    }
+    closeProfileSwitch();
   }
 
   // R60: voluntary daycare freezes the pet until Resume, distinct from sleep and offline time.
@@ -4366,6 +4846,7 @@
     const nameEditorEl = $("nameEditor");
     if (nameEditorEl && nameEditorEl.hidden !== !nameOpen) nameEditorEl.hidden = !nameOpen;
     renderMemories();
+    renderProfiles();
 
     $("gameFeed").disabled = resting || !F.stages[st].feedAllowed || g.asleep;
     // R31: Play stays enabled while awake so the refusal message can show.
@@ -4857,6 +5338,7 @@
     if (name === "grownup" && prev !== "grownup" && views[prev]) grownupReturn = prev;
     if (name === "album" && prev !== "album" && views[prev]) albumReturn = prev;
     if (name !== "grownup") closeSavePreview();
+    if (name !== "pet") closeProfileSwitch();
     document.body.classList.toggle("in-demo", name === "demo");
     if (name !== "play" && document.fullscreenElement) {
       const exit = document.exitFullscreen();
@@ -4982,19 +5464,31 @@
     e.preventDefault();
     petTap();
   });
-  // R55: clearing a living pet asks first; after a new egg starts, the Play tab opens.
+  // R55: starting a new egg asks first; after a new egg starts, the Play tab opens (R64).
   let pendingNewEgg = null;
   function doNewEgg(kind, egg) {
     if (g) captureRecovery("before-new-egg", false);
-    clearSavedPet();
-    if (kind === "fresh") startGame(g ? g.egg : "egg-dawn", { action: "fresh" });
-    else startGame(egg, { action: "hatch" });
+    if (kind === "fresh") {
+      startGame(g ? g.egg : "egg-dawn", { action: "fresh", profileMode: "replace" });
+    } else if (startGame(egg, { action: "hatch", profileMode: "new" }) === false) {
+      showView("pet");
+      return;
+    }
+    setProfileMessage("Now playing with " + currentPetName() + ".", false);
     showView("play");
   }
   function askNewEgg(kind, egg) {
+    if (kind !== "fresh" && profiles.profiles.length >= Math.max(1, PROFILES.maxProfiles || 8)) {
+      setProfileMessage(PROFILES.fullMessage || "My pets is full. Choose a pet to play with.", true);
+      showView("pet");
+      return;
+    }
     if (g && g.stage !== "angel") {
       pendingNewEgg = { kind: kind, egg: egg };
-      $("newEggConfirmText").textContent = "Start a new egg? " + currentPetName() + " will be replaced.";
+      $("newEggConfirmText").textContent = kind === "fresh"
+        ? "Start fresh? " + currentPetName() + " will be replaced by a new egg from the same line."
+        : "Hatch a new egg? " + currentPetName() + " stays safe in My pets.";
+      $("newEggOk").textContent = kind === "fresh" ? "Start new egg" : "Hatch egg";
       $("newEggConfirm").hidden = false;
       const box = $("newEggConfirm");
       if (box.scrollIntoView) box.scrollIntoView({ block: "nearest" });
@@ -5019,6 +5513,14 @@
   });
   $("newEggConfirm").addEventListener("keydown", (e) => {
     if (e.key === "Escape") $("newEggCancel").click();
+  });
+  $("profileSwitchCancel").addEventListener("click", closeProfileSwitch);
+  $("profileSwitchConfirm").addEventListener("click", confirmProfileSwitch);
+  $("profileSwitch").addEventListener("click", (e) => {
+    if (e.target === $("profileSwitch")) closeProfileSwitch();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && profileSwitch) closeProfileSwitch();
   });
 
   // Keep the latest pet when the page closes, reloads or goes to the background.
@@ -5128,6 +5630,7 @@
           CHECKPOINTS.tip,
           MEMORIES.tip,
           PET_IDENTITY.tip,
+          PROFILES.tip,
           HOBBY.tip
         ]
       },
