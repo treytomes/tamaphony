@@ -47,6 +47,9 @@ jobs:
       - name: Test save files, preview and recovery copies
         run: node files/tamaphony/test_save_files.js
 
+      - name: Test the discovery album
+        run: node files/tamaphony/test_discovery_album.js
+
       - name: Audit rules, web sources and site/public
         run: python3 files/tamaphony/audit_rules.py
 
