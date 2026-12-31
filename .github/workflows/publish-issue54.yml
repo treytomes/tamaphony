@@ -26,6 +26,14 @@ jobs:
           echo "ec8730651204e118d68f4b6995a91a4287df8153cffe2e65001001be70ce14ca  /tmp/preferences54.patch.xz" | sha256sum -c -
           xz -dc /tmp/preferences54.patch.xz > /tmp/preferences54.patch
           git apply --binary /tmp/preferences54.patch
+          python3 - <<'PY'
+          p = '.github/workflows/web.yml'
+          s = open(p, encoding='utf-8').read()
+          a = '      - name: Test the bounded per-pet history of meaningful experiences\n        run: node files/tamaphony/test_pet_history.js\n'
+          assert a in s
+          s = s.replace(a, a + '\n      - name: Test learned pet preferences\n        run: node files/tamaphony/test_pet_preferences.js\n', 1)
+          open(p, 'w', encoding='utf-8').write(s)
+          PY
           python3 files/tamaphony/build_sprites.py
           python3 files/tamaphony/build_web.py --sync-site
       - name: Run checks
@@ -58,6 +66,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           rm -rf files/tamaphony/__pycache__
           git rm -q .github/workflows/publish-issue54.yml
+          git checkout -- .github/workflows/web.yml
           git add -A
           git commit -m "Let individual pets learn preferences from experience (#54)"
           git push origin HEAD:main
