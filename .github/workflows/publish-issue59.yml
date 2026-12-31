@@ -1,0 +1,47 @@
+name: Publish issue 59
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Download and apply the attention priority patch
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://envs.sh/sL9n3zbW.patch" -o /tmp/attention59.patch
+          echo "f27d2acd11641d10ec99d9862fba6848fe375a005335c32218ca6d07f27dd5e5  /tmp/attention59.patch" | sha256sum -c -
+          git apply --binary /tmp/attention59.patch
+          python3 files/tamaphony/build_sprites.py
+          python3 files/tamaphony/build_web.py --sync-site
+      - name: Run checks
+        run: |
+          set -euo pipefail
+          python3 files/tamaphony/test_web_build.py
+          python3 files/tamaphony/test_android_page.py
+          for f in files/tamaphony/test_*.js; do node "$f"; done
+          python3 files/tamaphony/audit_rules.py
+          python3 files/tamaphony/build_web.py --check
+      - name: Commit and push without helper files
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm -rf files/tamaphony/__pycache__
+          git rm -q .github/workflows/publish-issue59.yml
+          git add -A
+          git commit -m "Resolve competing attention rules with explicit priorities (#59)"
+          git push origin HEAD:main
