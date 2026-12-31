@@ -59,6 +59,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           rm -rf files/tamaphony/__pycache__
           git rm -q .github/workflows/publish-issue55.yml
+          git checkout -- .github/workflows/web.yml
           git add -A
           git commit -m "Infer expressive emotions from needs, context and experience (#55)"
           git push origin HEAD:main
