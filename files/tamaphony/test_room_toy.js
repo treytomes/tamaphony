@@ -486,7 +486,7 @@ function existingPetsStayCompatibleAndCorePlayStaysOfflineFirst() {
   assertTrue(reopened.el("gameTip").innerHTML.includes(TOY.tip), "the Guide explains the room toy");
 
   // Offline-first assets and unchanged sprite count.
-  assertTrue(SW.includes("tamaphony-v60"), "the service worker cache is v60 or newer after the pet initiative release");
+  assertTrue(SW.includes("tamaphony-v61"), "the service worker cache is v61 or newer after the derived facts change");
   assertTrue(SW.includes('"./lcd-demo.html"') && SW.includes('"./rules.js"') &&
     SW.includes('"./simulation.js"'), "offline assets still include the game page, rules and simulation");
   assertEqual(MANIFEST.sprites.length, 126, "the sprite count stays 126 with the evolution tree intact");

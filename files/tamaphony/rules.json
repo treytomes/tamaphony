@@ -2286,6 +2286,77 @@
       "plainJavaScript": true,
       "tip": "Now and then a calm pet makes a small invitation, like Rest, Explore or Play. Tap the bubble to join, or ignore it and keep playing. Nothing is taken away if you join, ignore or stop.",
       "note": "Issue #56: pets initiate optional activities from needs and learned preferences (R68-PET-INITIATIVE). chooseIntention() in pure plain JavaScript scores three intentions, rest, explore and invite-play, from existing needs (sleepiness, Care, Joy) and the learned favorite, then picks the highest score with the deterministic tie-break order rest, explore, invite-play. rest is eligible in any feedAllowed stage when sleepiness reaches restSleepyRatio (0.6) of sleep.sleepyAfterAwakeSeconds and scores baseScores.rest (2), or 3 at verySleepyRatio (0.85); explore needs the plant (child, teen or adult) and scores baseScores.explore (1) plus favoriteBonus (2) when toy is the favorite; invite-play needs Play ready (no Play cooldown) and scores baseScores.invite-play (1) plus favoriteBonus (2) for play or ball plus lowJoyBonus (1) when Joy is under lowJoyBelow (50). Precedence is egg, angel, daycare, sick, asleep, hungry, mess, bored and busy, then rest, explore and invite-play; urgent cues (sick, hungry, mess, bored), sleep and quiet states keep priority and show no invitation. A transient invitation bubble (firstAfterSeconds 10, everySeconds 30 cooldown, showSeconds 5, retrySeconds 2) asks with a short kind word (Rest?, Explore?, Play?) and no demand: a child can join by tapping the bubble, ignore it or interrupt it with any action without penalty. Joining gives no reward: no Care, Joy, timer, grade, preference, history or sound change and no double reward. The invitation is never saved, so older saves and existing pets stay compatible, fallback is clean, no scores show, core play stays offline-first in plain JavaScript, the 126 sprites stay unchanged and Sprite demo is unchanged. The service worker cache is tamaphony-v60. test_pet_initiative.js covers the facts, rule, wiring and cache, eligibility, scoring, preference differences, tie-break, exact boundaries, cooldown, sleep and urgent care overrides, determinism and trace, join, ignore, interrupt, no double rewards, no interference with player actions, muted and reduced-motion play, old saves and offline-first play."
+    },
+    "derivedFacts": {
+      "issue": 58,
+      "version": 1,
+      "rule": "R69-DERIVED-FACTS",
+      "observed": [
+        "stage",
+        "care",
+        "joy",
+        "asleep",
+        "dirty",
+        "resting",
+        "fullness",
+        "playCooldown",
+        "sleepiness",
+        "messAwakeTime",
+        "stuffyTimer",
+        "zeroTime"
+      ],
+      "conclusions": [
+        "egg",
+        "angel",
+        "hatched",
+        "resting",
+        "sick",
+        "sleeping",
+        "awake",
+        "hungry",
+        "bored",
+        "messy",
+        "messReady",
+        "stuffy",
+        "tooFull",
+        "feedEnabled",
+        "canEat",
+        "feedRefusal",
+        "playEnabled",
+        "canPlay",
+        "playRefusal",
+        "cue"
+      ],
+      "cues": [
+        "daycare",
+        "egg",
+        "angel",
+        "sick",
+        "asleep",
+        "hungry",
+        "bored",
+        "adult",
+        "happy"
+      ],
+      "feedRefusals": [
+        "resting",
+        "locked",
+        "sleeping",
+        "full"
+      ],
+      "playRefusals": [
+        "resting",
+        "locked",
+        "sleeping",
+        "sick",
+        "hungry",
+        "cooldown"
+      ],
+      "saved": false,
+      "derivedOnly": true,
+      "offlineFirst": true,
+      "plainJavaScript": true,
+      "note": "Issue #58: one small pure derivation step (R69-DERIVED-FACTS). deriveFacts() in pure plain JavaScript separates observed state (raw stage, care, joy, asleep, dirty, resting, fullness, playCooldown, sleepiness, messAwakeTime, stuffyTimer and zeroTime) from inferred conclusions (egg, angel, hatched, resting, sick, sleeping, awake, hungry, bored, messy, messReady, stuffy, tooFull, feedEnabled, canEat, feedRefusal, playEnabled, canPlay, playRefusal and cue). Thresholds reuse existing facts: Care under 30 (gauges.care.warnBelow) is hungry, Joy under 30 (gauges.joy.warnBelow) is bored, Care 0 in a stage that can be sick is sick, asleep is sleeping only when hatched, awake, healthy and not resting, awake is hatched, not resting, not sick and not asleep, fullness + stomach.mealSize (32) > stomach.capacity (96) is too full, Play is refused under reactions.refusePlay.careBelow (30) plus a learned playRefuseDelta (Stubborn Streak +3 = 33) or while playCooldown is above 0. Cue priority is daycare, egg, angel, sick, asleep, hungry, bored, adult, happy, matching R16 and R46. Simulation attention calls (R22 and R56 priority), inferEmotion(), chooseIntention(), the Play display (rendergame() pill, status, hints and the Feed, Play and Ball buttons), feed(), playWithPet(), clearCallIfSatisfied() and replay_interface.js all share the same conclusions. Exact boundaries hold (Care 30 is not hungry and 29.9 is hungry; Joy 30 is not bored and 29.9 is bored; fullness 64 + 32 = 96 is allowed). Conclusions are recomputed after every action, tick and wake reward (#38), never persisted, never saved as a pet field, and add no new gauge and show no numbers. Older saves and existing pets stay compatible, fallback is clean, replay and UI agree, and the expression, hint and available action tell one consistent story. No feed, Play, Care, Joy, timer, grade, sound or sprite changes (126 sprites), Sprite demo is unchanged, core play stays offline-first in plain JavaScript, the service worker cache is tamaphony-v61, and test_pet_derived.js covers the facts, boundaries, actions, wake rewards, replay and UI agreement."
     }
   },
   "rules": [
@@ -3524,6 +3595,23 @@
       "refs": [
         56,
         52,
+        41
+      ]
+    },
+    {
+      "id": "R69-DERIVED-FACTS",
+      "scope": "play",
+      "title": "Share derived facts between simulation, display and explanations",
+      "when": [
+        "The simulation steps, the Play screen renders the pet, or an explanation, hint or refusal runs, including hungry, bored, awake, asleep, sick, egg, angel, daycare, too full, Play cooldown, a learned trait or a wake reward"
+      ],
+      "then": [
+        "rules.json adds derivedFacts with Issue #58 (R69-DERIVED-FACTS). deriveFacts() in pure plain JavaScript is one small derivation step that separates observed state from inferred conclusions: observed state copies raw stage, care, joy, asleep, dirty, resting, fullness, playCooldown, sleepiness, messAwakeTime, stuffyTimer and zeroTime, and inferred conclusions are egg, angel, hatched, resting, sick, sleeping, awake, hungry, bored, messy, messReady, stuffy, tooFull, feedEnabled, canEat, feedRefusal, playEnabled, canPlay, playRefusal and cue. Thresholds reuse existing facts: Care < gauges.care.warnBelow (30) is hungry, Joy < gauges.joy.warnBelow (30) is bored, Care <= 0 in a stage with canBeSick is sick, asleep is sleeping only when the pet is hatched, healthy and not resting, awake means hatched, not resting, not sick and not asleep, fullness + stomach.mealSize (32) > stomach.capacity (96) is too full, and Play is refused under reactions.refusePlay.careBelow (30) plus a learned playRefuseDelta (Stubborn Streak +3 = 33) or while playCooldown is above 0. Cue priority is daycare, egg, angel, sick, asleep, hungry, bored, adult, happy, matching R16 and R46. Simulation attention calls (R22 and R56 priority), inferEmotion(), chooseIntention(), the Play display (renderGame() pill, status, hints and the Feed, Play and Ball buttons), feed(), playWithPet(), clearCallIfSatisfied() and replay_interface.js validateSnapshot() all share the same conclusions. Exact boundaries hold: Care 30 is not hungry and 29.9 is hungry, Joy 30 is not bored and 29.9 is bored, fullness 64 + 32 = 96 is allowed, and Care 0 is sick. Conclusions are recomputed after every action, tick and wake reward (#38), never persisted and never saved as a pet field, so older saves and existing pets stay compatible, fallback is clean, replay and UI agree, and the expression, hint and available action tell one consistent story without exposing new gauges or numbers. No feed, Play, Care, Joy, timer, grade, sound or sprite changes (126 sprites), no save field is added, Sprite demo is unchanged, core play stays offline-first in plain JavaScript, no network, language model or extra simulation change is used, the service worker cache is tamaphony-v61, and test_pet_derived.js covers the facts, boundaries, actions, wake rewards, replay and UI agreement."
+      ],
+      "source": "simulation.js deriveFacts(), inferEmotion(), chooseIntention(), roomToy(), step(); lcd-demo.html currentDerived(), renderGame(), feed(), playWithPet(), clearCallIfSatisfied(); replay_interface.js validateSnapshot(); test_pet_derived.js",
+      "refs": [
+        58,
+        57,
         41
       ]
     }

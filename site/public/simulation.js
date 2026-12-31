@@ -315,11 +315,12 @@
     const pet = state.pet;
     const stages = Array.isArray(toy.stages) ? toy.stages : [];
     const isToy = prop === toy.prop;
-    const resting = pet.daycare === true;
+    const derived = deriveFacts(state, facts);
+    const resting = derived.resting;
     const unlocked = isToy && stages.indexOf(pet.stage) >= 0;
     const stageFacts = facts.stages && facts.stages[pet.stage];
-    const sick = typeof state.care === "number" && state.care <= 0 && !!(stageFacts && stageFacts.canBeSick);
-    const asleep = pet.asleep === true;
+    const sick = derived.sick;
+    const asleep = derived.observed.asleep;
     let ok = false;
     let reason = "";
     if (!isToy) reason = "not-toy";
@@ -707,6 +708,159 @@
     };
   }
 
+  // R69 (Issue #58): one small pure derivation step shared by simulation,
+  // display and explanations. Observed state is copied from the pet and gauges;
+  // inferred conclusions (hungry, bored, awake, canEat, canPlay and the cue) come
+  // from that observed state and the existing thresholds. Nothing is saved:
+  // callers recompute after every action, tick or wake reward.
+  function derivedFactsConfig(facts) {
+    if (!facts || !facts.derivedFacts) throw new TypeError("derived facts need rule facts");
+    return facts.derivedFacts;
+  }
+
+  function deriveFacts(state, facts, context) {
+    if (!state || !state.pet) throw new TypeError("derived facts need a pet");
+    const cfg = derivedFactsConfig(facts);
+    const ctx = context || {};
+    const pet = state.pet;
+    const care = emotionNumber(state.care, 0);
+    const joy = emotionNumber(state.joy, 0);
+    const stage = pet.stage;
+    const stageFacts = facts.stages && facts.stages[stage] ? facts.stages[stage] : null;
+    const careCfg = facts.gauges && facts.gauges.care ? facts.gauges.care : {};
+    const joyCfg = facts.gauges && facts.gauges.joy ? facts.gauges.joy : {};
+    const careWarn = Number.isFinite(careCfg.warnBelow) ? careCfg.warnBelow : 30;
+    const joyWarn = Number.isFinite(joyCfg.warnBelow) ? joyCfg.warnBelow : 30;
+    const careMin = Number.isFinite(careCfg.min) ? careCfg.min : 0;
+    const stomach = facts.stomach || {};
+    const capacity = Number.isFinite(stomach.capacity) ? stomach.capacity : 96;
+    const mealSize = Number.isFinite(stomach.mealSize) ? stomach.mealSize : 32;
+    const refuseCfg = facts.reactions && facts.reactions.refusePlay ? facts.reactions.refusePlay : {};
+    const refuseBase = Number.isFinite(refuseCfg.careBelow) ? refuseCfg.careBelow : 30;
+    const refuseLine = Math.max(0, refuseBase + traitBonus(pet, facts, "playRefuseDelta"));
+    const messAfter = facts.mess && Number.isFinite(facts.mess.callAfterAwakeSeconds)
+      ? facts.mess.callAfterAwakeSeconds : 0;
+    const fullness = emotionNumber(pet.fullness, 0);
+    const playCooldown = emotionNumber(pet.playCooldown, 0);
+    const messAwakeTime = emotionNumber(pet.messAwakeTime, 0);
+    const asleepObserved = pet.asleep === true;
+    const dirtyObserved = pet.dirty === true;
+    const resting = pet.daycare === true;
+    const stuffyTimer = emotionNumber(pet.stuffyTimer, 0);
+
+    const observed = {
+      stage: stage,
+      care: care,
+      joy: joy,
+      asleep: asleepObserved,
+      dirty: dirtyObserved,
+      resting: resting,
+      fullness: fullness,
+      playCooldown: playCooldown,
+      sleepiness: emotionNumber(pet.sleepiness, 0),
+      messAwakeTime: messAwakeTime,
+      stuffyTimer: stuffyTimer,
+      zeroTime: emotionNumber(pet.zeroTime, 0),
+    };
+
+    const egg = stage === "egg";
+    const angel = stage === "angel";
+    const feedAllowed = !!(stageFacts && stageFacts.feedAllowed);
+    const playAllowed = !!(stageFacts && stageFacts.playAllowed);
+    const hatched = !egg && !angel && feedAllowed;
+    const sick = hatched && !resting && !!stageFacts.canBeSick && care <= careMin;
+    const sleeping = hatched && !resting && !sick && asleepObserved;
+    const awake = hatched && !resting && !sick && !sleeping;
+    const hungry = hatched && care < careWarn;
+    const bored = hatched && joy < joyWarn;
+    const messy = hatched && !resting && dirtyObserved;
+    const messReady = hatched && dirtyObserved && messAwakeTime >= messAfter;
+    const stuffy = hatched && !resting && !sick && !sleeping && stuffyTimer > 0;
+    const tooFull = hatched && fullness + mealSize > capacity;
+
+    let feedRefusal = "";
+    if (resting) feedRefusal = "resting";
+    else if (!hatched) feedRefusal = "locked";
+    else if (asleepObserved) feedRefusal = "sleeping";
+    else if (tooFull) feedRefusal = "full";
+    const feedEnabled = hatched && !resting && !asleepObserved;
+    const canEat = feedRefusal === "";
+
+    let playRefusal = "";
+    if (resting) playRefusal = "resting";
+    else if (!playAllowed) playRefusal = "locked";
+    else if (asleepObserved) playRefusal = "sleeping";
+    else if (sick) playRefusal = "sick";
+    else if (care < refuseLine) playRefusal = "hungry";
+    else if (playCooldown > 0) playRefusal = "cooldown";
+    const playEnabled = playAllowed && !resting && !asleepObserved;
+    const canPlay = playRefusal === "";
+
+    let cue = "happy";
+    if (resting) cue = "daycare";
+    else if (egg) cue = "egg";
+    else if (angel) cue = "angel";
+    else if (sick) cue = "sick";
+    else if (sleeping) cue = "asleep";
+    else if (hungry) cue = "hungry";
+    else if (bored) cue = "bored";
+    else if (stage === "adult") cue = "adult";
+
+    if (ctx.trace) {
+      const traceTime = ctx.trace && typeof ctx.trace.now === "function" ? ctx.trace.now()
+        : Number.isFinite(ctx.time) ? ctx.time : 0;
+      addTrace(ctx.trace, {
+        time: traceTime,
+        mode: "derived",
+        ruleRef: "descriptive",
+        rule: "R69-DERIVED-FACTS",
+        phase: "derived-facts",
+        inputs: Object.assign({}, observed),
+        evaluated: [
+          { path: "facts.gauges.care.warnBelow", value: careWarn },
+          { path: "facts.gauges.joy.warnBelow", value: joyWarn },
+          { path: "facts.stomach.capacity", value: capacity },
+          { path: "facts.stomach.mealSize", value: mealSize },
+          { path: "facts.reactions.refusePlay.careBelow", value: refuseBase },
+          { path: "traitBonus(facts, 'playRefuseDelta')", value: refuseLine - refuseBase },
+          { path: "facts.mess.callAfterAwakeSeconds", value: messAfter },
+        ],
+        decision: "cue " + cue + "; awake " + awake + "; hungry " + hungry + "; bored " + bored +
+          "; canEat " + canEat + (feedRefusal ? " (" + feedRefusal + ")" : "") +
+          "; canPlay " + canPlay + (playRefusal ? " (" + playRefusal + ")" : ""),
+        changes: { cue: cue, saved: false, gaugesChanged: false, gradesChanged: false },
+      });
+    }
+    return {
+      rule: cfg.rule || "R69-DERIVED-FACTS",
+      observed: observed,
+      egg: egg,
+      angel: angel,
+      hatched: hatched,
+      resting: resting,
+      sick: sick,
+      sleeping: sleeping,
+      awake: awake,
+      hungry: hungry,
+      bored: bored,
+      messy: messy,
+      messReady: messReady,
+      stuffy: stuffy,
+      tooFull: tooFull,
+      feedEnabled: feedEnabled,
+      canEat: canEat,
+      feedRefusal: feedRefusal,
+      playEnabled: playEnabled,
+      canPlay: canPlay,
+      playRefusal: playRefusal,
+      cue: cue,
+      refusals: { feed: feedRefusal, play: playRefusal },
+      saved: false,
+      gaugesChanged: false,
+      gradesChanged: false,
+    };
+  }
+
   // R67 (Issue #55): expressive emotions derived from existing needs, context
   // and experience. These helpers are pure and deterministic, never save a
   // mood, never change care, Joy or grades, and never hide an urgent cue. A
@@ -757,34 +911,31 @@
     const curiousActs = emotionList(cfg.curiousFavoriteActivities);
     const lineage = petLineageForEmotion(pet, facts);
     const favorite = preferredActivity(pet.preferences, facts, lineage);
-    const asleep = pet.asleep === true;
-    const resting = pet.daycare === true;
-    const sick = !!(stageFacts && stageFacts.canBeSick) && care <= 0;
-    const dirty = pet.dirty === true;
+    const derived = deriveFacts(state, facts);
     let suppressed = "";
     let reason = "";
-    if (stage === "egg") {
+    if (derived.egg) {
       suppressed = "egg";
       reason = "egg shows no emotion";
-    } else if (stage === "angel") {
+    } else if (derived.angel) {
       suppressed = "angel";
       reason = "angel shows no emotion";
-    } else if (resting) {
+    } else if (derived.resting) {
       suppressed = "daycare";
       reason = "daycare rest shows no emotion";
-    } else if (sick) {
+    } else if (derived.sick) {
       suppressed = "sick";
       reason = "sick cue stays first";
-    } else if (asleep) {
+    } else if (derived.sleeping) {
       suppressed = "asleep";
       reason = "sleep shows no emotion";
-    } else if (care < careWarn) {
+    } else if (derived.hungry) {
       suppressed = "hungry";
       reason = "hungry cue stays first";
-    } else if (dirty) {
+    } else if (derived.messy) {
       suppressed = "mess";
       reason = "mess cue stays first";
-    } else if (joy < joyWarn) {
+    } else if (derived.bored) {
       suppressed = "bored";
       reason = "bored cue stays first";
     }
@@ -822,9 +973,9 @@
           stage: stage,
           care: care,
           joy: joy,
-          asleep: asleep,
-          dirty: dirty,
-          daycare: resting,
+          asleep: derived.observed.asleep,
+          dirty: derived.observed.dirty,
+          daycare: derived.resting,
           lineage: lineage,
           favorite: favorite,
         },
@@ -910,10 +1061,7 @@
     }
     const lineage = petLineageForEmotion(pet, facts);
     const favorite = preferredActivity(pet.preferences, facts, lineage);
-    const asleep = pet.asleep === true;
-    const resting = pet.daycare === true;
-    const sick = !!(stageFacts && stageFacts.canBeSick) && care <= 0;
-    const dirty = pet.dirty === true;
+    const derived = deriveFacts(state, facts);
     const cooldown = Math.max(0, emotionNumber(ctx.cooldown, 0));
     const busy = ctx.busy === true;
     const sleep = facts.sleep || {};
@@ -929,28 +1077,28 @@
     const playReady = !!(stageFacts && stageFacts.playAllowed) && playCooldown <= 0;
     let suppressed = "";
     let reason = "";
-    if (stage === "egg") {
+    if (derived.egg) {
       suppressed = "egg";
       reason = "egg shows no invitation";
-    } else if (stage === "angel") {
+    } else if (derived.angel) {
       suppressed = "angel";
       reason = "angel shows no invitation";
-    } else if (resting) {
+    } else if (derived.resting) {
       suppressed = "daycare";
       reason = "daycare rest shows no invitation";
-    } else if (sick) {
+    } else if (derived.sick) {
       suppressed = "sick";
       reason = "sick cue stays first";
-    } else if (asleep) {
+    } else if (derived.sleeping) {
       suppressed = "asleep";
       reason = "sleep takes priority";
-    } else if (care < careWarn) {
+    } else if (derived.hungry) {
       suppressed = "hungry";
       reason = "hungry cue stays first";
-    } else if (dirty) {
+    } else if (derived.messy) {
       suppressed = "mess";
       reason = "mess cue stays first";
-    } else if (joy < joyWarn) {
+    } else if (derived.bored) {
       suppressed = "bored";
       reason = "bored cue stays first";
     } else if (busy) {
@@ -1027,9 +1175,9 @@
           care: care,
           joy: joy,
           sleepiness: sleepiness,
-          asleep: asleep,
-          dirty: dirty,
-          daycare: resting,
+          asleep: derived.observed.asleep,
+          dirty: derived.observed.dirty,
+          daycare: derived.resting,
           busy: busy,
           cooldown: cooldown,
           playCooldown: playCooldown,
@@ -1843,10 +1991,11 @@
     if (liveStageFacts.feedAllowed && next.care > 0 && pet.callCooldown > 0) {
       pet.callCooldown = Math.max(0, pet.callCooldown - elapsed);
     }
-    if (liveStageFacts.feedAllowed && next.care > 0 && !pet.asleep) {
-      const hungryNow = next.care < facts.gauges.care.warnBelow;
-      const boredNow = next.joy < facts.gauges.joy.warnBelow;
-      const messReady = pet.dirty && pet.messAwakeTime >= facts.mess.callAfterAwakeSeconds;
+    const derivedNow = deriveFacts(next, facts);
+    if (derivedNow.awake) {
+      const hungryNow = derivedNow.hungry;
+      const boredNow = derivedNow.bored;
+      const messReady = derivedNow.messReady;
       if (pet.callReason === "hungry" && !hungryNow) {
         pet.callReason = "";
         pet.callTime = 0;
@@ -1989,6 +2138,7 @@
     recordPreference: recordPreference,
     inferEmotion: inferEmotion,
     chooseIntention: chooseIntention,
+    deriveFacts: deriveFacts,
     gradeFor: gradeFor,
     stageAverage: stageAverage,
     traitBonus: traitBonus,

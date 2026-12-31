@@ -180,7 +180,7 @@ def main():
         "R53-ALIGN-GRID", "R54-SLEEP-DIM", "R55-APP-SHELL", "R56-MESS-CALL",
         "R57-PET-IDENTITY", "R58-SAVE-FILES", "R59-DISCOVERY-ALBUM", "R60-DAYCARE",
         "R61-HOBBY", "R62-ROOM-TOY", "R63-GENTLE-PLAY", "R64-PET-PROFILES",
-        "R65-PET-HISTORY", "R66-PET-PREFERENCES", "R67-PET-EMOTIONS", "R68-PET-INITIATIVE",
+        "R65-PET-HISTORY", "R66-PET-PREFERENCES", "R67-PET-EMOTIONS", "R68-PET-INITIATIVE", "R69-DERIVED-FACTS",
     ]
     check(rule_ids[-len(added_rules):] == added_rules,
           "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement, mess room, line home, floor room, align grid sleep dim, app shell, mess call, pet identity, save file, discovery album, daycare, hobby, room toy, gentle play, pet profiles, pet history, pet preferences, pet emotions and pet initiative rules R19-R68")
@@ -1129,6 +1129,9 @@ def main():
         "GIFT.joyGain": "const nominalJoyGain = gift.joyGain || 0",
         "DREAMS.events": "dreams.events",
         "DREAMS.joyGain": "dreams.joyGain",
+        "REACTIONS.refusePlay.careBelow": "facts.reactions.refusePlay.careBelow",
+        'traitBonus("playRefuseDelta")': 'traitBonus(pet, facts, "playRefuseDelta")',
+        "g.playCooldown > 0": "playCooldown > 0",
     }
     for token in ("F.mess.feedsPerMess", "F.mess.joyDecayExtraPerSecond", "const CALL = F.attentionCall",
                   "const MESS_CALL_AFTER = F.mess.callAfterAwakeSeconds", "const MESS_CALL = F.messCall",
@@ -1197,8 +1200,8 @@ def main():
               f"lcd-demo.html or simulation.js is missing stomach, sleep, mess, call, offline, reaction, dream, trait, favorite or live average wiring: {token}")
     check('$("gamePlay").disabled = !F.stages[st].playAllowed || care <= 0 || g.asleep' not in html,
           "Play button must stay enabled under Care 30 so the refusal message can show (R31)")
-    check('$("gamePlay").disabled = resting || !F.stages[st].playAllowed || g.asleep' in html,
-          "Play button must be disabled only for egg, angel, asleep and daycare (R31, R60)")
+    check('$("gamePlay").disabled = !d.playEnabled' in html,
+          "Play button must be disabled from shared derived facts for egg, angel, asleep, daycare and resting (R31, R60, R69)")
     for field, load_expr in (("dirty", "s.dirty === true"), ("feedCount", "s.feedCount"),
                              ("messAwakeTime", "s.messAwakeTime"),
                              ("callReason", "s.callReason"), ("callTime", "s.callTime"),
@@ -1310,8 +1313,8 @@ def main():
         f"then a {call['cooldownSeconds']}-second cooldown.",
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
-        "`R01` to `R68`", "BACKLOG.md",
-        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, roomToy, gentlePlay, petMovement, messRoom, messCall, lineHome, floor, grid, sleepDim, appShell, petIdentity, petProfiles, petHistory, petPreferences, petEmotions, petInitiative, saveFiles, discoveryAlbum, daycare, hobby, rulePilot, grades",
+        "`R01` to `R69`", "BACKLOG.md",
+        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, roomToy, gentlePlay, petMovement, messRoom, messCall, lineHome, floor, grid, sleepDim, appShell, petIdentity, petProfiles, petHistory, petPreferences, petEmotions, petInitiative, derivedFacts, saveFiles, discoveryAlbum, daycare, hobby, rulePilot, grades",
         "The `saveFiles` fact block records the save file format, preview, recovery copies and Android/browser handoff (Issue #44).",
         "The `discoveryAlbum` fact block records the optional discovery album (Issue #45).",
         "The `daycare` fact block records voluntary daycare (Issue #46).",
@@ -1409,7 +1412,7 @@ def main():
     for token in ("R39-MEMORY-ANGEL", "tamaphony-angels-v1", "memories.headStartJoy", "memories.maxEntries",
                   "In memory of", "gameMemory", "lifespan", "traits", "Sprite demo"):
         check(token in rules_md, f"RULES.md must describe the memories details: {token}")
-    check("`R01` to `R68`" in rules_md, "RULES.md must number the rules R01 to R68")
+    check("`R01` to `R69`" in rules_md, "RULES.md must number the rules R01 to R69")
     check("growth path check" in rules_md, "RULES.md must list growth path check in the facts")
     check("### Added in this pass (growth path check)" in rules_md,
           "RULES.md must record the growth path check pass")
@@ -1601,7 +1604,7 @@ def main():
             check(old_token not in site_android, f"site/public/android.html must not show the old download: {old_token}")
     site_sw_path = os.path.join(site_public, "sw.js")
     if os.path.isfile(site_sw_path):
-        check("tamaphony-v60" in read(site_sw_path), "site/public/sw.js must use tamaphony-v60")
+        check("tamaphony-v61" in read(site_sw_path), "site/public/sw.js must use tamaphony-v61")
     site_version_path = os.path.join(site_public, "version.json")
     if os.path.isfile(site_version_path):
         check(json.loads(read(site_version_path)).get("version") == "2.1.0",
@@ -1792,11 +1795,11 @@ def main():
           "BACKLOG.md must not keep the Android app in the open ideas")
     for token in ("files/android/", "files/tamaphony/android.html", "independent Android app", "WebView shell",
                   "no INTERNET permission", "Google Play", "Play App Signing", "PRIVACY.md",
-                  "outside the repository", "androidApp", "`R01` to `R68`", "tamaphony-2.0.0.apk", "v2.0.0",
+                  "outside the repository", "androidApp", "`R01` to `R69`", "tamaphony-2.0.0.apk", "v2.0.0",
                   "tamaphony-2.1.0.apk", "v2.1.0", "build_web.py", "test_web_build.py", "web.yml", "--sync-site"):
         check(token in readme, f"README is missing the Android app fact: {token!r}")
-    check('"./android.html"' in sw and "tamaphony-v60" in sw,
-          "sw.js must cache ./android.html under tamaphony-v60")
+    check('"./android.html"' in sw and "tamaphony-v61" in sw,
+          "sw.js must cache ./android.html under tamaphony-v61")
     for token in ('id="gameAndroidLink"', 'href="android.html"', ".in-android-app .game-android"):
         check(token in html, f"lcd-demo.html must contain: {token}")
 
@@ -1947,7 +1950,7 @@ def main():
           "ADULT_STATUS.warnPills.hungry" in html and "ADULT_STATUS.warnPills.bored" in html and
           "ADULT_STATUS.adultPill" in html,
           "Play page must read the adult warning facts (R46)")
-    r46_warn = html.find("    } else if (care < CARE.warnBelow) {\n      // R46:")
+    r46_warn = html.find("    } else if (d.hungry) {\n      // R46: the HUNGRY and BORED warnings come before the adult status")
     r46_adult = html.find('    } else if (st === "adult") {\n      live = ADULT_STATUS.adultPill;')
     check(r46_warn != -1 and r46_adult != -1 and r46_warn < r46_adult,
           "renderGame must put the HUNGRY and BORED warnings before the adult status (R46)")
@@ -2821,7 +2824,7 @@ def main():
     for token in ("R56-MESS-CALL", "messCall", "Issue #30", "messAwakeTime", "hungry > mess > bored",
                   "tamaphony-v48"):
         check(token in readme, f"README must describe the mess call: {token}")
-    check("tamaphony-v60" in sw, "sw.js must use the current cache tamaphony-v60")
+    check("tamaphony-v61" in sw, "sw.js must use the current cache tamaphony-v61")
 
     # ---- Optional pet naming (R57, Issue #43) -----------------------------
     pet_identity = facts.get("petIdentity", {})
@@ -3257,7 +3260,7 @@ def main():
                   "existing pets stay compatible and core play stays offline-first",
                   "the sparkle invitation and generous hit area guide a child with kind copy",
                   "The plant rustles!", "quiet sway", "R62-ROOM-TOY", "roomToy", "44 px",
-                  "sparkle", "test_room_toy.js", "tamaphony-v60", "126"):
+                  "sparkle", "test_room_toy.js", "tamaphony-v61", "126"):
         check(token in test_room_toy_src, f"test_room_toy.js must test: {token}")
     check("test_room_toy.js" in web_workflow, "the web workflow must run test_room_toy.js")
     check("### Started in this pass (room toy, Issue #49)" in rules_md,
@@ -3276,7 +3279,7 @@ def main():
                   "sick", "daycare", "existing pets", "offline-first", "126", "Sprite demo",
                   "test_room_toy.js", "tamaphony-v54"):
         check(token in readme, f"README must describe the room toy: {token}")
-    check("tamaphony-v60" in sw, "sw.js must use the current cache tamaphony-v60")
+    check("tamaphony-v61" in sw, "sw.js must use the current cache tamaphony-v61")
 
     # ---- Gentle Ball play (R63, Issue #50) ----------------------------------
     for key in ("issue", "id", "label", "startLabel", "stopLabel", "prompt", "stages",
@@ -3427,7 +3430,7 @@ def main():
     for token in ("factsRuleCacheAndKindWiring", "migratesExistingSingleSaveWithoutDataLoss",
                   "newEggAddsProfileAndPreviewKeepsBothPets", "inactiveTimeIsFrozenAndIndependentProgress",
                   "profilesKeepMemoriesSeparateAndAlbumShared", "backupAndRecoveryKeepOtherProfilesSafe",
-                  "R64-PET-PROFILES", "tamaphony-v60", "126", "Switch to Ada?", "Switch pet",
+                  "R64-PET-PROFILES", "tamaphony-v61", "126", "Switch to Ada?", "Switch pet",
                   "Cancel", "stays safe in My pets", "will be replaced by a new egg",
                   "other profile", "shared Discovery album", "legacy save"):
         check(token in test_profiles_src, f"test_pet_profiles.js must test: {token}")
@@ -3932,9 +3935,109 @@ def main():
         check(token in readme, f"README must describe the pet initiative: {token}")
     check("The `petInitiative` fact block records pet-initiated optional activities (Issue #56)." in readme,
           "README must mention the petInitiative fact block")
+    check("The `derivedFacts` fact block records shared derived facts (Issue #58)." in readme,
+          "README must mention the derivedFacts fact block")
+
+    # ---- Shared derived facts (R69, Issue #58) --------------------------------
+    derived = rules["facts"].get("derivedFacts", {})
+    check(derived.get("rule") == "R69-DERIVED-FACTS", "derivedFacts must name R69-DERIVED-FACTS")
+    check(derived.get("issue") == 58, "derivedFacts must record Issue #58")
+    check(derived.get("saved") is False and derived.get("derivedOnly") is True,
+          "derivedFacts must be derived only and never saved")
+    check(derived.get("offlineFirst") is True and derived.get("plainJavaScript") is True,
+          "derivedFacts must stay offline-first in plain JavaScript")
+    check(derived.get("observed") == ["stage", "care", "joy", "asleep", "dirty", "resting", "fullness",
+                                      "playCooldown", "sleepiness", "messAwakeTime", "stuffyTimer", "zeroTime"],
+          "derivedFacts.observed must list the raw observed fields")
+    check(derived.get("conclusions") == ["egg", "angel", "hatched", "resting", "sick", "sleeping", "awake",
+                                         "hungry", "bored", "messy", "messReady", "stuffy", "tooFull",
+                                         "feedEnabled", "canEat", "feedRefusal", "playEnabled", "canPlay",
+                                         "playRefusal", "cue"],
+          "derivedFacts.conclusions must list the inferred conclusions")
+    check(derived.get("cues") == ["daycare", "egg", "angel", "sick", "asleep", "hungry", "bored", "adult", "happy"],
+          "derivedFacts.cues must keep the cue priority")
+    check(derived.get("feedRefusals") == ["resting", "locked", "sleeping", "full"],
+          "derivedFacts.feedRefusals must list the Feed refusals")
+    check(derived.get("playRefusals") == ["resting", "locked", "sleeping", "sick", "hungry", "cooldown"],
+          "derivedFacts.playRefusals must list the Play refusals")
+    for token in ("issue #58", "r69-derived-facts", "derivefacts()", "pure plain javascript",
+                  "observed state", "inferred conclusions", "hungry", "bored", "awake", "caneat", "canplay",
+                  "gauges.care.warnbelow", "gauges.joy.warnbelow", "stomach.mealsize (32)", "stomach.capacity (96)",
+                  "reactions.refuseplay.carebelow", "playrefusedelta", "stubborn streak +3 = 33",
+                  "playcooldown", "daycare, egg, angel, sick, asleep, hungry, bored, adult, happy",
+                  "care 30 is not hungry and 29.9 is hungry", "joy 30 is not bored and 29.9 is bored",
+                  "fullness 64 + 32 = 96 is allowed", "inferemotion()", "chooseintention()",
+                  "play display", "replay_interface.js", "recomputed after every action, tick and wake reward (#38)",
+                  "never persisted", "never saved as a pet field", "no new gauge", "no numbers",
+                  "older saves", "existing pets", "fallback is clean", "replay and ui agree",
+                  "one consistent story", "126 sprites", "sprite demo is unchanged", "offline-first",
+                  "plain javascript", "tamaphony-v61", "test_pet_derived.js"):
+        check(token in derived.get("note", "").lower(), f"derivedFacts.note must state: {token}")
+    r69 = next((r for r in rules["rules"] if r["id"] == "R69-DERIVED-FACTS"), {})
+    r69_text = json.dumps(r69, ensure_ascii=False).lower()
+    check(r69.get("scope") == "play", "R69-DERIVED-FACTS must have scope play")
+    for token in ("issue #58", "r69-derived-facts", "derivefacts()", "pure plain javascript",
+                  "observed state", "inferred conclusions", "hungry", "bored", "awake", "caneat", "canplay",
+                  "gauges.care.warnbelow (30)", "gauges.joy.warnbelow (30)", "stomach.mealsize (32)",
+                  "stomach.capacity (96)", "reactions.refuseplay.carebelow (30)", "playrefusedelta",
+                  "stubborn streak +3 = 33", "daycare, egg, angel, sick, asleep, hungry, bored, adult, happy",
+                  "care 30 is not hungry and 29.9 is hungry", "joy 30 is not bored and 29.9 is bored",
+                  "fullness 64 + 32 = 96 is allowed", "inferemotion()", "chooseintention()",
+                  "rendergame() pill", "playwithpet()", "clearcallifsatisfied()",
+                  "replay_interface.js validatesnapshot()", "recomputed after every action, tick and wake reward (#38)", "no save field is added",
+                  "never persisted and never saved as a pet field", "older saves", "existing pets", "fallback is clean",
+                  "replay and ui agree", "without exposing new gauges or numbers", "126 sprites",
+                  "sprite demo is unchanged", "offline-first", "plain javascript", "tamaphony-v61",
+                  "test_pet_derived.js"):
+        check(token in r69_text, f"R69-DERIVED-FACTS must state: {token}")
+    sim_derived_src = read(os.path.join(HERE, "simulation.js"))
+    for token in ("function derivedFactsConfig(facts)", "function deriveFacts(state, facts, context)",
+                  'rule: "R69-DERIVED-FACTS"', "deriveFacts: deriveFacts", "observed: observed",
+                  "refusals: { feed: feedRefusal, play: playRefusal }", "saved: false", "gaugesChanged: false", "gradesChanged: false",
+                  "hungry:", "bored:", "awake:", "canEat:", "canPlay:",
+                  "feedRefusal:", "playRefusal:", "const derived = deriveFacts"):
+        check(token in sim_derived_src, f"simulation.js must implement R69 with: {token}")
+    for token in ("function currentDerived()", "Sim.deriveFacts({ pet: g, care: care, joy: joy }, F)",
+                  "const d = currentDerived();", "const sick = d.sick;", "const asleep = d.sleeping;",
+                  "const showMess = d.messy;", "d.hungry", "d.bored", "d.tooFull", "d.feedEnabled", "d.playEnabled"):
+        check(token in html, f"lcd-demo.html must share the derived facts: {token}")
+    check('id="derivedPanel"' not in html and 'id="derivedScore"' not in html,
+          "lcd-demo.html must not add a derived facts panel or gauge")
+    replay_derived_src = read(os.path.join(HERE, "replay_interface.js"))
+    for token in ('require("./simulation.js")', "Sim.deriveFacts(", "derived.hungry", "derived.bored"):
+        check(token in replay_derived_src, f"replay_interface.js must share the derived facts: {token}")
+    test_derived_src = read(os.path.join(HERE, "test_pet_derived.js"))
+    for token in ("factsRuleCacheAndWiring", "pureDerivationBoundariesObservedAndInferred",
+                  "actionsAndWakeRewardsRecompute", "replayUiAndExplanationsAgree",
+                  "offlineAndOldSavesStayCompatible", "R69-DERIVED-FACTS", "derivedFacts",
+                  "tamaphony-v61", "126", "deriveFacts", "observed", "conclusions", "hungry", "bored",
+                  "awake", "canEat", "canPlay", "replay", "wake rewards", "never saved", "older saves",
+                  "existing pets", "no new gauge", "offline", "plain JavaScript", "Sprite demo"):
+        check(token in test_derived_src, f"test_pet_derived.js must test: {token}")
+    check("test_pet_derived.js" in web_workflow, "the web workflow must run test_pet_derived.js")
+    check("### Started in this pass (derived facts, Issue #58)" in rules_md,
+          "RULES.md must record the derived facts pass")
+    derived_doc_tokens = ("R69-DERIVED-FACTS", "derivedFacts", "Issue #58", "deriveFacts()",
+                          "observed state", "inferred conclusions", "hungry", "bored", "awake", "canEat",
+                          "canPlay", "exact boundaries", "Care 30", "Joy 30", "wake rewards (#38)",
+                          "replay and UI agree", "never saved", "older saves", "existing pets",
+                          "no new gauge", "offline-first", "plain JavaScript", "126", "Sprite demo",
+                          "test_pet_derived.js", "tamaphony-v61")
+    for token in derived_doc_tokens:
+        check(token in rules_md, f"RULES.md must describe the derived facts details: {token}")
+    check("Share derived facts between simulation, display and explanations" in backlog and
+          "[#58](https://github.com/treytomes/tamaphony/issues/58)" in backlog,
+          "BACKLOG.md must record the derived facts task with Issue #58")
+    for token in ("R69-DERIVED-FACTS", "derivedFacts", "#58", "deriveFacts()", "observed state",
+                  "inferred conclusions", "hungry", "bored", "awake", "canEat", "canPlay",
+                  "Care 30", "Joy 30", "wake rewards (#38)", "replay and UI agree", "never saved",
+                  "older saves", "existing pets", "no new gauge", "offline-first", "plain JavaScript",
+                  "126", "Sprite demo", "test_pet_derived.js", "tamaphony-v61"):
+        check(token in backlog, f"BACKLOG.md must describe the derived facts: {token}")
+    for token in derived_doc_tokens:
+        check(token in readme, f"README must describe the derived facts: {token}")
 
     return report()
-
 
 
 def report():

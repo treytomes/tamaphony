@@ -2914,6 +2914,12 @@
     if (!g || offline || !F.petEmotions || !Sim || typeof Sim.inferEmotion !== "function") return off;
     return Sim.inferEmotion({ pet: g, care: care, joy: joy }, F);
   }
+  // R69: one shared derivation for display, hints and available actions.
+  // It is recomputed from the current pet state and never saved.
+  function currentDerived() {
+    if (!g || !Sim || typeof Sim.deriveFacts !== "function") return null;
+    return Sim.deriveFacts({ pet: g, care: care, joy: joy }, F);
+  }
   // R68: pet-initiated optional activities. The invitation is transient and visual only:
   // it gives no reward, never saves, and clears on any player action or urgent cue.
   function initiativeBusy() {
@@ -4952,20 +4958,22 @@
 
   function renderGame() {
     if (!g) return;
+    const d = currentDerived();
+    if (!d) return;
     const st = g.stage;
     const name = currentPetName();
-    const resting = daycareActive();
+    const resting = d.resting;
     const gentleActive = !!(gentle && gentle.active);
     if (st === "adult") ensureHobby();
-    const sick = !resting && F.stages[st].canBeSick && care <= 0;
+    const sick = d.sick;
     const id = st === "angel" ? ANGEL_SPRITE : sick ? SICK_SPRITE : g.sprite;
     if (id !== shown) {
       shown = id;
       petImg.src = "sprites/" + id + ".svg";
     }
     if (petImg.alt !== name) petImg.alt = name;
-    const asleep = g.asleep && !sick && st !== "egg" && st !== "angel" && !resting;
-    const stuffyShown = g.stuffyTimer > 0 && F.stages[st].feedAllowed && !sick && !asleep && !resting;
+    const asleep = d.sleeping;
+    const stuffyShown = d.stuffy;
     const stuffyEl = $("gameStuffy");
     if (stuffyEl.hidden === stuffyShown) stuffyEl.hidden = !stuffyShown;
     lcd.classList.toggle("sick", sick);
@@ -5036,7 +5044,7 @@
     petWrap.title = resting ? name + " is resting at daycare" : asleep ? "Tap to wake " + name
       : gentleActive ? "Tap to pat " + name : "Tap to hear " + name;
     // R50: the mess pile on the floor shows while the pet is dirty (same rule as before).
-    const showMess = !resting && g.dirty && st !== "egg" && st !== "angel";
+    const showMess = d.messy;
     const calling = !resting && !!g.callReason;
     const messEl = $("gameMess");
     if (messEl.hidden === showMess) messEl.hidden = !showMess;
@@ -5185,12 +5193,12 @@
     } else if (gentleActive) {
       status = name + " is rolling the ball. Pat the pet, or tap Stop to go back." + messNote;
       statusCls += " good";
-    } else if (care < CARE.warnBelow) {
+    } else if (d.hungry) {
       // R46: the HUNGRY and BORED warnings come before the adult status, so adults warn too.
       live = ADULT_STATUS.warnPills.hungry; liveCls += " warn";
       status = name + " is very hungry. Feed it!" + callNote + messNote + stuffyNote;
       statusCls += " warn";
-    } else if (joy < JOY.warnBelow) {
+    } else if (d.bored) {
       live = ADULT_STATUS.warnPills.bored; liveCls += " warn";
       status = name + " is bored. Play with it!" + callNote + messNote + stuffyNote;
       statusCls += " warn";
@@ -5313,11 +5321,11 @@
     renderMemories();
     renderProfiles();
 
-    $("gameFeed").disabled = resting || !F.stages[st].feedAllowed || g.asleep;
+    $("gameFeed").disabled = !d.feedEnabled;
     // R31: Play stays enabled while awake so the refusal message can show.
-    $("gamePlay").disabled = resting || !F.stages[st].playAllowed || g.asleep;
+    $("gamePlay").disabled = !d.playEnabled;
     // R63: Ball is a calm Play choice; it waits during a rhythm round while awake.
-    $("gameBall").disabled = resting || !F.stages[st].playAllowed || g.asleep || !!rhythm || gentleActive;
+    $("gameBall").disabled = !d.playEnabled || !!rhythm || gentleActive;
     // R60: in daycare Feed, Play and Daycare give way to an obvious Resume button; R55: an angel shows Hatch.
     // R63: a gentle ball session gives way to one large Stop button.
     const angelNow = st === "angel";
@@ -5343,16 +5351,17 @@
   }
 
   function clearCallIfSatisfied() {
-    if (!g || !g.callReason) return;
-    if (g.callReason === "hungry" && care >= CARE.warnBelow) {
+    const d = currentDerived();
+    if (!g || !g.callReason || !d) return;
+    if (g.callReason === "hungry" && !d.hungry) {
       g.callReason = "";
       g.callTime = 0;
     }
-    if (g.callReason === "bored" && joy >= JOY.warnBelow) {
+    if (g.callReason === "bored" && !d.bored) {
       g.callReason = "";
       g.callTime = 0;
     }
-    if (g.callReason === "mess" && !g.dirty) {
+    if (g.callReason === "mess" && !d.observed.dirty) {
       g.callReason = "";
       g.callTime = 0;
     }
@@ -5406,9 +5415,10 @@
   }
 
   function feed() {
-    if (!g || g.daycare === true || !F.stages[g.stage].feedAllowed || g.asleep) return;
+    const d = currentDerived();
+    if (!g || !d || !d.feedEnabled) return;
     interruptInitiative();
-    if (g.fullness + STOMACH.mealSize > STOMACH.capacity) {
+    if (d.tooFull) {
       flashGame("Too full...");
       showSleepyFace();
       return;
@@ -5674,23 +5684,24 @@
   }
 
   function playWithPet() {
-    if (!g || g.daycare === true || !F.stages[g.stage].playAllowed || g.asleep) return;
+    const d = currentDerived();
+    if (!g || !d || !d.playEnabled) return;
     interruptInitiative();
     if (gentle && gentle.active) return; // R63: the Ball activity waits until Stop returns to normal Play.
     if (rhythm) { rhythmTap(); return; } // R37: tapping Play during a round is a beat tap.
-    if (care <= 0) {
+    if (d.playRefusal === "sick") {
       flashGame("Too weak...");
       popPet();
       sfx("pet", true, SICK_SPRITE);
       return;
     }
-    if (care < REACTIONS.refusePlay.careBelow + traitBonus("playRefuseDelta")) { // R34: Stubborn Streak raises the refusal line by 3.
+    if (d.playRefusal === "hungry") { // R34: Stubborn Streak raises the refusal line by 3.
       flashGame(REACTIONS.refusePlay.message);
       popPet();
       sfx("pet", true, displaySpriteId());
       return;
     }
-    if (g.playCooldown > 0) { // R42: the Play cooldown refuses a new round and changes nothing.
+    if (d.playRefusal === "cooldown") { // R42: the Play cooldown refuses a new round and changes nothing.
       flashGame(PLAY_LIMIT.message);
       popPet();
       sfx("pet", true, displaySpriteId());

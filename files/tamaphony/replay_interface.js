@@ -15,6 +15,8 @@
 
 "use strict";
 
+const Sim = require("./simulation.js");
+
 const PERSISTED_FIELDS = Object.freeze([
   "v",
   "egg",
@@ -554,25 +556,38 @@ function parseSnapshot(snapshot, facts) {
       }
     }
     if (st !== "egg" && st !== "angel" && typeof snapshot.callReason === "string") {
+      // R69: replay validation reads the same derived facts as the simulation and the display.
+      const derived = Sim.deriveFacts({
+        pet: {
+          stage: st,
+          daycare: snapshot.daycare === true,
+          asleep: snapshot.asleep === true,
+          dirty: snapshot.dirty === true,
+          fullness: snapshot.fullness,
+          playCooldown: snapshot.playCooldown,
+          messAwakeTime: snapshot.messAwakeTime,
+          stuffyTimer: snapshot.stuffyTimer,
+          sleepiness: snapshot.sleepiness,
+          zeroTime: snapshot.zeroTime,
+        },
+        care: snapshot.care,
+        joy: snapshot.joy,
+      }, facts);
       if (snapshot.care <= 0 && snapshot.callReason !== "") {
         fail("callReason", "must be empty while Care is 0");
       }
-      if (snapshot.callReason === "hungry" && careOk &&
-          snapshot.care >= facts.gauges.care.warnBelow) {
+      if (snapshot.callReason === "hungry" && careOk && !derived.hungry) {
         fail("callReason", "cannot be hungry at Care " + snapshot.care +
           " (warn line is " + facts.gauges.care.warnBelow + ")");
       }
-      if (snapshot.callReason === "bored" && joyOk &&
-          snapshot.joy >= facts.gauges.joy.warnBelow) {
+      if (snapshot.callReason === "bored" && joyOk && !derived.bored) {
         fail("callReason", "cannot be bored at Joy " + snapshot.joy +
           " (warn line is " + facts.gauges.joy.warnBelow + ")");
       }
       if (snapshot.callReason === "mess") {
-        if (dirtyOk && !snapshot.dirty) {
+        if (dirtyOk && !derived.observed.dirty) {
           fail("callReason", "cannot be mess while the pet is clean");
-        }
-        if (Object.prototype.hasOwnProperty.call(snapshot, "messAwakeTime") &&
-            snapshot.messAwakeTime < facts.mess.callAfterAwakeSeconds) {
+        } else if (Object.prototype.hasOwnProperty.call(snapshot, "messAwakeTime") && !derived.messReady) {
           fail("callReason", "cannot be mess before " + facts.mess.callAfterAwakeSeconds +
             " dirty awake seconds (messAwakeTime is " + snapshot.messAwakeTime + ")");
         }
