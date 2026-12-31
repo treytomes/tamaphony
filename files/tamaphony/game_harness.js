@@ -418,7 +418,8 @@ function createGame(options) {
     sandbox.__tamaTestTrace = activeTrace;
   }
   sandbox.window = sandbox;
-  sandbox.window.matchMedia = () => ({ matches: false, addEventListener() {} });
+  const reducedMotion = options.reducedMotion === true;
+  sandbox.window.matchMedia = () => ({ matches: reducedMotion, addEventListener() {} });
   sandbox.window.addEventListener = function addEventListener(type, fn) {
     (dom.listeners["window:" + type] || (dom.listeners["window:" + type] = [])).push(fn);
   };

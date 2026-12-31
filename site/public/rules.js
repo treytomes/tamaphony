@@ -1,7 +1,7 @@
 // Generated from rules.json by build_sprites.py. Do not edit by hand.
 window.TamaphonyRules = {
   "schema": "tamaphony-rules/1",
-  "updated": "2026-12-30",
+  "updated": "2026-12-31",
   "description": "Declarative facts and IF-THEN rules for Tamaphony. This is a knowledge base, not an inference engine: the page reads facts from the generated rules.js and applies the rules directly.",
   "facts": {
     "stages": {
@@ -2122,6 +2122,66 @@ window.TamaphonyRules = {
       "maxBytes": 256,
       "tip": "Each pet starts with its family favorite and learns new favorites from repeated happy moments. Likes show in how the pet behaves, like extra bounces and kind messages, never in numbers. Every toy and activity stays welcoming.",
       "note": "Issue #54: individual pets learn preferences from experience (R66-PET-PREFERENCES). Each pet keeps a compact bounded save field preferences ({v:1, love:{feed, play, ball, paint, toy}}) with 5 activities and whole-number love from minLove (0) to maxLove (6). A new pet and older saves without preferences start from the lineage favorite (Dawn feed; Moss and Star play) at baseLove (2). Each happy experience raises that activity by stepLove (1) up to maxLove and cools every other activity by coolStep (1) down to its starting floor, so preferences stay explainable, bounded and reversible and an early preference can recover. The favorite is the activity with the highest love; ties keep the lineage favorite first, then the fixed activity order feed, play, ball, paint, toy. recordPreference() in pure plain JavaScript never change lineage, grades, growth, phases or player information and gives the same result for the same input. Likes show only through behavior: the pet bounces and flashes a kind line with no numerical score when it does its current favorite for feed, play, Ball and painting, and bounces for the plant; every toy and activity stays welcoming with no dislikes or refusals. Preferences are saved with the pet in tamaphony-profiles-v1 and tamaphony-pet-v1, travel in save files and recovery copies, are isolated per profile, start fresh for a new egg and are cleared when a pet becomes an angel. Older saves and existing pets stay compatible. Core play stays offline-first in plain JavaScript, no existing gameplay numbers, timers, grades, sounds or sprites change (126 sprites), Sprite demo is unchanged. Cache tamaphony-v58; tested by test_pet_preferences.js."
+    },
+    "petEmotions": {
+      "issue": 55,
+      "version": 1,
+      "offlineFirst": true,
+      "plainJavaScript": true,
+      "derivedOnly": true,
+      "saved": false,
+      "showsScores": false,
+      "changesGrades": false,
+      "masksUrgentCues": false,
+      "emotions": [
+        "excited",
+        "curious",
+        "content"
+      ],
+      "activeFavoriteActivities": [
+        "play",
+        "ball"
+      ],
+      "curiousFavoriteActivities": [
+        "toy"
+      ],
+      "excitedMinJoy": 60,
+      "curiousMinJoy": 30,
+      "poses": {
+        "excited": "bounce",
+        "curious": "tilt",
+        "content": "cozy"
+      },
+      "words": {
+        "excited": "Yay!",
+        "curious": "Ooh?",
+        "content": "Nice."
+      },
+      "suppressedReasons": [
+        "egg",
+        "angel",
+        "daycare",
+        "sick",
+        "asleep",
+        "hungry",
+        "mess",
+        "bored"
+      ],
+      "precedence": [
+        "egg",
+        "angel",
+        "daycare",
+        "sick",
+        "asleep",
+        "hungry",
+        "mess",
+        "bored",
+        "excited",
+        "curious",
+        "content"
+      ],
+      "tip": "Each pet shows a small feeling in how it moves: excited when a favorite active game meets high Joy, curious when it loves the plant, and content when calm. A tiny optional word may appear. Hungry, sick, messy, bored, asleep, daycare, egg and angel cues always come first, and no mood is saved or changes care.",
+      "note": "Issue #55: expressive emotions are inferred from existing needs, context and experience (R67-PET-EMOTIONS). inferEmotion() in pure plain JavaScript derives one kind emotion (excited, curious or content) or no expressive emotion when an urgent or quiet cue takes priority. No new care meter, save field, timer, clock, network or player information is used: the emotion is recomputed from the current pet state and never saved, so older saves and existing pets stay compatible, replay agrees and fallback is clean. Precedence is egg, angel, daycare, sick, asleep, hungry, mess and bored, then excited, curious and content. Sick, hungry, messy and bored keep their existing cues and show no expressive pose or word; egg, angel, daycare and sleep stay quiet. A calm awake healthy clean pet is excited when its learned favorite is an active game (play or ball) and Joy is at least excitedMinJoy (60), curious when its learned favorite is the plant (toy) and Joy is at least curiousMinJoy (30), and content otherwise. Joy and Care thresholds reuse gauges.joy.warnBelow (30) and gauges.care.warnBelow (30); no grades, care, Joy, timers, sounds or sprites change (126 sprites). Expressive poses pair with short optional words (Yay!, Ooh?, Nice.) that are visual only, add no sound and are optional to read; the words and poses turn off with reduced motion while the calm word stays readable. Core play stays offline-first in plain JavaScript, Sprite demo is unchanged, and the service worker cache is tamaphony-v59. test_pet_emotions.js covers the facts, rule, wiring and cache, simultaneous triggers and precedence, stable and deterministic derivation, fallback and bad input, no cue masking and no grade changes, replay, muted and reduced-motion play, old saves and the optional word display."
     }
   },
   "rules": [
@@ -3328,6 +3388,23 @@ window.TamaphonyRules = {
         "older saves without preferences load with the lineage starting values, existing pets stay compatible; core play stays offline-first in plain JavaScript, no existing gameplay numbers, timers, grades, sounds or sprites change (126 sprites), Sprite demo is unchanged; cache tamaphony-v58; tested by test_pet_preferences.js"
       ],
       "source": "simulation.js clonePet(), freshPreferences(), normalizePreferences(), preferredActivity(), recordPreference(); lcd-demo.html PREFERENCES, normalizePetPreferences(), prefer(), buildPetSave(), buildPetFromSave(); test_pet_preferences.js"
+    },
+    {
+      "id": "R67-PET-EMOTIONS",
+      "scope": "play",
+      "title": "Infer expressive emotions from needs, context and experience",
+      "when": [
+        "The pet is shown in Play and its state changes or time passes, including awake calm play, high Joy with a learned active favorite, a learned plant favorite, or an urgent or quiet state such as egg, angel, daycare, sickness, sleep, hunger, a mess or boredom"
+      ],
+      "then": [
+        "rules.json adds petEmotions with Issue #55 (R67-PET-EMOTIONS). inferEmotion() in pure plain JavaScript derives excited, curious or content from existing needs, context and learned preferences; no new care meter, save field, timer, network or player information is used and grades, care, Joy and timers never change. Precedence: egg, angel, daycare, sick, asleep, hungry, mess, bored, then excited, curious, content. Urgent cues (sick, hungry, mess, bored) stay first and show no expressive pose or word. A calm awake healthy clean pet is excited when its learned favorite is an active game (play or ball) with Joy >= excitedMinJoy (60), curious when its learned favorite is the plant (toy) with Joy >= curiousMinJoy (30), and content otherwise. Poses are paired with short optional words (Yay!, Ooh?, Nice.), visual only with no sound; reduced motion turns poses off and keeps words readable. The emotion is never saved, so older saves and existing pets stay compatible, fallback is clean and replay agrees. Core play stays offline-first in plain JavaScript; 126 sprites; Sprite demo unchanged; cache tamaphony-v59; tested by test_pet_emotions.js."
+      ],
+      "source": "simulation.js inferEmotion(); lcd-demo.html renderGame(); test_pet_emotions.js",
+      "refs": [
+        55,
+        41,
+        52
+      ]
     }
   ]
 };

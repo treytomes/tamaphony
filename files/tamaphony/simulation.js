@@ -707,6 +707,165 @@
     };
   }
 
+  // R67 (Issue #55): expressive emotions derived from existing needs, context
+  // and experience. These helpers are pure and deterministic, never save a
+  // mood, never change care, Joy or grades, and never hide an urgent cue. A
+  // calm awake healthy pet shows content, curious when its learned favorite is
+  // the plant, or excited when its learned favorite is an active game and Joy
+  // is high. Egg, angel, daycare, sick, sleep, hunger, mess and boredom keep
+  // their existing cues and show no expressive emotion.
+  function emotionFacts(facts) {
+    if (!facts || !facts.petEmotions) throw new TypeError("pet emotions need rule facts");
+    return facts.petEmotions;
+  }
+
+  function emotionNumber(value, fallback) {
+    return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+  }
+
+  function emotionList(value) {
+    return Array.isArray(value) ? value.slice() : [];
+  }
+
+  function petLineageForEmotion(pet, facts) {
+    if (pet.lineage && facts.lineages && facts.lineages[pet.lineage]) return pet.lineage;
+    const lineages = facts.lineages || {};
+    for (const key of Object.keys(lineages)) {
+      if (lineages[key].egg === pet.egg) return key;
+    }
+    return "";
+  }
+
+  // Infer one emotion for the current pet state. The result has emotion ""
+  // when an urgent or quiet cue takes priority; that cue stays on screen.
+  function inferEmotion(state, facts, context) {
+    if (!state || !state.pet) throw new TypeError("pet emotion needs a pet");
+    const cfg = emotionFacts(facts);
+    const pet = state.pet;
+    const ctx = context || {};
+    const care = emotionNumber(state.care, 0);
+    const joy = emotionNumber(state.joy, 0);
+    const stage = pet.stage;
+    const stageFacts = facts.stages && facts.stages[stage];
+    const careWarn = facts.gauges && facts.gauges.care && Number.isFinite(facts.gauges.care.warnBelow)
+      ? facts.gauges.care.warnBelow : 30;
+    const joyWarn = facts.gauges && facts.gauges.joy && Number.isFinite(facts.gauges.joy.warnBelow)
+      ? facts.gauges.joy.warnBelow : 30;
+    const excitedMinJoy = Math.max(joyWarn, emotionNumber(cfg.excitedMinJoy, 60));
+    const curiousMinJoy = Math.max(joyWarn, emotionNumber(cfg.curiousMinJoy, 30));
+    const activeActs = emotionList(cfg.activeFavoriteActivities);
+    const curiousActs = emotionList(cfg.curiousFavoriteActivities);
+    const lineage = petLineageForEmotion(pet, facts);
+    const favorite = preferredActivity(pet.preferences, facts, lineage);
+    const asleep = pet.asleep === true;
+    const resting = pet.daycare === true;
+    const sick = !!(stageFacts && stageFacts.canBeSick) && care <= 0;
+    const dirty = pet.dirty === true;
+    let suppressed = "";
+    let reason = "";
+    if (stage === "egg") {
+      suppressed = "egg";
+      reason = "egg shows no emotion";
+    } else if (stage === "angel") {
+      suppressed = "angel";
+      reason = "angel shows no emotion";
+    } else if (resting) {
+      suppressed = "daycare";
+      reason = "daycare rest shows no emotion";
+    } else if (sick) {
+      suppressed = "sick";
+      reason = "sick cue stays first";
+    } else if (asleep) {
+      suppressed = "asleep";
+      reason = "sleep shows no emotion";
+    } else if (care < careWarn) {
+      suppressed = "hungry";
+      reason = "hungry cue stays first";
+    } else if (dirty) {
+      suppressed = "mess";
+      reason = "mess cue stays first";
+    } else if (joy < joyWarn) {
+      suppressed = "bored";
+      reason = "bored cue stays first";
+    }
+    let emotion = "";
+    if (!suppressed) {
+      if (activeActs.indexOf(favorite) >= 0 && joy >= excitedMinJoy) {
+        emotion = "excited";
+        reason = "favorite " + favorite + " and joy " + joy + " >= " + excitedMinJoy;
+      } else if (curiousActs.indexOf(favorite) >= 0 && joy >= curiousMinJoy) {
+        emotion = "curious";
+        reason = "favorite " + favorite + " and joy " + joy + " >= " + curiousMinJoy;
+      } else {
+        emotion = "content";
+        reason = "calm awake pet with care " + care + " >= " + careWarn +
+          " and joy " + joy + " >= " + joyWarn;
+      }
+    }
+    const active = emotion !== "";
+    const words = cfg.words && typeof cfg.words === "object" ? cfg.words : {};
+    const poses = cfg.poses && typeof cfg.poses === "object" ? cfg.poses : {};
+    const word = active && typeof words[emotion] === "string" ? words[emotion] : "";
+    const pose = active && typeof poses[emotion] === "string" ? poses[emotion] : "";
+    const urgent = suppressed === "sick" || suppressed === "hungry" ||
+      suppressed === "mess" || suppressed === "bored";
+    if (ctx.trace) {
+      const traceTime = ctx.trace && typeof ctx.trace.now === "function" ? ctx.trace.now()
+        : Number.isFinite(ctx.time) ? ctx.time : 0;
+      addTrace(ctx.trace, {
+        time: traceTime,
+        mode: "emotion",
+        ruleRef: "descriptive",
+        rule: "R67-PET-EMOTIONS",
+        phase: "pet-emotions",
+        inputs: {
+          stage: stage,
+          care: care,
+          joy: joy,
+          asleep: asleep,
+          dirty: dirty,
+          daycare: resting,
+          lineage: lineage,
+          favorite: favorite,
+        },
+        evaluated: [
+          { path: "facts.gauges.care.warnBelow", value: careWarn },
+          { path: "facts.gauges.joy.warnBelow", value: joyWarn },
+          { path: "facts.petEmotions.excitedMinJoy", value: excitedMinJoy },
+          { path: "facts.petEmotions.curiousMinJoy", value: curiousMinJoy },
+          { path: "facts.petEmotions.activeFavoriteActivities", value: activeActs },
+          { path: "facts.petEmotions.curiousFavoriteActivities", value: curiousActs },
+        ],
+        decision: active
+          ? "emotion " + emotion + ": " + reason
+          : "no expressive emotion: " + suppressed + " (" + reason + ")",
+        changes: {
+          emotion: emotion,
+          suppressed: suppressed,
+          active: active,
+          word: word,
+          pose: pose,
+          saved: false,
+          gaugesChanged: false,
+          gradesChanged: false,
+        },
+      });
+    }
+    return {
+      emotion: emotion,
+      active: active,
+      suppressed: suppressed,
+      urgent: urgent,
+      reason: reason,
+      favorite: favorite,
+      word: word,
+      pose: pose,
+      saved: false,
+      gaugesChanged: false,
+      gradesChanged: false,
+    };
+  }
+
   function lineageKey(pet, facts) {
     if (pet.lineage && facts.lineages[pet.lineage]) return pet.lineage;
     for (const key of Object.keys(facts.lineages)) {
@@ -1606,6 +1765,7 @@
     normalizePreferences: normalizePreferences,
     preferredActivity: preferredActivity,
     recordPreference: recordPreference,
+    inferEmotion: inferEmotion,
     gradeFor: gradeFor,
     stageAverage: stageAverage,
     traitBonus: traitBonus,

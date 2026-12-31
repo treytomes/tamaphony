@@ -180,10 +180,10 @@ def main():
         "R53-ALIGN-GRID", "R54-SLEEP-DIM", "R55-APP-SHELL", "R56-MESS-CALL",
         "R57-PET-IDENTITY", "R58-SAVE-FILES", "R59-DISCOVERY-ALBUM", "R60-DAYCARE",
         "R61-HOBBY", "R62-ROOM-TOY", "R63-GENTLE-PLAY", "R64-PET-PROFILES",
-        "R65-PET-HISTORY", "R66-PET-PREFERENCES",
+        "R65-PET-HISTORY", "R66-PET-PREFERENCES", "R67-PET-EMOTIONS",
     ]
     check(rule_ids[-len(added_rules):] == added_rules,
-          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement, mess room, line home, floor room, align grid sleep dim, app shell, mess call, pet identity, save file, discovery album, daycare, hobby, room toy, gentle play, pet profiles, pet history and pet preferences rules R19-R66")
+          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement, mess room, line home, floor room, align grid sleep dim, app shell, mess call, pet identity, save file, discovery album, daycare, hobby, room toy, gentle play, pet profiles, pet history, pet preferences and pet emotions rules R19-R67")
     for rule in rules["rules"]:
         if rule["id"] in added_rules:
             want_scope = "both" if rule["id"] in ("R40-PATH-CHECK", "R41-PLAYTEST-PASS", "R43-ANDROID-APP", "R44-GRADE-LINE", "R55-APP-SHELL") else "play"
@@ -200,7 +200,8 @@ def main():
                 "Optional pet naming", "Save files, preview and recovery copies", "Voluntary daycare",
                 "Adult hobby and keepsakes", "Make room objects interactive without crowding Play",
                 "Add a low-pressure alternative to the rhythm game",
-                "Support multiple local pet profiles with one active pet"):
+                "Support multiple local pet profiles with one active pet",
+                "Infer expressive emotions from needs, context and experience"):
         check(done in backlog, f"BACKLOG.md must record the done task: {done}")
     check(len(re.findall(r"- \[ \] (.+)", backlog)) == 0,
           "BACKLOG.md must not keep built ideas as open checkboxes")
@@ -1309,8 +1310,8 @@ def main():
         f"then a {call['cooldownSeconds']}-second cooldown.",
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
-        "`R01` to `R66`", "BACKLOG.md",
-        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, roomToy, gentlePlay, petMovement, messRoom, messCall, lineHome, floor, grid, sleepDim, appShell, petIdentity, petProfiles, petHistory, petPreferences, saveFiles, discoveryAlbum, daycare, hobby, rulePilot, grades",
+        "`R01` to `R67`", "BACKLOG.md",
+        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, roomToy, gentlePlay, petMovement, messRoom, messCall, lineHome, floor, grid, sleepDim, appShell, petIdentity, petProfiles, petHistory, petPreferences, petEmotions, saveFiles, discoveryAlbum, daycare, hobby, rulePilot, grades",
         "The `saveFiles` fact block records the save file format, preview, recovery copies and Android/browser handoff (Issue #44).",
         "The `discoveryAlbum` fact block records the optional discovery album (Issue #45).",
         "The `daycare` fact block records voluntary daycare (Issue #46).",
@@ -1325,6 +1326,7 @@ def main():
         "The `petProfiles` fact block records local pet profiles (Issue #51).",
         "The `petHistory` fact block records the bounded per-pet history of meaningful experiences (Issue #53).",
         "The `petPreferences` fact block records the learned pet preferences (Issue #54).",
+        "The `petEmotions` fact block records the derived expressive emotions (Issue #55).",
         "The `petMovement` fact block records the pet movement (Issue #20).",
         "The `messRoom` fact block records the mess pile on the floor of the display (Issue #21).",
         "The `messCall` fact block records the persistent mess call after 100 dirty awake seconds (Issue #30).",
@@ -1407,7 +1409,7 @@ def main():
     for token in ("R39-MEMORY-ANGEL", "tamaphony-angels-v1", "memories.headStartJoy", "memories.maxEntries",
                   "In memory of", "gameMemory", "lifespan", "traits", "Sprite demo"):
         check(token in rules_md, f"RULES.md must describe the memories details: {token}")
-    check("`R01` to `R66`" in rules_md, "RULES.md must number the rules R01 to R66")
+    check("`R01` to `R67`" in rules_md, "RULES.md must number the rules R01 to R67")
     check("growth path check" in rules_md, "RULES.md must list growth path check in the facts")
     check("### Added in this pass (growth path check)" in rules_md,
           "RULES.md must record the growth path check pass")
@@ -1599,7 +1601,7 @@ def main():
             check(old_token not in site_android, f"site/public/android.html must not show the old download: {old_token}")
     site_sw_path = os.path.join(site_public, "sw.js")
     if os.path.isfile(site_sw_path):
-        check("tamaphony-v58" in read(site_sw_path), "site/public/sw.js must use tamaphony-v58")
+        check("tamaphony-v59" in read(site_sw_path), "site/public/sw.js must use tamaphony-v59")
     site_version_path = os.path.join(site_public, "version.json")
     if os.path.isfile(site_version_path):
         check(json.loads(read(site_version_path)).get("version") == "2.1.0",
@@ -1790,11 +1792,11 @@ def main():
           "BACKLOG.md must not keep the Android app in the open ideas")
     for token in ("files/android/", "files/tamaphony/android.html", "independent Android app", "WebView shell",
                   "no INTERNET permission", "Google Play", "Play App Signing", "PRIVACY.md",
-                  "outside the repository", "androidApp", "`R01` to `R66`", "tamaphony-2.0.0.apk", "v2.0.0",
+                  "outside the repository", "androidApp", "`R01` to `R67`", "tamaphony-2.0.0.apk", "v2.0.0",
                   "tamaphony-2.1.0.apk", "v2.1.0", "build_web.py", "test_web_build.py", "web.yml", "--sync-site"):
         check(token in readme, f"README is missing the Android app fact: {token!r}")
-    check('"./android.html"' in sw and "tamaphony-v58" in sw,
-          "sw.js must cache ./android.html under tamaphony-v58")
+    check('"./android.html"' in sw and "tamaphony-v59" in sw,
+          "sw.js must cache ./android.html under tamaphony-v59")
     for token in ('id="gameAndroidLink"', 'href="android.html"', ".in-android-app .game-android"):
         check(token in html, f"lcd-demo.html must contain: {token}")
 
@@ -2819,7 +2821,7 @@ def main():
     for token in ("R56-MESS-CALL", "messCall", "Issue #30", "messAwakeTime", "hungry > mess > bored",
                   "tamaphony-v48"):
         check(token in readme, f"README must describe the mess call: {token}")
-    check("tamaphony-v58" in sw, "sw.js must use the current cache tamaphony-v58")
+    check("tamaphony-v59" in sw, "sw.js must use the current cache tamaphony-v59")
 
     # ---- Optional pet naming (R57, Issue #43) -----------------------------
     pet_identity = facts.get("petIdentity", {})
@@ -3255,7 +3257,7 @@ def main():
                   "existing pets stay compatible and core play stays offline-first",
                   "the sparkle invitation and generous hit area guide a child with kind copy",
                   "The plant rustles!", "quiet sway", "R62-ROOM-TOY", "roomToy", "44 px",
-                  "sparkle", "test_room_toy.js", "tamaphony-v58", "126"):
+                  "sparkle", "test_room_toy.js", "tamaphony-v59", "126"):
         check(token in test_room_toy_src, f"test_room_toy.js must test: {token}")
     check("test_room_toy.js" in web_workflow, "the web workflow must run test_room_toy.js")
     check("### Started in this pass (room toy, Issue #49)" in rules_md,
@@ -3274,7 +3276,7 @@ def main():
                   "sick", "daycare", "existing pets", "offline-first", "126", "Sprite demo",
                   "test_room_toy.js", "tamaphony-v54"):
         check(token in readme, f"README must describe the room toy: {token}")
-    check("tamaphony-v58" in sw, "sw.js must use the current cache tamaphony-v58")
+    check("tamaphony-v59" in sw, "sw.js must use the current cache tamaphony-v59")
 
     # ---- Gentle Ball play (R63, Issue #50) ----------------------------------
     for key in ("issue", "id", "label", "startLabel", "stopLabel", "prompt", "stages",
@@ -3425,7 +3427,7 @@ def main():
     for token in ("factsRuleCacheAndKindWiring", "migratesExistingSingleSaveWithoutDataLoss",
                   "newEggAddsProfileAndPreviewKeepsBothPets", "inactiveTimeIsFrozenAndIndependentProgress",
                   "profilesKeepMemoriesSeparateAndAlbumShared", "backupAndRecoveryKeepOtherProfilesSafe",
-                  "R64-PET-PROFILES", "tamaphony-v58", "126", "Switch to Ada?", "Switch pet",
+                  "R64-PET-PROFILES", "tamaphony-v59", "126", "Switch to Ada?", "Switch pet",
                   "Cancel", "stays safe in My pets", "will be replaced by a new egg",
                   "other profile", "shared Discovery album", "legacy save"):
         check(token in test_profiles_src, f"test_pet_profiles.js must test: {token}")
@@ -3677,7 +3679,112 @@ def main():
                   "test_pet_preferences.js", "tamaphony-v58"):
         check(token in readme, f"README must describe the pet preferences: {token}")
 
+    # ---- Expressive pet emotions (R67, Issue #55) --------------------------
+    pet_emotions = facts.get("petEmotions", {})
+    for key in ("issue", "version", "offlineFirst", "plainJavaScript", "derivedOnly", "saved",
+                "showsScores", "changesGrades", "masksUrgentCues", "emotions", "activeFavoriteActivities",
+                "curiousFavoriteActivities", "excitedMinJoy", "curiousMinJoy", "poses", "words",
+                "suppressedReasons", "precedence", "tip", "note"):
+        check(key in pet_emotions, f"petEmotions fact is missing {key}")
+    check(pet_emotions.get("issue") == 55, "petEmotions must record Issue #55")
+    check(pet_emotions.get("derivedOnly") is True and pet_emotions.get("saved") is False,
+          "petEmotions must be derived only and never saved")
+    check(pet_emotions.get("offlineFirst") is True and pet_emotions.get("plainJavaScript") is True,
+          "petEmotions must stay offline-first in plain JavaScript")
+    check(pet_emotions.get("masksUrgentCues") is False and pet_emotions.get("changesGrades") is False and
+          pet_emotions.get("showsScores") is False, "petEmotions must not mask cues, change grades or show scores")
+    check(pet_emotions.get("emotions") == ["excited", "curious", "content"],
+          "petEmotions emotions must be excited, curious and content")
+    check(pet_emotions.get("activeFavoriteActivities") == ["play", "ball"],
+          "petEmotions active favorites must be play and ball")
+    check(pet_emotions.get("curiousFavoriteActivities") == ["toy"],
+          "petEmotions curious favorite must be toy")
+    check(pet_emotions.get("excitedMinJoy") == 60 and pet_emotions.get("curiousMinJoy") == 30,
+          "petEmotions thresholds must be 60 and 30")
+    check(pet_emotions.get("precedence") == ["egg", "angel", "daycare", "sick", "asleep", "hungry", "mess",
+                                             "bored", "excited", "curious", "content"],
+          "petEmotions precedence must list cues before emotions")
+    for emotion in ("excited", "curious", "content"):
+        word = pet_emotions.get("words", {}).get(emotion, "")
+        check(isinstance(word, str) and word and not re.search(r"\d", word),
+              f"petEmotions word for {emotion} must be short with no numbers")
+        pose = pet_emotions.get("poses", {}).get(emotion, "")
+        check(isinstance(pose, str) and pose, f"petEmotions pose for {emotion} must exist")
+    emote_copy = " ".join(list(pet_emotions.get("words", {}).values()) +
+                          [pet_emotions.get("tip", ""), pet_emotions.get("note", "")]).lower()
+    for bad in ("sad", "angry", "upset", "cry", "naughty", "bad pet", "shame", "guilt", "lazy", "hate",
+                "distress", "neglect"):
+        check(bad not in emote_copy, f"petEmotions copy must avoid blame or distress: {bad}")
+    for token in ("issue #55", "r67-pet-emotions", "inferemotion()", "excited", "curious", "content",
+                  "no new care meter, save field, timer, clock, network or player information",
+                  "precedence is egg, angel, daycare, sick, asleep, hungry, mess and bored, then excited, curious and content",
+                  "keep their existing cues", "excitedminjoy (60)", "curiousminjoy (30)",
+                  "gauges.joy.warnbelow (30)", "gauges.care.warnbelow (30)",
+                  "no grades, care, joy, timers, sounds or sprites change", "126 sprites", "yay!, ooh?, nice.",
+                  "visual only", "no sound", "reduced motion", "never saved", "older saves", "existing pets",
+                  "replay", "fallback", "offline-first", "plain javascript", "sprite demo is unchanged",
+                  "tamaphony-v59", "test_pet_emotions.js"):
+        check(token in pet_emotions.get("note", "").lower(), f"petEmotions.note must state: {token}")
+    r67 = next((r for r in rules["rules"] if r["id"] == "R67-PET-EMOTIONS"), {})
+    r67_text = json.dumps(r67, ensure_ascii=False).lower()
+    check(r67.get("scope") == "play", "R67-PET-EMOTIONS must have scope play")
+    for token in ("issue #55", "r67-pet-emotions", "inferemotion()", "pure plain javascript",
+                  "excited, curious or content",
+                  "no new care meter, save field, timer, network or player information",
+                  "precedence: egg, angel, daycare, sick, asleep, hungry, mess, bored, then excited, curious, content",
+                  "urgent cues (sick, hungry, mess, bored) stay first", "excitedminjoy (60)", "curiousminjoy (30)",
+                  "yay!, ooh?, nice.", "no sound", "reduced motion", "never saved", "older saves",
+                  "existing pets", "replay", "fallback is clean", "offline-first", "plain javascript",
+                  "126 sprites", "sprite demo unchanged", "tamaphony-v59", "test_pet_emotions.js"):
+        check(token in r67_text, f"R67-PET-EMOTIONS must state: {token}")
+    sim_emote_src = read(os.path.join(HERE, "simulation.js"))
+    for token in ("function emotionFacts(facts)", "function inferEmotion(state, facts, context)",
+                  'rule: "R67-PET-EMOTIONS"', "inferEmotion: inferEmotion",
+                  "preferredActivity(pet.preferences, facts, lineage)", "saved: false",
+                  "gradesChanged: false", "gaugesChanged: false"):
+        check(token in sim_emote_src, f"simulation.js must implement R67 with: {token}")
+    for token in ("const EMOTIONS = F.petEmotions || {", "function currentEmotion()",
+                  "Sim.inferEmotion({ pet: g, care: care, joy: joy }, F)", "emotion-", "gameEmotion",
+                  "gameEmotionWord", "EMOTIONS.tip", "g-mood-excited", "g-mood-curious", "g-mood-content",
+                  "prefers-reduced-motion", "EMOTIONS.emotions"):
+        check(token in html, f"lcd-demo.html must implement the pet emotions wiring: {token}")
+    check('id="gameEmotion" aria-hidden="true" hidden' in html,
+          "lcd-demo.html must keep the optional word hidden and decorative")
+    check('id="petMood"' not in html and 'id="emotionPanel"' not in html,
+          "lcd-demo.html must not add a mood panel or meter")
+    test_emote_src = read(os.path.join(HERE, "test_pet_emotions.js"))
+    for token in ("factsRuleCacheAndWiring", "pureDerivationPrecedenceAndBoundaries",
+                  "stableDeterministicNonMutatingAndFallback", "pageShowsEmotionsAndNeverMasksCues",
+                  "posesAndWordsAreOptionalMutedAndReducedMotion", "replayOfflineAndOldSavesStayCompatible",
+                  "R67-PET-EMOTIONS", "petEmotions", "tamaphony-v59", "126", "excited", "curious", "content",
+                  "Yay!", "Ooh?", "Nice.", "deterministic", "never saved", "replay", "older saves",
+                  "reducedMotion", "add no sound", "cue stays"):
+        check(token in test_emote_src, f"test_pet_emotions.js must test: {token}")
+    check("test_pet_emotions.js" in web_workflow, "the web workflow must run test_pet_emotions.js")
+    check("### Started in this pass (pet emotions, Issue #55)" in rules_md,
+          "RULES.md must record the pet emotions pass")
+    emote_doc_tokens = ("R67-PET-EMOTIONS", "petEmotions", "Issue #55", "inferEmotion()", "excited", "curious",
+                        "content", "Precedence", "egg, angel, daycare, sick, asleep, hungry, mess",
+                        "excitedMinJoy (60)", "curiousMinJoy (30)", "Yay!", "Ooh?", "Nice.", "never saved",
+                        "older saves", "existing pets", "replay", "fallback", "grades", "cue",
+                        "reduced motion", "no sound", "offline-first", "plain JavaScript", "126",
+                        "Sprite demo", "test_pet_emotions.js", "tamaphony-v59")
+    for token in emote_doc_tokens:
+        check(token in rules_md, f"RULES.md must describe the pet emotions details: {token}")
+    check("Infer expressive emotions from needs, context and experience" in backlog and
+          "[#55](https://github.com/treytomes/tamaphony/issues/55)" in backlog,
+          "BACKLOG.md must record the pet emotions task with Issue #55")
+    for token in ("R67-PET-EMOTIONS", "petEmotions", "#55", "inferEmotion()", "excited", "curious", "content",
+                  "Precedence", "egg, angel, daycare, sick, asleep, hungry, mess", "excitedMinJoy (60)",
+                  "curiousMinJoy (30)", "Yay!", "Ooh?", "Nice.", "never saved", "older saves", "existing pets",
+                  "replay", "fallback", "grades", "cue", "reduced motion", "no sound", "offline-first",
+                  "plain JavaScript", "126", "Sprite demo", "test_pet_emotions.js", "tamaphony-v59"):
+        check(token in backlog, f"BACKLOG.md must describe the pet emotions: {token}")
+    for token in emote_doc_tokens:
+        check(token in readme, f"README must describe the pet emotions: {token}")
+
     return report()
+
 
 
 def report():

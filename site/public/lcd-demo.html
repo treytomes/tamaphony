@@ -516,6 +516,29 @@
     60% { transform: translateY(-10%) scale(.95, 1.07); }
     100% { transform: translateY(0) scale(1, 1); }
   }
+  /* R67: derived expressive poses; urgent and quiet cues stay first (visual only). */
+  .game-pet.emotion-excited img { animation: g-mood-excited 1.5s ease-in-out infinite; }
+  @keyframes g-mood-excited {
+    0%, 100% { transform: translateY(0) rotate(0); }
+    35% { transform: translateY(-7%) rotate(-3deg); }
+    70% { transform: translateY(-2%) rotate(3deg); }
+  }
+  .game-pet.emotion-curious img { animation: g-mood-curious 2.2s ease-in-out infinite; }
+  @keyframes g-mood-curious {
+    0%, 100% { transform: rotate(0); }
+    45% { transform: rotate(-5deg) scale(1.02, .98); }
+    75% { transform: rotate(4deg); }
+  }
+  .game-pet.emotion-content img { animation: g-mood-content 2.8s ease-in-out infinite; }
+  @keyframes g-mood-content {
+    0%, 100% { transform: translateY(0) scale(1, 1); }
+    50% { transform: translateY(-2%) scale(1.015, .985); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .game-pet.emotion-excited img,
+    .game-pet.emotion-curious img,
+    .game-pet.emotion-content img { animation: none; }
+  }
   .game-pet.happy img { animation: g-happy .75s ease; }
   @keyframes g-happy {
     0% { transform: translateY(0) rotate(0); }
@@ -678,6 +701,15 @@
   }
   .g-recall[hidden] { display: none !important; }
   .g-recall-star { color: #d99b1f; }
+  /* R67: a tiny optional word beside the pet for its derived emotion (visual only, not saved). */
+  .g-emotion {
+    position: absolute; left: 8%; top: 40%; z-index: 4; max-width: 34%;
+    padding: 3px 8px; border-radius: 10px; text-align: center;
+    background: #fffdf2; border: 2px solid var(--ink); color: #4a4660;
+    font-size: clamp(10px, 1.2vw, 12.5px); font-weight: 700; line-height: 1.2;
+    box-shadow: 0 2px 0 rgba(43, 47, 58, .2); pointer-events: none;
+  }
+  .g-emotion[hidden] { display: none !important; }
   .g-rhythm {
     position: absolute; top: clamp(34px, 4.4vw, 52px); left: 50%; z-index: 4; max-width: 82%;
     padding: 5px 10px 6px; border-radius: 12px; text-align: center;
@@ -1274,6 +1306,7 @@
             </div>
             <div class="g-dream" id="gameDream" aria-hidden="true" hidden></div>
             <div class="g-recall" id="gameRecall" role="note" aria-live="polite" hidden><span class="g-recall-star" aria-hidden="true">✦</span><span id="gameRecallText"></span></div>
+            <div class="g-emotion" id="gameEmotion" aria-hidden="true" hidden><span id="gameEmotionWord"></span></div>
             <div class="g-rhythm" id="gameRhythm" aria-hidden="true" hidden>
               <span id="gameRhythmPrompt">Tap when the pet hops!</span>
               <span class="g-rhythm-dots" id="gameRhythmDots"></span>
@@ -1484,7 +1517,7 @@
 <details class="guide-card" open><summary>How to play</summary><div class="guide-body"><section class="guide-section"><h3 class="guide-heading">Growth</h3><p class="guide-lead">New pets start as an egg. A full egg-to-adult run takes 3 min 10 s.</p><div class="guide-stages" aria-label="Growth stages"><span class="guide-stage"><b>Egg</b><small>10 s</small></span><span class="guide-stage"><b>Baby</b><small>30 s</small></span><span class="guide-stage"><b>Child</b><small>1 min</small></span><span class="guide-stage"><b>Teen</b><small>1 min 30 s</small></span><span class="guide-stage"><b>Adult</b></span></div></section><section class="guide-section"><h3 class="guide-heading">Getting around</h3><ul class="guide-points"><li>Use the Play, Pet and Guide tabs at the bottom; Sprite demo and the Android download are in the top menu.</li><li>Save files are in the Grown-up area in the top menu. A save file keeps your pet, memories and unlocked forms; loading shows what will change before anything is replaced.</li><li>Forms you raise in Play add pictures to the Discovery album on the Pet screen. It is optional and keeps new friends as silhouettes until you meet them.</li><li>Open the cards below for Feed, Play, growth, sleep, offline time and the room.</li></ul></section></div></details>
 <details class="guide-card" data-kind="feed"><summary>Feed</summary><div class="guide-body"><p class="guide-sub">+ care over time, + a little joy</p><ul class="guide-points"><li>Feed fills the stomach; digestion adds Care over time.</li><li>Three quick Feeds make a 12 s tummy ache: Feed gives +1 Joy instead of +3 until it passes.</li><li>Feed 3 times → mess; tap the mess to clean it.</li></ul></div></details>
 <details class="guide-card" data-kind="play"><summary>Play</summary><div class="guide-body"><p class="guide-sub">+ joy, costs a little care</p><ul class="guide-points"><li>Play starts a 3-hop rhythm toy: tap the pet or Play when it hops.</li><li>A good hit gives +10 Joy; a miss gives +4 Joy.</li><li>Play has an 8 s cooldown from the start of each round: Play is refused with "Catch your breath!" until it ends.</li><li>Ball is a calm Play choice: tap Ball, pat the pet while the ball rolls, and tap Stop any time to go back.</li><li>A pat gives +2 Joy, with 2.5 s between Joy pats and up to 6 Joy per session. Ball costs no Care and adds no sleepiness.</li><li>Ball is the calm Play choice: no timer, no hurry. Tap Ball, pat the pet while the ball rolls, and tap Stop any time to go back. Stopping takes no Joy away.</li></ul></div></details>
-<details class="guide-card"><summary>Growth, traits and memories</summary><div class="guide-body"><ul class="guide-points"><li>Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ 65, mixed ≥ 45, poor &lt; 45.</li><li>All three good → secret Monarch.</li><li>Each trait also changes one small number.</li><li>While a stage grows, the Care card shows its live stage average and grade: good ≥ 65, mixed ≥ 45, poor &lt; 45.</li><li>Each lineage has a favorite: Dawn loves the sunrise snack (Feed), Moss loves leaf chase (Play), Star loves star tag (Play).</li><li>A favorite gives +4 Joy and a happy bounce.</li><li>First Feed, first Play, first clean and first full Care each flash a one-time celebration.</li><li>Each pet that becomes an angel goes into a short memory list, and the next new egg starts with +5 Joy and an "In memory of..." flash.</li><li>Each pet has a saved name. A new egg gets a friendly default name, and you can choose Name at hatch or on the Pet screen.</li><li>Each pet is kept in its own safe slot. Pick a portrait to preview a switch; nothing changes until you choose Switch pet.</li><li>Each pet keeps a short, private history of small firsts and happy moments. Now and then a calm, happy pet shows a little memory bubble, like remembering the plant rustling. Angel memories stay separate.</li><li>Each pet starts with its family favorite and learns new favorites from repeated happy moments. Likes show in how the pet behaves, like extra bounces and kind messages, never in numbers. Every toy and activity stays welcoming.</li><li>When the pet grows up, Start painting on the Pet screen starts a calm hobby: the pet paints 3 strokes on its own and finishes for +5 Joy. Every 3 finished paintings adds a keepsake. You can pause any time with no penalty.</li></ul></div></details>
+<details class="guide-card"><summary>Growth, traits and memories</summary><div class="guide-body"><ul class="guide-points"><li>Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ 65, mixed ≥ 45, poor &lt; 45.</li><li>All three good → secret Monarch.</li><li>Each trait also changes one small number.</li><li>While a stage grows, the Care card shows its live stage average and grade: good ≥ 65, mixed ≥ 45, poor &lt; 45.</li><li>Each lineage has a favorite: Dawn loves the sunrise snack (Feed), Moss loves leaf chase (Play), Star loves star tag (Play).</li><li>A favorite gives +4 Joy and a happy bounce.</li><li>First Feed, first Play, first clean and first full Care each flash a one-time celebration.</li><li>Each pet that becomes an angel goes into a short memory list, and the next new egg starts with +5 Joy and an "In memory of..." flash.</li><li>Each pet has a saved name. A new egg gets a friendly default name, and you can choose Name at hatch or on the Pet screen.</li><li>Each pet is kept in its own safe slot. Pick a portrait to preview a switch; nothing changes until you choose Switch pet.</li><li>Each pet keeps a short, private history of small firsts and happy moments. Now and then a calm, happy pet shows a little memory bubble, like remembering the plant rustling. Angel memories stay separate.</li><li>Each pet starts with its family favorite and learns new favorites from repeated happy moments. Likes show in how the pet behaves, like extra bounces and kind messages, never in numbers. Every toy and activity stays welcoming.</li><li>Each pet shows a small feeling in how it moves: excited when a favorite active game meets high Joy, curious when it loves the plant, and content when calm. A tiny optional word may appear. Hungry, sick, messy, bored, asleep, daycare, egg and angel cues always come first, and no mood is saved or changes care.</li><li>When the pet grows up, Start painting on the Pet screen starts a calm hobby: the pet paints 3 strokes on its own and finishes for +5 Joy. Every 3 finished paintings adds a keepsake. You can pause any time with no penalty.</li></ul></div></details>
 <details class="guide-card"><summary>Calls, sleep and offline time</summary><div class="guide-body"><ul class="guide-points"><li>Care or Joy under 30 → the pet calls; tap the pet to answer.</li><li>After 100 s awake with a mess, the pet calls until you clean it. A hungry call comes first, and a mess call outranks a bored call.</li><li>After 100 s awake, a 20 s nap: Care drains slower, Joy refills; tap to wake.</li><li>When the pet sleeps, the screen dims like a night light: the grid and room go soft, the Zzz mark stays visible, and the screen comes back when the pet wakes.</li><li>If the page is closed, the pet stays in its stage and its growth timers pause (up to 8 hours), but it still loses Care at 0.1 per second (10 times slower) and can become an angel while you are away.</li><li>Start daycare for a break. Your pet rests safely: needs, age, growth, timers and rewards pause until you tap Resume.</li></ul></div></details>
 <details class="guide-card"><summary>The room</summary><div class="guide-body"><ul class="guide-points"><li>Props grow with the pet: a rattle as a baby, a potted plant as a child and a window as a teen; an adult keeps all three.</li><li>When the pet is a child or older, tap the potted plant in the room: it rustles and sways for a moment. The little sparkle is your hint. A tap is harmless: Care, Joy and the pet stay the same.</li><li>When the pet is awake and healthy, it hops between a few spots near the middle and takes a short wander when happy. Movement stops during sleep and the sick blink, pauses during a rhythm round, and turns off with reduced motion.</li><li>The mess now sits on the floor of the room: tap the pile to clean it.</li><li>Each pet line has its own room: Dawn a sunrise hill, Moss a meadow with a plant, and Star a night sky with a moon and stars.</li><li>The room has a floor along the bottom: a food bowl shows during Feed, a pillow at nap time and a ball during Play.</li><li>The screen grid now matches the pet's pixels: each grid cell is one pet pixel, and the floor and props sit on the same grid.</li></ul></div></details>
 <!-- GUIDE_END -->
@@ -2295,6 +2328,8 @@
   const dreamEl = $("gameDream");
   const recallEl = $("gameRecall");
   const recallTextEl = $("gameRecallText");
+  const emotionEl = $("gameEmotion");
+  const emotionWordEl = $("gameEmotionWord");
   const rhythmEl = $("gameRhythm");
   const rhythmPrompt = $("gameRhythmPrompt");
   const rhythmDots = $("gameRhythmDots");
@@ -2548,6 +2583,19 @@
     maxBytes: 256,
     tip: "Each pet starts with its family favorite and learns new favorites from repeated happy moments. Likes show in how the pet behaves, like extra bounces and kind messages, never in numbers. Every toy and activity stays welcoming.",
   };
+  // R67: derived expressive emotions. Keep the page usable with an older cached rules.js.
+  const EMOTIONS = F.petEmotions || {
+    issue: 55,
+    version: 1,
+    emotions: ["excited", "curious", "content"],
+    activeFavoriteActivities: ["play", "ball"],
+    curiousFavoriteActivities: ["toy"],
+    excitedMinJoy: 60,
+    curiousMinJoy: 30,
+    poses: { excited: "bounce", curious: "tilt", content: "cozy" },
+    words: { excited: "Yay!", curious: "Ooh?", content: "Nice." },
+    tip: "Each pet shows a small feeling in how it moves: excited when a favorite active game meets high Joy, curious when it loves the plant, and content when calm. A tiny optional word may appear. Hungry, sick, messy, bored, asleep, daycare, egg and angel cues always come first, and no mood is saved or changes care.",
+  };
   // R62: one room prop is a gentle contextual toy. Keep the page usable with an older cached rules.js.
   const ROOM_TOY = F.roomToy || {
     issue: 49,
@@ -2796,6 +2844,13 @@
   function clearPreferences() {
     if (!g) return;
     g.preferences = normalizePetPreferences(null, "egg", g.lineage);
+  }
+  // R67: derived expressive emotion for the current state. Never saved, no sound.
+  // Urgent and quiet cues keep priority, so no expressive pose or word shows then.
+  function currentEmotion() {
+    const off = { emotion: "", active: false, suppressed: "", urgent: false, word: "", pose: "" };
+    if (!g || offline || !F.petEmotions || !Sim || typeof Sim.inferEmotion !== "function") return off;
+    return Sim.inferEmotion({ pet: g, care: care, joy: joy }, F);
   }
   function resetRecall() {
     recallCursor = 0;
@@ -4790,6 +4845,17 @@
     }
     petWrap.classList.toggle("sleeping", asleep);
     petWrap.classList.toggle("resting", resting);
+    // R67: show the derived expressive pose and optional word; urgent or quiet cues hide both.
+    const mood = currentEmotion();
+    const moodName = mood.active ? mood.emotion : "";
+    for (const key of EMOTIONS.emotions) petWrap.classList.toggle("emotion-" + key, moodName === key);
+    if (petWrap.dataset.emotion !== moodName) petWrap.dataset.emotion = moodName;
+    if (lcd.dataset.emotion !== moodName) lcd.dataset.emotion = moodName;
+    if (emotionEl) {
+      if (emotionEl.hidden === mood.active) emotionEl.hidden = !mood.active;
+      const moodWord = mood.active ? (mood.word || "") : "";
+      if (emotionWordEl && emotionWordEl.textContent !== moodWord) emotionWordEl.textContent = moodWord;
+    }
     petWrap.setAttribute("aria-label", resting
       ? "Pet " + name + " is resting at daycare"
       : asleep ? "Pet " + name + " is asleep: tap to wake"
@@ -5883,6 +5949,7 @@
           "Each lineage has a favorite: " + favoriteText + ".",
           "A favorite gives +" + FAVORITES.joyBonus + " Joy and a happy bounce.",
           PREFERENCES.tip,
+          EMOTIONS.tip,
           CHECKPOINTS.tip,
           MEMORIES.tip,
           PET_IDENTITY.tip,
