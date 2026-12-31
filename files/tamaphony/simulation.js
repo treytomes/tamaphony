@@ -136,6 +136,12 @@
           : [],
       });
     }
+    // R66: clone the compact learned preferences so step never shares the love map.
+    if (pet.preferences && typeof pet.preferences === "object") {
+      next.preferences = Object.assign({}, pet.preferences, {
+        love: Object.assign({}, pet.preferences.love || {}),
+      });
+    }
     return next;
   }
 
@@ -548,6 +554,156 @@
       count: entry.n,
       entries: present.length,
       history: base,
+    };
+  }
+
+  // R66 (Issue #54): individual pets learn preferences from repeated happy
+  // experiences. Preferences stay bounded (minLove..maxLove), deterministic and
+  // explainable: each experience raises its activity and cools the others down
+  // to their starting floor, so an early preference can recover and the change
+  // is reversible. These helpers never use DOM, storage, clock or player
+  // information and never change lineage, grades or growth.
+  function preferenceFacts(facts) {
+    if (!facts || !facts.petPreferences) throw new TypeError("pet preferences need rule facts");
+    return facts.petPreferences;
+  }
+
+  function preferenceActivityKnown(cfg, activity) {
+    return typeof activity === "string" && Array.isArray(cfg.activities) &&
+      cfg.activities.indexOf(activity) >= 0;
+  }
+
+  function preferenceBase(cfg, activity, lineage) {
+    const min = Math.max(0, historyInt(cfg.minLove, 0, 100, 0));
+    const base = Math.max(min, historyInt(cfg.baseLove, 0, 100, 2));
+    return cfg.byLineage && cfg.byLineage[lineage] === activity ? base : min;
+  }
+
+  function freshPreferences(facts, lineage) {
+    const cfg = preferenceFacts(facts);
+    const love = {};
+    const activities = Array.isArray(cfg.activities) ? cfg.activities : [];
+    for (let i = 0; i < activities.length; i += 1) {
+      love[activities[i]] = preferenceBase(cfg, activities[i], lineage);
+    }
+    return { v: cfg.version, love: love };
+  }
+
+  // Validate and bound saved preferences. Missing or bad data loads as the
+  // lineage starting values; unknown activities are dropped, values are clamped
+  // to the starting floor and maxLove, and every known activity is present.
+  function normalizePreferences(raw, facts, lineage) {
+    const cfg = preferenceFacts(facts);
+    const max = Math.max(1, historyInt(cfg.maxLove, 1, 100, 6));
+    const out = freshPreferences(facts, lineage);
+    const activities = Array.isArray(cfg.activities) ? cfg.activities : [];
+    if (!raw || typeof raw !== "object" || raw.v !== out.v ||
+        !raw.love || typeof raw.love !== "object" || Array.isArray(raw.love)) return out;
+    for (let i = 0; i < activities.length; i += 1) {
+      const activity = activities[i];
+      const floor = preferenceBase(cfg, activity, lineage);
+      const value = raw.love[activity];
+      out.love[activity] = value === undefined
+        ? floor : Math.max(floor, historyInt(value, 0, max, floor));
+    }
+    return out;
+  }
+
+  // The favorite activity is the one with the highest love. Ties keep the
+  // lineage favorite first, then the fixed activity order.
+  function preferredActivity(preferences, facts, lineage) {
+    const cfg = preferenceFacts(facts);
+    const base = normalizePreferences(preferences, facts, lineage);
+    const activities = Array.isArray(cfg.activities) ? cfg.activities : [];
+    if (!activities.length) return "";
+    let top = base.love[activities[0]];
+    for (let i = 1; i < activities.length; i += 1) {
+      if (base.love[activities[i]] > top) top = base.love[activities[i]];
+    }
+    const favored = cfg.byLineage ? cfg.byLineage[lineage] : "";
+    if (favored && base.love[favored] === top) return favored;
+    for (let i = 0; i < activities.length; i += 1) {
+      if (base.love[activities[i]] === top) return activities[i];
+    }
+    return "";
+  }
+
+  // Record one happy experience. The activity rises by stepLove up to maxLove;
+  // every other activity cools by coolStep down to its starting floor. Returns
+  // a fresh preference object and never changes the input.
+  function recordPreference(preferences, facts, activity, lineage, context) {
+    const cfg = preferenceFacts(facts);
+    if (!preferenceActivityKnown(cfg, activity)) {
+      throw new TypeError("unknown pet activity: " + activity);
+    }
+    const base = normalizePreferences(preferences, facts, lineage);
+    const ctx = context || {};
+    const activities = Array.isArray(cfg.activities) ? cfg.activities : [];
+    const max = Math.max(1, historyInt(cfg.maxLove, 1, 100, 6));
+    const step = Math.max(1, historyInt(cfg.stepLove, 1, 100, 1));
+    const cool = Math.max(0, historyInt(cfg.coolStep, 0, 100, 1));
+    const previousFavorite = preferredActivity(base, facts, lineage);
+    const love = {};
+    let changed = false;
+    for (let i = 0; i < activities.length; i += 1) {
+      const other = activities[i];
+      const before = base.love[other];
+      let next;
+      if (other === activity) {
+        next = Math.min(max, before + step);
+      } else {
+        next = Math.max(preferenceBase(cfg, other, lineage), before - cool);
+      }
+      love[other] = next;
+      if (next !== before) changed = true;
+    }
+    const next = { v: base.v, love: love };
+    const favorite = preferredActivity(next, facts, lineage);
+    const bytes = JSON.stringify(next).length;
+    if (ctx.trace) {
+      const traceTime = ctx.trace && typeof ctx.trace.now === "function" ? ctx.trace.now()
+        : Number.isFinite(ctx.time) ? ctx.time : 0;
+      addTrace(ctx.trace, {
+        time: traceTime,
+        mode: "action",
+        ruleRef: "descriptive",
+        rule: "R66-PET-PREFERENCES",
+        phase: "pet-preferences",
+        inputs: {
+          activity: activity,
+          lineage: lineage,
+          previousFavorite: previousFavorite,
+        },
+        evaluated: [
+          { path: "facts.petPreferences.baseLove", value: cfg.baseLove },
+          { path: "facts.petPreferences.stepLove", value: step },
+          { path: "facts.petPreferences.coolStep", value: cool },
+          { path: "facts.petPreferences.maxLove", value: max },
+          { path: "facts.petPreferences.byLineage." + lineage, value: cfg.byLineage ? cfg.byLineage[lineage] : "" },
+        ],
+        decision: changed
+          ? "experience with " + activity + ": favorite " + previousFavorite + " -> " + favorite
+          : "experience with " + activity + " is already at its limit",
+        changes: {
+          love: Object.assign({}, love),
+          favorite: favorite,
+          favoriteChanged: favorite !== previousFavorite,
+          changed: changed,
+          bytes: bytes,
+          lineageChanged: false,
+          gradesChanged: false,
+        },
+      });
+    }
+    return {
+      ok: changed,
+      activity: activity,
+      favorite: favorite,
+      previousFavorite: previousFavorite,
+      favoriteChanged: favorite !== previousFavorite,
+      love: Object.assign({}, love),
+      preferences: next,
+      bytes: bytes,
     };
   }
 
@@ -1446,6 +1602,10 @@
     normalizeHistory: normalizeHistory,
     recordExperience: recordExperience,
     pickRecall: pickRecall,
+    freshPreferences: freshPreferences,
+    normalizePreferences: normalizePreferences,
+    preferredActivity: preferredActivity,
+    recordPreference: recordPreference,
     gradeFor: gradeFor,
     stageAverage: stageAverage,
     traitBonus: traitBonus,

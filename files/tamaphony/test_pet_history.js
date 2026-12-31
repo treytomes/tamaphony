@@ -273,8 +273,8 @@ scenario("facts, rule, cache and kind wiring describe pet history", () => {
   assertTrue(spritesSource.includes("pet_history") && spritesSource.includes("pet_history[\"tip\"]"), "build_sprites.py includes the petHistory tip in the Guide");
 
   const sw = fs.readFileSync(SW_PATH, "utf8");
-  assertTrue(sw.includes("tamaphony-v57"), "service worker cache is v57");
-  assertTrue(!sw.includes("tamaphony-v56"), "service worker cache moved past v56");
+  assertTrue(sw.includes("tamaphony-v58"), "service worker cache is v58");
+  assertTrue(!sw.includes("tamaphony-v57"), "service worker cache moved past v57");
 
   const workflow = fs.readFileSync(WORKFLOW, "utf8");
   assertTrue(workflow.includes("node files/tamaphony/test_pet_history.js"), "CI runs the pet history test");

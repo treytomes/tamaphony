@@ -48,6 +48,7 @@ const PERSISTED_FIELDS = Object.freeze([
   "daycareSince",
   "hobby",
   "history",
+  "preferences",
   "care",
   "joy",
   "savedAt",
@@ -58,7 +59,8 @@ const PERSISTED_FIELDS = Object.freeze([
 // and daycareSince are optional in older snapshots; fixtures may add them.
 // R61: hobby is optional too; older fixtures load with no paintings.
 // R65: history is optional too; older fixtures load with an empty bounded history.
-const OPTIONAL_SNAPSHOT_FIELDS = Object.freeze(["savedAt", "daycare", "daycareSince", "hobby", "history"]);
+// R66: preferences are optional too; older fixtures start from the lineage favorite.
+const OPTIONAL_SNAPSHOT_FIELDS = Object.freeze(["savedAt", "daycare", "daycareSince", "hobby", "history", "preferences"]);
 const REQUIRED_SNAPSHOT_FIELDS = Object.freeze(
   PERSISTED_FIELDS.filter((field) => !OPTIONAL_SNAPSHOT_FIELDS.includes(field))
 );
@@ -392,6 +394,46 @@ function parseSnapshot(snapshot, facts) {
     }
   }
 
+  // R66: preferences are optional in older snapshots; validate their bounded saved fields when supplied.
+  let yieldedPreferences = null;
+  if (Object.prototype.hasOwnProperty.call(snapshot, "preferences")) {
+    const prefFacts = facts.petPreferences;
+    const p = snapshot.preferences;
+    if (!isPlainObject(p)) {
+      fail("preferences", "must be an object with v and love");
+    } else if (!prefFacts) {
+      fail("preferences", "needs petPreferences facts");
+    } else {
+      for (const key of Object.keys(p)) {
+        if (!["v", "love"].includes(key)) fail("preferences." + key, "unknown preferences field");
+      }
+      if (p.v !== prefFacts.version) fail("preferences.v", "must be " + prefFacts.version);
+      if (!isPlainObject(p.love)) {
+        fail("preferences.love", "must be an object of activity love");
+      } else {
+        const knownActivities = Array.isArray(prefFacts.activities) ? prefFacts.activities : [];
+        for (const key of Object.keys(p.love)) {
+          if (!knownActivities.includes(key)) fail("preferences.love." + key, "unknown activity");
+        }
+        const love = {};
+        for (const activity of knownActivities) {
+          if (!Object.prototype.hasOwnProperty.call(p.love, activity)) {
+            fail("preferences.love." + activity, "missing activity");
+            continue;
+          }
+          const value = p.love[activity];
+          if (!Number.isInteger(value) || value < prefFacts.minLove || value > prefFacts.maxLove) {
+            fail("preferences.love." + activity,
+              "must be an integer from " + prefFacts.minLove + " to " + prefFacts.maxLove);
+            continue;
+          }
+          love[activity] = value;
+        }
+        yieldedPreferences = { v: p.v, love: love };
+      }
+    }
+  }
+
   if (typeof snapshot.callReason !== "string" ||
       (snapshot.callReason !== "" && !facts.attentionCall.reasons.includes(snapshot.callReason))) {
     fail("callReason", "must be empty or one of " + facts.attentionCall.reasons.join(", "));
@@ -611,6 +653,18 @@ function parseSnapshot(snapshot, facts) {
   const checkpoints = {};
   for (const name of checkNames) checkpoints[name] = yieldedCheckpoints ? yieldedCheckpoints[name] : false;
 
+  // R66: older snapshots without preferences start from the lineage favorite.
+  const prefFacts = facts.petPreferences || {};
+  const prefActivities = Array.isArray(prefFacts.activities) ? prefFacts.activities : [];
+  const prefDefaultLove = {};
+  for (const activity of prefActivities) {
+    prefDefaultLove[activity] = prefFacts.byLineage && prefFacts.byLineage[lineageKey] === activity
+      ? prefFacts.baseLove : prefFacts.minLove;
+  }
+  const preferencesOut = yieldedPreferences
+    ? { v: yieldedPreferences.v, love: Object.assign({}, yieldedPreferences.love) }
+    : { v: prefFacts.version || 1, love: prefDefaultLove };
+
   const pet = {
     egg: snapshot.egg,
     petId: cleanedPetId,
@@ -648,6 +702,7 @@ function parseSnapshot(snapshot, facts) {
     history: yieldedHistory
       ? { v: yieldedHistory.v, list: yieldedHistory.list.map((entry) => ({ k: entry.k, n: entry.n, t: entry.t })) }
       : { v: (facts.petHistory && facts.petHistory.version) || 1, list: [] },
+    preferences: preferencesOut,
     perfect: perfect,
   };
 
@@ -667,6 +722,7 @@ function parseSnapshot(snapshot, facts) {
         field === "history" ? (yieldedHistory
           ? { v: yieldedHistory.v, list: yieldedHistory.list.map((entry) => ({ k: entry.k, n: entry.n, t: entry.t })) }
           : { v: (facts.petHistory && facts.petHistory.version) || 1, list: [] }) :
+        field === "preferences" ? { v: preferencesOut.v, love: Object.assign({}, preferencesOut.love) } :
         snapshot[field];
     }
   }

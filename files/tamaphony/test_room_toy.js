@@ -91,9 +91,9 @@ function storedSave(game) {
 }
 
 function stateOf(game) {
-  // R65 records the toy moment in pet history; the room toy itself changes no gauge or timer.
+  // R65 records the toy moment in pet history and R66 learns a toy preference; the room toy itself changes no gauge or timer.
   const snap = game.snapshot();
-  if (snap) delete snap.history;
+  if (snap) { delete snap.history; delete snap.preferences; }
   return JSON.stringify(snap);
 }
 
@@ -228,12 +228,14 @@ function aStrayTapIsHarmlessAndNeverStealsTapsFromPetOrMess() {
   const beforeState = stateOf(game);
   const beforeSave = storedSave(game);
   delete beforeSave.history;
+  delete beforeSave.preferences;
   const soundsBefore = game.sfxCalls.length;
   for (let i = 0; i < 5; i += 1) game.click("gamePlant");
   assertEqual(stateOf(game), beforeState, "five stray taps change no gauge, timer, call, mess or pet");
   const savedAfterTaps = storedSave(game);
   const gameplayAfterTaps = Object.assign({}, savedAfterTaps);
   delete gameplayAfterTaps.history;
+  delete gameplayAfterTaps.preferences;
   assertEqual(JSON.stringify(gameplayAfterTaps), JSON.stringify(beforeSave), "stray taps change no gauge, timer or pet field in the save");
   assertEqual(savedAfterTaps.history.list.find((entry) => entry.k === "toy").n, 5, "five taps summarize into one compact toy count");
   assertEqual(savedAfterTaps.history.list.find((entry) => entry.k === "first-toy").n, 1, "the first plant rustle is kept once");
@@ -453,7 +455,9 @@ function existingPetsStayCompatibleAndCorePlayStaysOfflineFirst() {
   const gameplayBefore = Object.assign({}, saveBefore);
   const gameplayAfter = Object.assign({}, savedAfterTap);
   delete gameplayBefore.history;
+  delete gameplayBefore.preferences;
   delete gameplayAfter.history;
+  delete gameplayAfter.preferences;
   assertEqual(JSON.stringify(gameplayAfter), JSON.stringify(gameplayBefore), "a plant tap changes no saved gauge, timer or pet field");
   assertEqual(savedAfterTap.history.list.filter((entry) => entry.k === "toy" || entry.k === "first-toy").length, 2,
     "the older pet gets only the compact toy history");
@@ -482,7 +486,7 @@ function existingPetsStayCompatibleAndCorePlayStaysOfflineFirst() {
   assertTrue(reopened.el("gameTip").innerHTML.includes(TOY.tip), "the Guide explains the room toy");
 
   // Offline-first assets and unchanged sprite count.
-  assertTrue(SW.includes("tamaphony-v57"), "the service worker cache is v57 or newer after the pet history release");
+  assertTrue(SW.includes("tamaphony-v58"), "the service worker cache is v58 or newer after the pet preferences release");
   assertTrue(SW.includes('"./lcd-demo.html"') && SW.includes('"./rules.js"') &&
     SW.includes('"./simulation.js"'), "offline assets still include the game page, rules and simulation");
   assertEqual(MANIFEST.sprites.length, 126, "the sprite count stays 126 with the evolution tree intact");

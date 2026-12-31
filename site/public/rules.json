@@ -1972,6 +1972,50 @@
       },
       "tip": "Each pet keeps a short, private history of small firsts and happy moments. Now and then a calm, happy pet shows a little memory bubble, like remembering the plant rustling. Angel memories stay separate.",
       "note": "Issue #53: each living pet keeps a bounded history of meaningful experiences in its own save field history ({v:1, list:[{k, n, t}]}), separate from the angel memory list tamaphony-angels-v1 and separate for every pet profile. Once kinds (hatch, grew-child, grew-teen, grew-adult, first-ball, first-toy, first-hobby, first-keepsake, first-daycare) are recorded once and never forgotten; repeat kinds (feed, play, clean, pat, paint, toy, daycare, recovered) merge into one compact entry whose count is capped at maxCount (99). Entries hold only a known kind key, a count and the pet age in whole seconds (capped at 86400); no names, typed text, dates or player information are stored and no tick is logged. There are 17 kinds. The list is capped at maxEntries (14) entries and maxBytes (2048): when full, the deterministic forgetting rule forgets the repeatable entry with the lowest count first, then the earliest first-seen age, then the oldest list slot, and never forgets a once entry. normalizeHistory() drops unknown kinds, bad entries and duplicates, clamps counts and ages, merges duplicate kinds and applies the same deterministic forgetting; missing or bad data loads as an empty history so older saves and existing pets stay compatible. simulation.js recordExperience() and pickRecall() are pure plain JavaScript helpers that never mutate the history passed in and can record an opt-in trace entry; the same history, kind and age gives the same result. History is saved with the pet in tamaphony-profiles-v1 and tamaphony-pet-v1, travels in save files and recovery copies, is isolated per profile, starts empty for a new egg and is cleared when a pet becomes an angel while the separate angel memorial list stays unchanged. On live Play only, a calm awake healthy pet shows a short visual recall bubble with a happy line after firstAfterSeconds (12 s), at most once every everySeconds (45 s) for showSeconds (3 s), and never during egg, angel, sleep, sickness, daycare, a call, a mess, rhythm, gentle Ball or an active painting; the recall is occasional, not a log to read, never reminds the player of neglect, adds no sound, reward or gauge change and stops when Play closes. Core play stays offline-first in plain JavaScript, no gameplay numbers, timers, grades, sounds or sprites change (126 sprites), and Sprite demo is unchanged. Cache tamaphony-v57; tested by test_pet_history.js."
+    },
+    "petPreferences": {
+      "issue": 54,
+      "version": 1,
+      "saveField": "preferences",
+      "offlineFirst": true,
+      "plainJavaScript": true,
+      "showsScores": false,
+      "changesLineage": false,
+      "changesGrades": false,
+      "startsFromLineageFavorites": true,
+      "activities": [
+        "feed",
+        "play",
+        "ball",
+        "paint",
+        "toy"
+      ],
+      "byLineage": {
+        "dawn": "feed",
+        "moss": "play",
+        "star": "play"
+      },
+      "labels": {
+        "feed": "mealtime",
+        "play": "playtime",
+        "ball": "Ball",
+        "paint": "painting",
+        "toy": "the rustling plant"
+      },
+      "messages": {
+        "feed": "{name} loves mealtime!",
+        "play": "{name} loves playtime!",
+        "ball": "{name} loves Ball!",
+        "paint": "{name} loves painting!"
+      },
+      "baseLove": 2,
+      "stepLove": 1,
+      "coolStep": 1,
+      "minLove": 0,
+      "maxLove": 6,
+      "maxBytes": 256,
+      "tip": "Each pet starts with its family favorite and learns new favorites from repeated happy moments. Likes show in how the pet behaves, like extra bounces and kind messages, never in numbers. Every toy and activity stays welcoming.",
+      "note": "Issue #54: individual pets learn preferences from experience (R66-PET-PREFERENCES). Each pet keeps a compact bounded save field preferences ({v:1, love:{feed, play, ball, paint, toy}}) with 5 activities and whole-number love from minLove (0) to maxLove (6). A new pet and older saves without preferences start from the lineage favorite (Dawn feed; Moss and Star play) at baseLove (2). Each happy experience raises that activity by stepLove (1) up to maxLove and cools every other activity by coolStep (1) down to its starting floor, so preferences stay explainable, bounded and reversible and an early preference can recover. The favorite is the activity with the highest love; ties keep the lineage favorite first, then the fixed activity order feed, play, ball, paint, toy. recordPreference() in pure plain JavaScript never change lineage, grades, growth, phases or player information and gives the same result for the same input. Likes show only through behavior: the pet bounces and flashes a kind line with no numerical score when it does its current favorite for feed, play, Ball and painting, and bounces for the plant; every toy and activity stays welcoming with no dislikes or refusals. Preferences are saved with the pet in tamaphony-profiles-v1 and tamaphony-pet-v1, travel in save files and recovery copies, are isolated per profile, start fresh for a new egg and are cleared when a pet becomes an angel. Older saves and existing pets stay compatible. Core play stays offline-first in plain JavaScript, no existing gameplay numbers, timers, grades, sounds or sprites change (126 sprites), Sprite demo is unchanged. Cache tamaphony-v58; tested by test_pet_preferences.js."
     }
   },
   "rules": [
@@ -3159,6 +3203,25 @@
         "older saves without history load with an empty history; core play stays offline-first in plain JavaScript, no gameplay numbers, timers, grades, sounds or sprites change (126 sprites), Sprite demo is unchanged; cache tamaphony-v57; tested by test_pet_history.js"
       ],
       "source": "simulation.js freshHistory(), normalizeHistory(), recordExperience(), pickRecall(); lcd-demo.html remember(), clearHistory(), recallStep(), showRecall(), hideRecall(), buildPetSave(), buildPetFromSave(); test_pet_history.js"
+    },
+    {
+      "id": "R66-PET-PREFERENCES",
+      "scope": "play",
+      "when": [
+        "the active pet shares an accepted Feed, finishes a rhythm round, gets a Joy-giving Ball pat, finishes a painting, or rustles the plant while awake and healthy",
+        "the page saves, reloads or switches pets, starts a new egg, or the pet becomes an angel"
+      ],
+      "then": [
+        "Issue #54: each pet learns preferences from experience in the pet save field preferences ({v:1, love:{feed, play, ball, paint, toy}}) with 5 activities; love is a whole number from minLove (0) to maxLove (6)",
+        "a new pet and an older save without preferences start from the lineage favorite (Dawn feed; Moss and Star play) at baseLove (2); other activities start at minLove (0)",
+        "each happy experience raises that activity by stepLove (1) up to maxLove (6) and cools every other activity by coolStep (1) down to its starting floor; refused actions, a quiet sway and each tick add nothing",
+        "the favorite activity is the one with the highest love; ties keep the lineage favorite first, then the fixed activity order feed, play, ball, paint, toy",
+        "freshPreferences, normalizePreferences, preferredActivity and recordPreference in simulation.js are pure plain JavaScript helpers that never mutate their inputs, give the same result for the same input and can record an opt-in trace entry; bad or missing preferences normalize to the lineage starting values",
+        "preferences never change lineage, growth phases, grades, timers, existing Joy gains or player information; likes show through behavior only: the pet bounces and flashes a kind line with no numbers for feed, play, Ball and painting, and bounces for the plant; every toy and activity stays welcoming with no dislikes or refusals",
+        "preferences are saved with the pet in tamaphony-profiles-v1 and tamaphony-pet-v1, travel in save files and recovery copies, are isolated per profile and per pet, start fresh for a new egg and are cleared when a pet becomes an angel",
+        "older saves without preferences load with the lineage starting values, existing pets stay compatible; core play stays offline-first in plain JavaScript, no existing gameplay numbers, timers, grades, sounds or sprites change (126 sprites), Sprite demo is unchanged; cache tamaphony-v58; tested by test_pet_preferences.js"
+      ],
+      "source": "simulation.js clonePet(), freshPreferences(), normalizePreferences(), preferredActivity(), recordPreference(); lcd-demo.html PREFERENCES, normalizePetPreferences(), prefer(), buildPetSave(), buildPetFromSave(); test_pet_preferences.js"
     }
   ]
 }

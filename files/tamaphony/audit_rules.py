@@ -133,6 +133,7 @@ def main():
     gentle_play = facts["gentlePlay"]
     pet_profiles = facts.get("petProfiles", {})
     pet_history = facts.get("petHistory", {})
+    pet_preferences = facts.get("petPreferences", {})
     rhythm = facts["rhythm"]
     play_limit = facts["playLimit"]
     checkpoints = facts["checkpoints"]
@@ -179,10 +180,10 @@ def main():
         "R53-ALIGN-GRID", "R54-SLEEP-DIM", "R55-APP-SHELL", "R56-MESS-CALL",
         "R57-PET-IDENTITY", "R58-SAVE-FILES", "R59-DISCOVERY-ALBUM", "R60-DAYCARE",
         "R61-HOBBY", "R62-ROOM-TOY", "R63-GENTLE-PLAY", "R64-PET-PROFILES",
-        "R65-PET-HISTORY",
+        "R65-PET-HISTORY", "R66-PET-PREFERENCES",
     ]
     check(rule_ids[-len(added_rules):] == added_rules,
-          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement, mess room, line home, floor room, align grid sleep dim, app shell, mess call, pet identity, save file, discovery album, daycare, hobby, room toy, gentle play, pet profiles and pet history rules R19-R65")
+          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement, mess room, line home, floor room, align grid sleep dim, app shell, mess call, pet identity, save file, discovery album, daycare, hobby, room toy, gentle play, pet profiles, pet history and pet preferences rules R19-R66")
     for rule in rules["rules"]:
         if rule["id"] in added_rules:
             want_scope = "both" if rule["id"] in ("R40-PATH-CHECK", "R41-PLAYTEST-PASS", "R43-ANDROID-APP", "R44-GRADE-LINE", "R55-APP-SHELL") else "play"
@@ -1022,6 +1023,7 @@ def main():
         checkpoints["tip"],
         memories["tip"],
         pet_profiles["tip"],
+        pet_preferences["tip"],
         call_text,
         f"After {sleep['sleepyAfterAwakeSeconds']} s awake, a {sleep['sleepSeconds']} s nap: Care drains slower, Joy refills; tap to wake.",
         facts["sleepDim"]["tip"],
@@ -1307,8 +1309,8 @@ def main():
         f"then a {call['cooldownSeconds']}-second cooldown.",
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
-        "`R01` to `R65`", "BACKLOG.md",
-        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, roomToy, gentlePlay, petMovement, messRoom, messCall, lineHome, floor, grid, sleepDim, appShell, petIdentity, petProfiles, petHistory, saveFiles, discoveryAlbum, daycare, hobby, rulePilot, grades",
+        "`R01` to `R66`", "BACKLOG.md",
+        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, roomToy, gentlePlay, petMovement, messRoom, messCall, lineHome, floor, grid, sleepDim, appShell, petIdentity, petProfiles, petHistory, petPreferences, saveFiles, discoveryAlbum, daycare, hobby, rulePilot, grades",
         "The `saveFiles` fact block records the save file format, preview, recovery copies and Android/browser handoff (Issue #44).",
         "The `discoveryAlbum` fact block records the optional discovery album (Issue #45).",
         "The `daycare` fact block records voluntary daycare (Issue #46).",
@@ -1322,6 +1324,7 @@ def main():
         "The `gentlePlay` fact block records the gentle Ball play (Issue #50).",
         "The `petProfiles` fact block records local pet profiles (Issue #51).",
         "The `petHistory` fact block records the bounded per-pet history of meaningful experiences (Issue #53).",
+        "The `petPreferences` fact block records the learned pet preferences (Issue #54).",
         "The `petMovement` fact block records the pet movement (Issue #20).",
         "The `messRoom` fact block records the mess pile on the floor of the display (Issue #21).",
         "The `messCall` fact block records the persistent mess call after 100 dirty awake seconds (Issue #30).",
@@ -1404,7 +1407,7 @@ def main():
     for token in ("R39-MEMORY-ANGEL", "tamaphony-angels-v1", "memories.headStartJoy", "memories.maxEntries",
                   "In memory of", "gameMemory", "lifespan", "traits", "Sprite demo"):
         check(token in rules_md, f"RULES.md must describe the memories details: {token}")
-    check("`R01` to `R65`" in rules_md, "RULES.md must number the rules R01 to R65")
+    check("`R01` to `R66`" in rules_md, "RULES.md must number the rules R01 to R66")
     check("growth path check" in rules_md, "RULES.md must list growth path check in the facts")
     check("### Added in this pass (growth path check)" in rules_md,
           "RULES.md must record the growth path check pass")
@@ -1596,7 +1599,7 @@ def main():
             check(old_token not in site_android, f"site/public/android.html must not show the old download: {old_token}")
     site_sw_path = os.path.join(site_public, "sw.js")
     if os.path.isfile(site_sw_path):
-        check("tamaphony-v57" in read(site_sw_path), "site/public/sw.js must use tamaphony-v57")
+        check("tamaphony-v58" in read(site_sw_path), "site/public/sw.js must use tamaphony-v58")
     site_version_path = os.path.join(site_public, "version.json")
     if os.path.isfile(site_version_path):
         check(json.loads(read(site_version_path)).get("version") == "2.1.0",
@@ -1787,11 +1790,11 @@ def main():
           "BACKLOG.md must not keep the Android app in the open ideas")
     for token in ("files/android/", "files/tamaphony/android.html", "independent Android app", "WebView shell",
                   "no INTERNET permission", "Google Play", "Play App Signing", "PRIVACY.md",
-                  "outside the repository", "androidApp", "`R01` to `R65`", "tamaphony-2.0.0.apk", "v2.0.0",
+                  "outside the repository", "androidApp", "`R01` to `R66`", "tamaphony-2.0.0.apk", "v2.0.0",
                   "tamaphony-2.1.0.apk", "v2.1.0", "build_web.py", "test_web_build.py", "web.yml", "--sync-site"):
         check(token in readme, f"README is missing the Android app fact: {token!r}")
-    check('"./android.html"' in sw and "tamaphony-v57" in sw,
-          "sw.js must cache ./android.html under tamaphony-v57")
+    check('"./android.html"' in sw and "tamaphony-v58" in sw,
+          "sw.js must cache ./android.html under tamaphony-v58")
     for token in ('id="gameAndroidLink"', 'href="android.html"', ".in-android-app .game-android"):
         check(token in html, f"lcd-demo.html must contain: {token}")
 
@@ -2816,7 +2819,7 @@ def main():
     for token in ("R56-MESS-CALL", "messCall", "Issue #30", "messAwakeTime", "hungry > mess > bored",
                   "tamaphony-v48"):
         check(token in readme, f"README must describe the mess call: {token}")
-    check("tamaphony-v57" in sw, "sw.js must use the current cache tamaphony-v57")
+    check("tamaphony-v58" in sw, "sw.js must use the current cache tamaphony-v58")
 
     # ---- Optional pet naming (R57, Issue #43) -----------------------------
     pet_identity = facts.get("petIdentity", {})
@@ -3252,7 +3255,7 @@ def main():
                   "existing pets stay compatible and core play stays offline-first",
                   "the sparkle invitation and generous hit area guide a child with kind copy",
                   "The plant rustles!", "quiet sway", "R62-ROOM-TOY", "roomToy", "44 px",
-                  "sparkle", "test_room_toy.js", "tamaphony-v57", "126"):
+                  "sparkle", "test_room_toy.js", "tamaphony-v58", "126"):
         check(token in test_room_toy_src, f"test_room_toy.js must test: {token}")
     check("test_room_toy.js" in web_workflow, "the web workflow must run test_room_toy.js")
     check("### Started in this pass (room toy, Issue #49)" in rules_md,
@@ -3271,7 +3274,7 @@ def main():
                   "sick", "daycare", "existing pets", "offline-first", "126", "Sprite demo",
                   "test_room_toy.js", "tamaphony-v54"):
         check(token in readme, f"README must describe the room toy: {token}")
-    check("tamaphony-v57" in sw, "sw.js must use the current cache tamaphony-v57")
+    check("tamaphony-v58" in sw, "sw.js must use the current cache tamaphony-v58")
 
     # ---- Gentle Ball play (R63, Issue #50) ----------------------------------
     for key in ("issue", "id", "label", "startLabel", "stopLabel", "prompt", "stages",
@@ -3422,7 +3425,7 @@ def main():
     for token in ("factsRuleCacheAndKindWiring", "migratesExistingSingleSaveWithoutDataLoss",
                   "newEggAddsProfileAndPreviewKeepsBothPets", "inactiveTimeIsFrozenAndIndependentProgress",
                   "profilesKeepMemoriesSeparateAndAlbumShared", "backupAndRecoveryKeepOtherProfilesSafe",
-                  "R64-PET-PROFILES", "tamaphony-v57", "126", "Switch to Ada?", "Switch pet",
+                  "R64-PET-PROFILES", "tamaphony-v58", "126", "Switch to Ada?", "Switch pet",
                   "Cancel", "stays safe in My pets", "will be replaced by a new egg",
                   "other profile", "shared Discovery album", "legacy save"):
         check(token in test_profiles_src, f"test_pet_profiles.js must test: {token}")
@@ -3568,6 +3571,111 @@ def main():
                   "neglect", "offline-first", "plain JavaScript", "126", "Sprite demo",
                   "test_pet_history.js", "tamaphony-v57"):
         check(token in readme, f"README must describe the pet history: {token}")
+
+    # ---- Learned pet preferences (R66, Issue #54) ----------------------------
+    for key in ("issue", "version", "saveField", "offlineFirst", "plainJavaScript", "showsScores",
+                "changesLineage", "changesGrades", "startsFromLineageFavorites", "activities",
+                "byLineage", "labels", "messages", "baseLove", "stepLove", "coolStep", "minLove",
+                "maxLove", "maxBytes", "tip", "note"):
+        check(key in pet_preferences, f"petPreferences fact is missing {key}")
+    check(pet_preferences.get("issue") == 54, "petPreferences must record Issue #54")
+    check(pet_preferences.get("version") == 1 and pet_preferences.get("saveField") == "preferences",
+          "petPreferences must use version 1 and save field preferences")
+    check(pet_preferences.get("activities") == ["feed", "play", "ball", "paint", "toy"],
+          "petPreferences must define the five activities")
+    check(pet_preferences.get("byLineage") == {"dawn": "feed", "moss": "play", "star": "play"},
+          "petPreferences must start from the lineage favorites")
+    check(pet_preferences.get("baseLove") == 2 and pet_preferences.get("stepLove") == 1 and
+          pet_preferences.get("coolStep") == 1 and pet_preferences.get("minLove") == 0 and
+          pet_preferences.get("maxLove") == 6 and pet_preferences.get("maxBytes") == 256,
+          "petPreferences must keep the stated base, step, cool, love and byte limits")
+    check(pet_preferences.get("offlineFirst") is True and pet_preferences.get("plainJavaScript") is True and
+          pet_preferences.get("showsScores") is False and pet_preferences.get("changesLineage") is False and
+          pet_preferences.get("changesGrades") is False and pet_preferences.get("startsFromLineageFavorites") is True,
+          "petPreferences must stay offline-first, plain JavaScript, behavior-only and separate from lineage and grades")
+    for activity in pet_preferences.get("activities", []):
+        check(isinstance(pet_preferences.get("labels", {}).get(activity), str) and
+              pet_preferences["labels"][activity], f"petPreferences label for {activity} must be text")
+    for activity in ("feed", "play", "ball", "paint"):
+        message = pet_preferences.get("messages", {}).get(activity, "")
+        check("{name}" in message and not re.search(r"\d", message),
+              f"petPreferences message for {activity} must be a kind line with no numbers")
+    pref_copy = " ".join(list(pet_preferences.get("messages", {}).values()) +
+                         [pet_preferences.get("labels", {}).get("toy", ""), pet_preferences.get("tip", "")]).lower()
+    for bad in ("dislike", "hate", "refuse", "bad pet", "naughty", "score", "miss you", "guilty", "shame", "neglect"):
+        check(bad not in pref_copy, f"petPreferences copy must stay welcoming: {bad}")
+    for token in ("issue #54", "preferences ({v:1, love:{feed, play, ball, paint, toy}})", "5 activities",
+                  "minlove (0)", "maxlove (6)", "baselove (2)", "steplove (1)", "coolstep (1)",
+                  "lineage favorite", "reversible", "early preference", "ties keep the lineage favorite first",
+                  "never change lineage", "grades", "no dislikes or refusals", "no numerical score",
+                  "tamaphony-profiles-v1", "tamaphony-pet-v1", "save files", "recovery copies",
+                  "isolated per profile", "new egg", "angel", "older saves", "existing pets",
+                  "player information", "offline-first", "plain javascript", "126 sprites", "sprite demo",
+                  "tamaphony-v58", "test_pet_preferences.js"):
+        check(token in pet_preferences.get("note", "").lower(), f"petPreferences.note must state: {token}")
+    r66 = next((r for r in rules["rules"] if r["id"] == "R66-PET-PREFERENCES"), {})
+    r66_text = json.dumps(r66, ensure_ascii=False).lower()
+    check(r66.get("scope") == "play", "R66-PET-PREFERENCES must have scope play")
+    for token in ("issue #54", "pet save field preferences", "{v:1, love:{feed, play, ball, paint, toy}}",
+                  "5 activities", "minlove (0)", "maxlove (6)", "baselove (2)", "steplove (1)",
+                  "coolstep (1)", "ties keep the lineage favorite first", "no dislikes or refusals",
+                  "never change lineage", "grades", "cleared when a pet becomes an angel", "older saves",
+                  "offline-first", "plain javascript", "126 sprites", "sprite demo", "tamaphony-v58",
+                  "test_pet_preferences.js"):
+        check(token in r66_text, f"R66-PET-PREFERENCES must state: {token}")
+    sim_pref_src = read(os.path.join(HERE, "simulation.js"))
+    for token in ("function freshPreferences(facts, lineage)", "function normalizePreferences(raw, facts, lineage)",
+                  "function preferredActivity(preferences, facts, lineage)",
+                  "function recordPreference(preferences, facts, activity, lineage, context)",
+                  'rule: "R66-PET-PREFERENCES"', "clonePet", "next.preferences"):
+        check(token in sim_pref_src, f"simulation.js must implement R66 with: {token}")
+    for token in ("const PREFERENCES = F.petPreferences || {",
+                  "function normalizePetPreferences(raw, stage, lineage)", "function preferredActivity()",
+                  "function prefer(activity)", "function favoriteMessage(activity)", "function clearPreferences()",
+                  'prefer("feed")', 'prefer("play")', 'prefer("ball")', 'prefer("paint")', 'prefer("toy")',
+                  "preferences: normalizePetPreferences(pet.preferences, pet.stage, pet.lineage)",
+                  'preferences: normalizePetPreferences(null, "egg", info.lin)', "clearPreferences();",
+                  "PREFERENCES.tip", 'preferredActivity() === "play"', "let ballFavorite = false;"):
+        check(token in html, f"lcd-demo.html must implement the pet preferences wiring: {token}")
+    check('id="petPreferences"' not in html, "lcd-demo.html must not add a preference score panel")
+    test_pref_src = read(os.path.join(HERE, "test_pet_preferences.js"))
+    for token in ("factsRuleCacheAndKindWiring", "purePreferencesAreBoundedDeterministicAndNonMutating",
+                  "twoPetsWithSameGradesAndDifferentHistories", "behaviorOnlyCuesAndKindMessages",
+                  "saveReplayOldSavesAndPersistence", "reversibilityAndEarlyPreferenceRecovery",
+                  "preferencesAreIsolatedPerProfileAndNewEgg", "angelClearsPreferencesAndCorePlayStaysOfflineFirst",
+                  "R66-PET-PREFERENCES", "petPreferences", "tamaphony-v58", "126", "deterministic",
+                  "two pets with the same grades and different histories", "early preference",
+                  "never in numbers", "Moss loves Ball!", "The plant rustles!"):
+        check(token in test_pref_src, f"test_pet_preferences.js must test: {token}")
+    check("test_pet_preferences.js" in web_workflow, "the web workflow must run test_pet_preferences.js")
+    check("### Started in this pass (pet preferences, Issue #54)" in rules_md,
+          "RULES.md must record the pet preferences pass")
+    for token in ("R66-PET-PREFERENCES", "petPreferences", "Issue #54", "preferences",
+                  "{v:1, love:{feed, play, ball, paint, toy}}", "baseLove (2)", "stepLove (1)", "coolStep (1)",
+                  "maxLove (6)", "ties keep the lineage favorite first", "reversible", "early preference",
+                  "never change lineage", "grades", "behavior only", "never a numerical score",
+                  "no dislikes or refusals", "tamaphony-profiles-v1", "tamaphony-pet-v1", "save files",
+                  "recovery copies", "isolated per pet profile", "new egg", "angel", "older saves",
+                  "existing pets", "offline-first", "plain JavaScript", "126", "Sprite demo",
+                  "test_pet_preferences.js", "tamaphony-v58"):
+        check(token in rules_md, f"RULES.md must describe the pet preferences details: {token}")
+    check("Let individual pets learn preferences from experience" in backlog and
+          "[#54](https://github.com/treytomes/tamaphony/issues/54)" in backlog,
+          "BACKLOG.md must record the pet preferences task with Issue #54")
+    for token in ("R66-PET-PREFERENCES", "petPreferences", "#54", "preferences",
+                  "{v:1, love:{feed, play, ball, paint, toy}}", "baseLove (2)", "stepLove (1)", "coolStep (1)",
+                  "maxLove (6)", "reversible", "early preference", "never change lineage", "grades",
+                  "never a numerical score", "no dislikes or refusals", "isolated per profile", "new egg",
+                  "angel", "older saves", "offline-first", "plain JavaScript", "126", "Sprite demo",
+                  "test_pet_preferences.js", "tamaphony-v58"):
+        check(token in backlog, f"BACKLOG.md must describe the pet preferences: {token}")
+    for token in ("R66-PET-PREFERENCES", "petPreferences", "Issue #54", "preferences",
+                  "{v:1, love:{feed, play, ball, paint, toy}}", "baseLove (2)", "stepLove (1)", "coolStep (1)",
+                  "maxLove (6)", "reversible", "early preference", "never change lineage", "grades",
+                  "never a numerical score", "no dislikes or refusals", "isolated per profile", "new egg",
+                  "angel", "older saves", "offline-first", "plain JavaScript", "126", "Sprite demo",
+                  "test_pet_preferences.js", "tamaphony-v58"):
+        check(token in readme, f"README must describe the pet preferences: {token}")
 
     return report()
 
