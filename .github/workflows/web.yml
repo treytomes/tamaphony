@@ -81,6 +81,9 @@ jobs:
       - name: Test shared derived facts
         run: node files/tamaphony/test_pet_derived.js
 
+      - name: Test explicit attention priorities
+        run: node files/tamaphony/test_attention_priority.js
+
       - name: Audit rules, web sources and site/public
         run: python3 files/tamaphony/audit_rules.py
 
