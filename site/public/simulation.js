@@ -861,6 +861,183 @@
     };
   }
 
+  // R70 (Issue #59): narrow attention priority pilot over the existing
+  // hungry > mess > bored order. It reads observed fields and shared derived
+  // facts, never changes state, never saves and gives one selected reason plus
+  // the reasons competing needs lost. Callers recompute after every change.
+  function attentionPriorityConfig(facts) {
+    if (!facts || !facts.attentionPriority) throw new TypeError("attention priority need rule facts");
+    return facts.attentionPriority;
+  }
+
+  function resolveAttention(state, facts, context) {
+    if (!state || !state.pet) throw new TypeError("attention priority need a pet");
+    const cfg = attentionPriorityConfig(facts);
+    const ctx = context || {};
+    const pet = state.pet;
+    const derived = ctx.derived || deriveFacts(state, facts);
+    const order = Array.isArray(cfg.priority) && cfg.priority.length > 0
+      ? cfg.priority.slice() : ["hungry", "mess", "bored"];
+    const cooldownRequired = Array.isArray(cfg.cooldownRequired)
+      ? cfg.cooldownRequired : ["hungry", "bored"];
+    const awake = derived.awake === true;
+    const care = emotionNumber(derived.observed.care, 0);
+    const joy = emotionNumber(derived.observed.joy, 0);
+    const dirty = derived.observed.dirty === true;
+    const messAwakeTime = emotionNumber(derived.observed.messAwakeTime, 0);
+    const careWarn = facts.gauges && facts.gauges.care && Number.isFinite(facts.gauges.care.warnBelow)
+      ? facts.gauges.care.warnBelow : 30;
+    const joyWarn = facts.gauges && facts.gauges.joy && Number.isFinite(facts.gauges.joy.warnBelow)
+      ? facts.gauges.joy.warnBelow : 30;
+    const messAfter = facts.mess && Number.isFinite(facts.mess.callAfterAwakeSeconds)
+      ? facts.mess.callAfterAwakeSeconds : 0;
+    const cooldownLimit = facts.attentionCall && Number.isFinite(facts.attentionCall.cooldownSeconds)
+      ? facts.attentionCall.cooldownSeconds : 0;
+    const cooldown = emotionNumber(pet.callCooldown, 0);
+    const current = typeof pet.callReason === "string" && order.includes(pet.callReason)
+      ? pet.callReason : "";
+    const triggers = {
+      hungry: awake && derived.hungry === true,
+      mess: awake && (derived.messReady === true || (current === "mess" && dirty)),
+      bored: awake && derived.bored === true,
+    };
+    const activeValid = current !== "" && triggers[current] === true;
+    const firstTrigger = order.find((reason) => triggers[reason] === true) || "";
+    let selected = "";
+    if (activeValid) {
+      if (firstTrigger && order.indexOf(firstTrigger) < order.indexOf(current)) selected = firstTrigger;
+      else selected = current;
+    } else if (firstTrigger) {
+      const needsCooldown = cooldownRequired.includes(firstTrigger);
+      if (!needsCooldown || cooldown <= 0) selected = firstTrigger;
+    }
+    let action = "none";
+    let clearedFrom = "";
+    let replacedFrom = "";
+    if (!activeValid && current) clearedFrom = current;
+    if (!selected) {
+      if (clearedFrom) action = "clear";
+    } else if (!activeValid) {
+      action = "start";
+    } else if (selected !== current) {
+      action = "replace";
+      replacedFrom = current;
+    } else if (selected === "mess") {
+      action = "persist";
+    } else {
+      action = "keep";
+    }
+    const selectedRank = selected ? order.indexOf(selected) : -1;
+    const candidates = order.map((reason) => {
+      const rank = order.indexOf(reason);
+      let status = "ineligible";
+      let blocker = "";
+      let why = "";
+      if (selected === reason) {
+        status = "selected";
+        why = activeValid && current === reason ? "kept active" : "highest eligible priority";
+      } else if (!awake) {
+        status = "paused";
+        why = "pet is not awake";
+      } else if (triggers[reason] !== true) {
+        status = "ineligible";
+        why = reason === "hungry" ? "Care " + care + " is not under " + careWarn
+          : reason === "mess" ? "dirty awake time " + messAwakeTime + " is under " + messAfter
+          : "Joy " + joy + " is not under " + joyWarn;
+      } else if (!selected) {
+        if (reason === firstTrigger) {
+          status = "blocked";
+          blocker = "cooldown";
+          why = "callCooldown " + cooldown + " > 0";
+        } else {
+          status = "suppressed";
+          blocker = firstTrigger || "higher-priority need";
+          why = "higher-priority " + (firstTrigger || "need") + " outranks it";
+        }
+      } else if (rank < selectedRank) {
+        status = "blocked";
+        blocker = "cooldown";
+        why = "callCooldown " + cooldown + " > 0";
+      } else {
+        status = "suppressed";
+        blocker = selected;
+        why = "lower priority than " + selected;
+      }
+      return { reason: reason, rank: rank, eligible: triggers[reason] === true, status: status,
+        blocker: blocker, why: why };
+    });
+    const suppressed = candidates.filter((item) => item.status === "suppressed")
+      .map((item) => item.reason);
+    const blocked = candidates.filter((item) => item.status === "blocked")
+      .map((item) => item.reason);
+    const losses = candidates.filter((item) => item.reason !== selected)
+      .map((item) => item.reason + ": " + item.status + " (" + item.why + ")");
+    const decision = (selected
+      ? "selected " + selected + " (" + action + ")"
+      : "selected none (" + action + ")") + (losses.length ? "; " + losses.join("; ") : "");
+    const inputs = {
+      care: care,
+      joy: joy,
+      awake: awake,
+      dirty: dirty,
+      messAwakeTime: messAwakeTime,
+      callReason: current,
+      callTime: emotionNumber(pet.callTime, 0),
+      callCooldown: cooldown,
+    };
+    const evaluated = [
+      { path: "facts.gauges.care.warnBelow", value: careWarn },
+      { path: "facts.gauges.joy.warnBelow", value: joyWarn },
+      { path: "facts.mess.callAfterAwakeSeconds", value: messAfter },
+      { path: "facts.attentionCall.cooldownSeconds", value: cooldownLimit },
+    ];
+    if (ctx.trace) {
+      const traceTime = ctx.trace && typeof ctx.trace.now === "function" ? ctx.trace.now()
+        : Number.isFinite(ctx.time) ? ctx.time : 0;
+      addTrace(ctx.trace, {
+        time: traceTime,
+        mode: ctx.mode || "attention",
+        ruleRef: "descriptive",
+        rule: cfg.rule || "R70-ATTENTION-PRIORITY",
+        phase: "attention-priority",
+        inputs: inputs,
+        evaluated: evaluated,
+        decision: decision,
+        changes: {
+          selected: selected,
+          action: action,
+          suppressed: suppressed.slice(),
+          blocked: blocked.slice(),
+          saved: false,
+          gaugesChanged: false,
+          gradesChanged: false,
+        },
+      });
+    }
+    return {
+      rule: cfg.rule || "R70-ATTENTION-PRIORITY",
+      priority: order.slice(),
+      tieBreak: Array.isArray(cfg.tieBreak) ? cfg.tieBreak.slice() : order.slice(),
+      eligible: { hungry: triggers.hungry, mess: triggers.mess, bored: triggers.bored },
+      candidates: candidates,
+      selected: selected,
+      active: current,
+      activeValid: activeValid,
+      action: action,
+      clearedFrom: clearedFrom,
+      replacedFrom: replacedFrom,
+      suppressed: suppressed,
+      blocked: blocked,
+      decision: decision,
+      inputs: inputs,
+      evaluated: evaluated,
+      saved: false,
+      derivedOnly: true,
+      gaugesChanged: false,
+      gradesChanged: false,
+    };
+  }
+
   // R67 (Issue #55): expressive emotions derived from existing needs, context
   // and experience. These helpers are pure and deterministic, never save a
   // mood, never change care, Joy or grades, and never hide an urgent cue. A
@@ -1992,63 +2169,79 @@
       pet.callCooldown = Math.max(0, pet.callCooldown - elapsed);
     }
     const derivedNow = deriveFacts(next, facts);
-    if (derivedNow.awake) {
-      const hungryNow = derivedNow.hungry;
-      const boredNow = derivedNow.bored;
-      const messReady = derivedNow.messReady;
-      if (pet.callReason === "hungry" && !hungryNow) {
+    // R70: one resolver decides the attention winner; R22/R56/24 keep their
+    // existing state, events and descriptive trace entries for parity.
+    const attention = resolveAttention(next, facts, { derived: derivedNow });
+    const callReasonBefore = pet.callReason;
+    if (!derivedNow.awake) {
+      pet.callReason = "";
+      pet.callTime = 0;
+    } else {
+      if (attention.clearedFrom) {
         pet.callReason = "";
         pet.callTime = 0;
       }
-      if (pet.callReason === "bored" && !boredNow) {
-        pet.callReason = "";
+      if (attention.action === "start" || attention.action === "replace") {
+        const reason = attention.selected;
+        const before = attention.action === "replace"
+          ? attention.replacedFrom : (attention.clearedFrom || callReasonBefore || "");
+        pet.callReason = reason;
         pet.callTime = 0;
-      }
-      if (pet.callReason === "mess" && !pet.dirty) {
-        pet.callReason = "";
-        pet.callTime = 0;
-      }
-      // R56 priority: hungry > mess > bored. A replacement emits a fresh call event.
-      if ((pet.callReason === "bored" || pet.callReason === "mess") && hungryNow) {
-        const before = pet.callReason;
-        pet.callReason = "hungry";
-        pet.callTime = 0;
-        events.push({ type: "call", reason: "hungry" });
+        events.push({ type: "call", reason: reason });
         if (traceRecord) {
-          traceRecord({
-            rule: "R22-ATTENTION-CALL",
-            phase: "call",
-            inputs: { care: next.care, joy: next.joy, callReasonBefore: before, messAwakeTime: pet.messAwakeTime },
-            evaluated: [
-              { path: "facts.gauges.care.warnBelow", value: facts.gauges.care.warnBelow },
-              { path: "facts.mess.callAfterAwakeSeconds", value: facts.mess.callAfterAwakeSeconds },
-            ],
-            decision: "hungry call replaces the " + before + " call (priority hungry > mess > bored)",
-            changes: { callReason: "hungry", callTime: 0 },
-          });
+          if (reason === "mess") {
+            const replaced = attention.action === "replace";
+            traceRecord({
+              rule: "R56-MESS-CALL",
+              phase: "call",
+              inputs: { dirty: pet.dirty, asleep: pet.asleep, messAwakeTime: pet.messAwakeTime,
+                care: next.care, joy: next.joy, callCooldown: pet.callCooldown, callReasonBefore: before },
+              evaluated: [
+                { path: "facts.mess.callAfterAwakeSeconds", value: facts.mess.callAfterAwakeSeconds },
+                { path: "facts.gauges.care.warnBelow", value: facts.gauges.care.warnBelow },
+                { path: "facts.gauges.joy.warnBelow", value: facts.gauges.joy.warnBelow },
+              ],
+              decision: replaced
+                ? "mess call replaces the bored call without a sulk (priority mess > bored)"
+                : "dirty awake time reached " + facts.mess.callAfterAwakeSeconds + " s: persistent mess call starts",
+              changes: { callReason: "mess", callTime: 0, messAwakeTime: pet.messAwakeTime },
+            });
+          } else if (reason === "hungry" && attention.action === "replace") {
+            traceRecord({
+              rule: "R22-ATTENTION-CALL",
+              phase: "call",
+              inputs: { care: next.care, joy: next.joy, callReasonBefore: before,
+                messAwakeTime: pet.messAwakeTime },
+              evaluated: [
+                { path: "facts.gauges.care.warnBelow", value: facts.gauges.care.warnBelow },
+                { path: "facts.mess.callAfterAwakeSeconds", value: facts.mess.callAfterAwakeSeconds },
+              ],
+              decision: "hungry call replaces the " + before + " call (priority hungry > mess > bored)",
+              changes: { callReason: "hungry", callTime: 0 },
+            });
+          } else {
+            traceRecord({
+              rule: "R22-ATTENTION-CALL",
+              phase: "call",
+              inputs: { care: next.care, joy: next.joy, callCooldown: pet.callCooldown },
+              evaluated: [
+                { path: "facts.gauges.care.warnBelow", value: facts.gauges.care.warnBelow },
+                { path: "facts.gauges.joy.warnBelow", value: facts.gauges.joy.warnBelow },
+              ],
+              decision: reason + " call starts",
+              changes: { callReason: reason, callTime: 0 },
+            });
+          }
         }
-      } else if (pet.callReason === "bored" && messReady) {
+      } else if (attention.action === "clear") {
+        pet.callReason = "";
+        pet.callTime = 0;
+      } else if (attention.action === "persist") {
+        // R56: the mess call persists and never sulks or times out.
         pet.callReason = "mess";
         pet.callTime = 0;
-        events.push({ type: "call", reason: "mess" });
-        if (traceRecord) {
-          traceRecord({
-            rule: "R56-MESS-CALL",
-            phase: "call",
-            inputs: { dirty: pet.dirty, asleep: pet.asleep, messAwakeTime: pet.messAwakeTime, care: next.care, joy: next.joy, callReasonBefore: "bored" },
-            evaluated: [
-              { path: "facts.mess.callAfterAwakeSeconds", value: facts.mess.callAfterAwakeSeconds },
-              { path: "facts.gauges.joy.warnBelow", value: facts.gauges.joy.warnBelow },
-            ],
-            decision: "mess call replaces the bored call without a sulk (priority mess > bored)",
-            changes: { callReason: "mess", callTime: 0, messAwakeTime: pet.messAwakeTime },
-          });
-        }
-      }
-      if (pet.callReason === "mess") {
-        // R56: the mess call persists and never sulks or times out.
-        pet.callTime = 0;
-      } else if (pet.callReason) {
+      } else if (attention.action === "keep") {
+        pet.callReason = attention.selected;
         pet.callTime += elapsed;
         if (pet.callTime >= facts.attentionCall.giveUpSeconds + traitBonus(pet, facts, "callGiveUpDelta")) {
           const joyBeforeSulk = next.joy;
@@ -2074,52 +2267,22 @@
             });
           }
         }
-      } else {
-        let reason = "";
-        if (hungryNow) {
-          if (pet.callCooldown <= 0) reason = "hungry";
-        } else if (messReady) {
-          reason = "mess";
-        } else if (boredNow && pet.callCooldown <= 0) {
-          reason = "bored";
-        }
-        if (reason) {
-          pet.callReason = reason;
-          pet.callTime = 0;
-          events.push({ type: "call", reason: reason });
-          if (traceRecord) {
-            if (reason === "mess") {
-              traceRecord({
-                rule: "R56-MESS-CALL",
-                phase: "call",
-                inputs: { dirty: pet.dirty, asleep: pet.asleep, messAwakeTime: pet.messAwakeTime, care: next.care, joy: next.joy, callCooldown: pet.callCooldown },
-                evaluated: [
-                  { path: "facts.mess.callAfterAwakeSeconds", value: facts.mess.callAfterAwakeSeconds },
-                  { path: "facts.gauges.care.warnBelow", value: facts.gauges.care.warnBelow },
-                  { path: "facts.gauges.joy.warnBelow", value: facts.gauges.joy.warnBelow },
-                ],
-                decision: "dirty awake time reached " + facts.mess.callAfterAwakeSeconds + " s: persistent mess call starts",
-                changes: { callReason: "mess", callTime: 0, messAwakeTime: pet.messAwakeTime },
-              });
-            } else {
-              traceRecord({
-                rule: "R22-ATTENTION-CALL",
-                phase: "call",
-                inputs: { care: next.care, joy: next.joy, callCooldown: pet.callCooldown },
-                evaluated: [
-                  { path: "facts.gauges.care.warnBelow", value: facts.gauges.care.warnBelow },
-                  { path: "facts.gauges.joy.warnBelow", value: facts.gauges.joy.warnBelow },
-                ],
-                decision: reason + " call starts",
-                changes: { callReason: reason, callTime: 0 },
-              });
-            }
-          }
-        }
+      } else if (!attention.active) {
+        pet.callReason = "";
+        pet.callTime = 0;
       }
-    } else {
-      pet.callReason = "";
-      pet.callTime = 0;
+    }
+    if (traceRecord) {
+      traceRecord({
+        rule: attention.rule,
+        phase: "attention",
+        inputs: attention.inputs,
+        evaluated: attention.evaluated,
+        decision: attention.decision,
+        changes: { callReason: pet.callReason, selected: attention.selected,
+          action: attention.action, suppressed: attention.suppressed.slice(),
+          blocked: attention.blocked.slice(), saved: false },
+      });
     }
     return { state: next, events };
   }
@@ -2139,6 +2302,7 @@
     inferEmotion: inferEmotion,
     chooseIntention: chooseIntention,
     deriveFacts: deriveFacts,
+    resolveAttention: resolveAttention,
     gradeFor: gradeFor,
     stageAverage: stageAverage,
     traitBonus: traitBonus,

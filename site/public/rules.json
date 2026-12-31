@@ -242,6 +242,50 @@
         "mess"
       ]
     },
+    "attentionPriority": {
+      "issue": 59,
+      "version": 1,
+      "rule": "R70-ATTENTION-PRIORITY",
+      "candidates": [
+        "hungry",
+        "mess",
+        "bored"
+      ],
+      "priority": [
+        "hungry",
+        "mess",
+        "bored"
+      ],
+      "tieBreak": [
+        "hungry",
+        "mess",
+        "bored"
+      ],
+      "cooldownRequired": [
+        "hungry",
+        "bored"
+      ],
+      "ignoresCooldown": [
+        "mess"
+      ],
+      "persistent": [
+        "mess"
+      ],
+      "noSulk": [
+        "mess"
+      ],
+      "noAnswer": [
+        "mess"
+      ],
+      "oneActionAtATime": true,
+      "suppressCompeting": true,
+      "derivedFrom": "derivedFacts",
+      "saved": false,
+      "derivedOnly": true,
+      "offlineFirst": true,
+      "plainJavaScript": true,
+      "note": "Issue #59: one small pure resolver (R70-ATTENTION-PRIORITY), resolveAttention(), picks one attention reason that comes from derivedFacts with explicit priority hungry > mess > bored. Eligibility: the pet must be awake (hatched, not resting, not sick and not asleep); hungry needs Care under 30 (gauges.care.warnBelow), mess needs dirty and messAwakeTime at 100 (mess.callAfterAwakeSeconds), and bored needs Joy under 30 (gauges.joy.warnBelow). One winner is selected by fixed priority and deterministic tie-break hungry, mess, bored; lower eligible conclusions are suppressed. Cooldowns: hungry and bored need callCooldown 0 to start, mess ignores callCooldown, a cooling-down hungry need still outranks lower needs, and an active lower call is replaced by hungry even during cooldown; a mess call replaces bored without a sulk. A mess call persists with callTime 0, ignores giveUpSeconds and never sulks or sets cooldown; hungry and bored calls answer and sulk as before. Cleaning resets messAwakeTime and ends a mess call; sleep, sickness, daycare, egg, angel, wake and recovery recompute eligibility and suppress competing conclusions. The Play display uses the selected reason to show one understandable next action at a time: HUNGRY asks to Feed, MESSY asks to Clean the mess, BORED asks to Play, and lower notes are suppressed; one active call stays selected until it clears or a higher need replaces it, so prompts do not flicker and alerts do not repeat. The resolver is pure plain JavaScript, never mutates inputs, never saves a field and only reads existing pet fields; offline replay and UI agree, older saves and existing pets stay compatible, core play stays offline-first, no feed, Play, Care, Joy, timer, grade, sound or sprite changes (126 sprites), Sprite demo is unchanged, service worker cache is tamaphony-v62, tested by test_attention_priority.js."
+    },
     "reactions": {
       "happyBounce": {
         "careAtLeast": 90,
@@ -3611,6 +3655,30 @@
       "source": "simulation.js deriveFacts(), inferEmotion(), chooseIntention(), roomToy(), step(); lcd-demo.html currentDerived(), renderGame(), feed(), playWithPet(), clearCallIfSatisfied(); replay_interface.js validateSnapshot(); test_pet_derived.js",
       "refs": [
         58,
+        57,
+        41
+      ]
+    },
+    {
+      "id": "R70-ATTENTION-PRIORITY",
+      "scope": "play",
+      "title": "Resolve competing attention rules with explicit priorities",
+      "when": [
+        "A tick or Play screen render resolves hunger, a ready mess and boredom together, including cooldown, cleaning, sleep, sickness, recovery, an active call, a replacement or offline replay"
+      ],
+      "then": [
+        "rules.json adds attentionPriority with Issue #59 (R70-ATTENTION-PRIORITY). resolveAttention() in pure plain JavaScript is a narrow pilot over the existing hungry > mess > bored order; no broad engine rewrite and no new save field are added.",
+        "eligibility comes from derivedFacts: the pet must be awake (hatched, not resting, not sick and not asleep); hungry needs Care < gauges.care.warnBelow (30), mess needs dirty and messAwakeTime >= mess.callAfterAwakeSeconds (100), and bored needs Joy < gauges.joy.warnBelow (30).",
+        "priority and tie-break are the fixed order hungry, mess, bored; one winner is selected and lower eligible conclusions are suppressed, with a deterministic result for the same state.",
+        "cooldown: hungry and bored need callCooldown 0 to start; mess ignores callCooldown; a cooling-down hungry need still outranks lower needs; an active lower call is replaced by hungry even during cooldown; a mess call replaces bored without a sulk and never sulks, never sets cooldown, ignores attentionCall.giveUpSeconds and keeps callTime 0; hungry and bored calls answer and sulk as before.",
+        "cleaning resets messAwakeTime and ends a mess call; sleep, sickness (Care <= 0), daycare, egg, angel, wake and recovery recompute eligibility and suppress competing conclusions; an active call stays stable until it clears or a higher need replaces it so prompts do not flicker and alerts do not repeat.",
+        "simulation.js step() uses resolveAttention() to start, keep, persist, replace or clear the call, and emits an opt-in R70 trace entry with the selected reason, action and why alternatives lost; replay and UI agree.",
+        "the Play display uses the selected reason for one understandable next action at a time with no numbers and no new gauges: HUNGRY asks to Feed, MESSY asks to Clean the mess and BORED asks to Play; lower notes are suppressed; no sound or alert repeats.",
+        "core play stays offline-first in plain JavaScript, existing pets and older saves stay compatible, replay agrees, no feed, Play, Care, Joy, timer, grade, sound or sprite changes are made (126 sprites), Sprite demo is unchanged, and test_attention_priority.js covers parity with #30 and #39, concurrent needs, cleaning, sleep, sickness, recovery, offline replay and the child play check."
+      ],
+      "source": "simulation.js resolveAttention(), step(), deriveFacts(); lcd-demo.html currentAttention(), renderGame(), clearCallIfSatisfied(); test_attention_priority.js",
+      "refs": [
+        59,
         57,
         41
       ]

@@ -181,9 +181,10 @@ def main():
         "R57-PET-IDENTITY", "R58-SAVE-FILES", "R59-DISCOVERY-ALBUM", "R60-DAYCARE",
         "R61-HOBBY", "R62-ROOM-TOY", "R63-GENTLE-PLAY", "R64-PET-PROFILES",
         "R65-PET-HISTORY", "R66-PET-PREFERENCES", "R67-PET-EMOTIONS", "R68-PET-INITIATIVE", "R69-DERIVED-FACTS",
+        "R70-ATTENTION-PRIORITY",
     ]
     check(rule_ids[-len(added_rules):] == added_rules,
-          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement, mess room, line home, floor room, align grid sleep dim, app shell, mess call, pet identity, save file, discovery album, daycare, hobby, room toy, gentle play, pet profiles, pet history, pet preferences, pet emotions and pet initiative rules R19-R68")
+          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement, mess room, line home, floor room, align grid sleep dim, app shell, mess call, pet identity, save file, discovery album, daycare, hobby, room toy, gentle play, pet profiles, pet history, pet preferences, pet emotions, pet initiative and attention priority rules R19-R70")
     for rule in rules["rules"]:
         if rule["id"] in added_rules:
             want_scope = "both" if rule["id"] in ("R40-PATH-CHECK", "R41-PLAYTEST-PASS", "R43-ANDROID-APP", "R44-GRADE-LINE", "R55-APP-SHELL") else "play"
@@ -1313,7 +1314,7 @@ def main():
         f"then a {call['cooldownSeconds']}-second cooldown.",
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
-        "`R01` to `R69`", "BACKLOG.md",
+        "`R01` to `R70`", "BACKLOG.md",
         "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, roomToy, gentlePlay, petMovement, messRoom, messCall, lineHome, floor, grid, sleepDim, appShell, petIdentity, petProfiles, petHistory, petPreferences, petEmotions, petInitiative, derivedFacts, saveFiles, discoveryAlbum, daycare, hobby, rulePilot, grades",
         "The `saveFiles` fact block records the save file format, preview, recovery copies and Android/browser handoff (Issue #44).",
         "The `discoveryAlbum` fact block records the optional discovery album (Issue #45).",
@@ -1412,7 +1413,7 @@ def main():
     for token in ("R39-MEMORY-ANGEL", "tamaphony-angels-v1", "memories.headStartJoy", "memories.maxEntries",
                   "In memory of", "gameMemory", "lifespan", "traits", "Sprite demo"):
         check(token in rules_md, f"RULES.md must describe the memories details: {token}")
-    check("`R01` to `R69`" in rules_md, "RULES.md must number the rules R01 to R69")
+    check("`R01` to `R70`" in rules_md, "RULES.md must number the rules R01 to R70")
     check("growth path check" in rules_md, "RULES.md must list growth path check in the facts")
     check("### Added in this pass (growth path check)" in rules_md,
           "RULES.md must record the growth path check pass")
@@ -1604,7 +1605,7 @@ def main():
             check(old_token not in site_android, f"site/public/android.html must not show the old download: {old_token}")
     site_sw_path = os.path.join(site_public, "sw.js")
     if os.path.isfile(site_sw_path):
-        check("tamaphony-v61" in read(site_sw_path), "site/public/sw.js must use tamaphony-v61")
+        check("tamaphony-v62" in read(site_sw_path), "site/public/sw.js must use tamaphony-v62")
     site_version_path = os.path.join(site_public, "version.json")
     if os.path.isfile(site_version_path):
         check(json.loads(read(site_version_path)).get("version") == "2.1.0",
@@ -1795,11 +1796,11 @@ def main():
           "BACKLOG.md must not keep the Android app in the open ideas")
     for token in ("files/android/", "files/tamaphony/android.html", "independent Android app", "WebView shell",
                   "no INTERNET permission", "Google Play", "Play App Signing", "PRIVACY.md",
-                  "outside the repository", "androidApp", "`R01` to `R69`", "tamaphony-2.0.0.apk", "v2.0.0",
+                  "outside the repository", "androidApp", "`R01` to `R70`", "tamaphony-2.0.0.apk", "v2.0.0",
                   "tamaphony-2.1.0.apk", "v2.1.0", "build_web.py", "test_web_build.py", "web.yml", "--sync-site"):
         check(token in readme, f"README is missing the Android app fact: {token!r}")
-    check('"./android.html"' in sw and "tamaphony-v61" in sw,
-          "sw.js must cache ./android.html under tamaphony-v61")
+    check('"./android.html"' in sw and "tamaphony-v62" in sw,
+          "sw.js must cache ./android.html under tamaphony-v62")
     for token in ('id="gameAndroidLink"', 'href="android.html"', ".in-android-app .game-android"):
         check(token in html, f"lcd-demo.html must contain: {token}")
 
@@ -2824,7 +2825,7 @@ def main():
     for token in ("R56-MESS-CALL", "messCall", "Issue #30", "messAwakeTime", "hungry > mess > bored",
                   "tamaphony-v48"):
         check(token in readme, f"README must describe the mess call: {token}")
-    check("tamaphony-v61" in sw, "sw.js must use the current cache tamaphony-v61")
+    check("tamaphony-v62" in sw, "sw.js must use the current cache tamaphony-v62")
 
     # ---- Optional pet naming (R57, Issue #43) -----------------------------
     pet_identity = facts.get("petIdentity", {})
@@ -3260,7 +3261,7 @@ def main():
                   "existing pets stay compatible and core play stays offline-first",
                   "the sparkle invitation and generous hit area guide a child with kind copy",
                   "The plant rustles!", "quiet sway", "R62-ROOM-TOY", "roomToy", "44 px",
-                  "sparkle", "test_room_toy.js", "tamaphony-v61", "126"):
+                  "sparkle", "test_room_toy.js", "tamaphony-v62", "126"):
         check(token in test_room_toy_src, f"test_room_toy.js must test: {token}")
     check("test_room_toy.js" in web_workflow, "the web workflow must run test_room_toy.js")
     check("### Started in this pass (room toy, Issue #49)" in rules_md,
@@ -3279,7 +3280,7 @@ def main():
                   "sick", "daycare", "existing pets", "offline-first", "126", "Sprite demo",
                   "test_room_toy.js", "tamaphony-v54"):
         check(token in readme, f"README must describe the room toy: {token}")
-    check("tamaphony-v61" in sw, "sw.js must use the current cache tamaphony-v61")
+    check("tamaphony-v62" in sw, "sw.js must use the current cache tamaphony-v62")
 
     # ---- Gentle Ball play (R63, Issue #50) ----------------------------------
     for key in ("issue", "id", "label", "startLabel", "stopLabel", "prompt", "stages",
@@ -3430,7 +3431,7 @@ def main():
     for token in ("factsRuleCacheAndKindWiring", "migratesExistingSingleSaveWithoutDataLoss",
                   "newEggAddsProfileAndPreviewKeepsBothPets", "inactiveTimeIsFrozenAndIndependentProgress",
                   "profilesKeepMemoriesSeparateAndAlbumShared", "backupAndRecoveryKeepOtherProfilesSafe",
-                  "R64-PET-PROFILES", "tamaphony-v61", "126", "Switch to Ada?", "Switch pet",
+                  "R64-PET-PROFILES", "tamaphony-v62", "126", "Switch to Ada?", "Switch pet",
                   "Cancel", "stays safe in My pets", "will be replaced by a new egg",
                   "other profile", "shared Discovery album", "legacy save"):
         check(token in test_profiles_src, f"test_pet_profiles.js must test: {token}")
@@ -4036,6 +4037,131 @@ def main():
         check(token in backlog, f"BACKLOG.md must describe the derived facts: {token}")
     for token in derived_doc_tokens:
         check(token in readme, f"README must describe the derived facts: {token}")
+
+    # ---- Attention priority (R70, Issue #59) --------------------------------
+    attention_priority = rules["facts"].get("attentionPriority", {})
+    check(attention_priority.get("issue") == 59, "attentionPriority must record Issue #59")
+    check(attention_priority.get("version") == 1, "attentionPriority version must be 1")
+    check(attention_priority.get("rule") == "R70-ATTENTION-PRIORITY",
+          "attentionPriority must name R70-ATTENTION-PRIORITY")
+    check(attention_priority.get("candidates") == ["hungry", "mess", "bored"],
+          "attentionPriority candidates must be hungry, mess, bored")
+    check(attention_priority.get("priority") == ["hungry", "mess", "bored"],
+          "attentionPriority priority must be hungry > mess > bored")
+    check(attention_priority.get("tieBreak") == ["hungry", "mess", "bored"],
+          "attentionPriority tieBreak must be deterministic hungry, mess, bored")
+    check(attention_priority.get("cooldownRequired") == ["hungry", "bored"],
+          "attentionPriority cooldownRequired must be hungry and bored")
+    check(attention_priority.get("ignoresCooldown") == ["mess"],
+          "attentionPriority ignoresCooldown must be mess")
+    check(attention_priority.get("persistent") == ["mess"] and
+          attention_priority.get("noSulk") == ["mess"] and attention_priority.get("noAnswer") == ["mess"],
+          "attentionPriority must record mess persistence and no sulk or answer")
+    check(attention_priority.get("oneActionAtATime") is True and
+          attention_priority.get("suppressCompeting") is True,
+          "attentionPriority must show one action at a time and suppress competing conclusions")
+    check(attention_priority.get("derivedFrom") == "derivedFacts",
+          "attentionPriority must read shared derived facts")
+    check(attention_priority.get("saved") is False and attention_priority.get("derivedOnly") is True,
+          "attentionPriority must be derived only and never saved")
+    check(attention_priority.get("offlineFirst") is True and
+          attention_priority.get("plainJavaScript") is True,
+          "attentionPriority must stay offline-first in plain JavaScript")
+    for token in ("issue #59", "r70-attention-priority", "resolveattention()", "derivedfacts",
+                  "hungry > mess > bored", "eligibility", "priority", "tie-break", "hungry, mess, bored",
+                  "cooldown", "suppressed", "comes from", "callcooldown 0", "mess ignores callcooldown",
+                  "cooling-down hungry need", "active lower call", "replaces bored without a sulk",
+                  "never sulks", "cleaning", "sleep", "sickness", "daycare", "egg", "angel", "wake",
+                  "recovery", "one understandable next action", "hungry asks to feed",
+                  "messy asks to clean the mess", "bored asks to play", "prompts do not flicker",
+                  "alerts do not repeat", "pure plain javascript", "never mutates inputs",
+                  "never saves a field", "offline replay", "older saves", "existing pets",
+                  "offline-first", "126 sprites", "sprite demo", "tamaphony-v62",
+                  "test_attention_priority.js"):
+        check(token in attention_priority.get("note", "").lower(),
+              f"attentionPriority.note must state: {token}")
+    r70 = next((r for r in rules["rules"] if r["id"] == "R70-ATTENTION-PRIORITY"), {})
+    r70_text = json.dumps(r70, ensure_ascii=False).lower()
+    check(r70.get("scope") == "play", "R70-ATTENTION-PRIORITY must have scope play")
+    check(r70.get("refs") == [59, 57, 41], "R70-ATTENTION-PRIORITY must reference #59, #57 and #41")
+    for token in ("issue #59", "r70-attention-priority", "resolveattention()", "narrow pilot",
+                  "hungry > mess > bored", "no broad engine rewrite", "no new save field",
+                  "eligibility comes from derivedfacts", "awake", "gauges.care.warnbelow (30)",
+                  "mess.callafterawakeseconds (100)", "gauges.joy.warnbelow (30)",
+                  "priority and tie-break", "hungry, mess, bored", "suppressed", "cooldown",
+                  "callcooldown 0", "mess ignores callcooldown", "cooling-down hungry need",
+                  "active lower call", "replaces bored without a sulk", "never sulks",
+                  "attentioncall.giveupseconds", "cleaning", "sleep", "sickness (care <= 0)",
+                  "daycare", "egg", "angel", "wake", "recovery", "prompts do not flicker",
+                  "alerts do not repeat", "simulation.js step()", "opt-in r70 trace",
+                  "why alternatives lost", "replay and ui agree", "one understandable next action",
+                  "hungry asks to feed", "messy asks to clean the mess", "bored asks to play",
+                  "new gauges", "no numbers", "offline-first", "existing pets", "older saves",
+                  "126 sprites", "sprite demo", "test_attention_priority.js",
+                  "parity with #30 and #39", "concurrent needs",
+                  "cleaning, sleep, sickness, recovery, offline replay", "child play check"):
+        check(token in r70_text, f"R70-ATTENTION-PRIORITY must state: {token}")
+    sim_attention_src = read(os.path.join(HERE, "simulation.js"))
+    for token in ("function attentionPriorityConfig(facts)",
+                  "function resolveAttention(state, facts, context)",
+                  'rule: cfg.rule || "R70-ATTENTION-PRIORITY"',
+                  "resolveAttention: resolveAttention",
+                  "const attention = resolveAttention(next, facts, { derived: derivedNow });",
+                  "suppressed: suppressed.slice()", "selected: selected", "saved: false",
+                  "gaugesChanged: false", "gradesChanged: false", "action = \"replace\"",
+                  "action = \"persist\"", "action = \"clear\""):
+        check(token in sim_attention_src, f"simulation.js must implement R70 with: {token}")
+    check("fetch(" not in sim_attention_src and "localStorage" not in sim_attention_src,
+          "attention priority must use no network or browser storage")
+    for token in ("function currentAttention(derived)",
+                  "Sim.resolveAttention({ pet: g, care: care, joy: joy }, F, { derived: d })",
+                  "const attention = currentAttention(d);",
+                  "const primaryReason = attention && attention.selected",
+                  'live = "MESSY";', 'primaryReason === "mess"',
+                  'const messNote = showMess && !sick && primaryReason !== "hungry" && primaryReason !== "bored"',
+                  "if (attention && !attention.activeValid)"):
+        check(token in html, f"lcd-demo.html must implement R70 with: {token}")
+    check('id="attentionPanel"' not in html and 'id="gameAttention"' not in html,
+          "lcd-demo.html must not add an attention gauge or panel")
+    test_attention_src = read(os.path.join(HERE, "test_attention_priority.js"))
+    for token in ("factsRuleCacheAndWiring", "pureEligibilityPriorityTieBreakCooldownAndSuppression",
+                  "parityWithMessCallAndAwakeTime", "cleaningSleepSicknessRecoveryAndOfflineReplay",
+                  "displayOneActionAtATimeAndNoFlicker", "R70-ATTENTION-PRIORITY",
+                  "attentionPriority", "resolveAttention", "tamaphony-v62", "126", "hungry > mess > bored",
+                  "tie-break", "cooldown", "suppressed", "concurrent needs", "cleaning", "sleep",
+                  "sickness", "recovery", "offline replay", "why alternatives lost", "one next action",
+                  "HUNGRY", "MESSY", "BORED", "no flicker", "repeated alerts", "never saved",
+                  "older saves", "existing pets", "offline-first", "plain JavaScript", "Sprite demo"):
+        check(token in test_attention_src, f"test_attention_priority.js must test: {token}")
+    check("test_attention_priority.js" in web_workflow,
+          "the web workflow must run test_attention_priority.js")
+    check("### Started in this pass (attention priority, Issue #59)" in rules_md,
+          "RULES.md must record the attention priority pass")
+    check("The `attentionPriority` fact block records explicit attention priority (Issue #59)." in readme,
+          "README must mention the attentionPriority fact block")
+    attention_doc_tokens = ("R70-ATTENTION-PRIORITY", "attentionPriority", "Issue #59",
+                            "resolveAttention()", "hungry > mess > bored", "eligibility", "priority",
+                            "tie-break", "cooldown", "suppression", "suppressed", "concurrent needs",
+                            "cleaning", "sleep", "sickness", "recovery", "offline replay",
+                            "why alternatives lost", "one next action", "HUNGRY", "MESSY", "BORED",
+                            "no flicker", "repeated alerts", "never saved", "older saves",
+                            "existing pets", "offline-first", "plain JavaScript", "126", "Sprite demo",
+                            "test_attention_priority.js", "tamaphony-v62")
+    for token in attention_doc_tokens:
+        check(token in rules_md, f"RULES.md must describe the attention priority details: {token}")
+    check("Resolve competing attention rules with explicit priorities" in backlog and
+          "[#59](https://github.com/treytomes/tamaphony/issues/59)" in backlog,
+          "BACKLOG.md must record the attention priority task with Issue #59")
+    for token in ("R70-ATTENTION-PRIORITY", "attentionPriority", "#59", "resolveAttention()",
+                  "hungry > mess > bored", "eligibility", "priority", "tie-break", "cooldown",
+                  "suppression", "suppressed", "concurrent needs", "cleaning", "sleep", "sickness",
+                  "recovery", "offline replay", "why alternatives lost", "one next action", "HUNGRY",
+                  "MESSY", "BORED", "no flicker", "repeated alerts", "never saved", "older saves",
+                  "existing pets", "offline-first", "plain JavaScript", "126", "Sprite demo",
+                  "test_attention_priority.js", "tamaphony-v62"):
+        check(token in backlog, f"BACKLOG.md must describe the attention priority: {token}")
+    for token in attention_doc_tokens:
+        check(token in readme, f"README must describe the attention priority: {token}")
 
     return report()
 

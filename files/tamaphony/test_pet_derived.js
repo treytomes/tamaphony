@@ -254,7 +254,7 @@ function factsRuleCacheAndWiring() {
     "} else if (d.hungry) {", "} else if (d.bored) {", "if (d.tooFull) {",
     'if (d.playRefusal === "sick") {', 'if (d.playRefusal === "hungry") {',
     'if (d.playRefusal === "cooldown") {', "const showMess = d.messy;",
-    'g.callReason === "hungry" && !d.hungry', "const asleep = d.sleeping;", "const sick = d.sick;"]) {
+    "attention.activeValid", "const asleep = d.sleeping;", "const sick = d.sick;"]) {
     assertTrue(HTML.includes(token), "lcd-demo.html contains " + token);
   }
   assertTrue(!HTML.includes("} else if (care < CARE.warnBelow) {"),
@@ -272,8 +272,8 @@ function factsRuleCacheAndWiring() {
   }
 
   const sw = fs.readFileSync(SW_PATH, "utf8");
-  assertTrue(sw.includes("tamaphony-v61"), "service worker cache is v61");
-  assertTrue(!sw.includes("tamaphony-v60"), "service worker cache moved past v60");
+  assertTrue(sw.includes("tamaphony-v62"), "service worker cache is v62 (moved from tamaphony-v61)");
+  assertTrue(!sw.includes('const CACHE = "tamaphony-v61"'), "service worker cache moved past v61");
   const workflow = fs.readFileSync(WORKFLOW, "utf8");
   assertTrue(workflow.includes("node files/tamaphony/test_pet_derived.js"),
     "CI runs the derived facts test");

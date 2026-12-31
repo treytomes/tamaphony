@@ -2920,6 +2920,13 @@
     if (!g || !Sim || typeof Sim.deriveFacts !== "function") return null;
     return Sim.deriveFacts({ pet: g, care: care, joy: joy }, F);
   }
+  // R70: one explicit attention winner for calls and the screen, never saved.
+  function currentAttention(derived) {
+    if (!g || !Sim || typeof Sim.resolveAttention !== "function") return null;
+    const d = derived || currentDerived();
+    if (!d) return null;
+    return Sim.resolveAttention({ pet: g, care: care, joy: joy }, F, { derived: d });
+  }
   // R68: pet-initiated optional activities. The invitation is transient and visual only:
   // it gives no reward, never saves, and clears on any player action or urgent cue.
   function initiativeBusy() {
@@ -4960,6 +4967,7 @@
     if (!g) return;
     const d = currentDerived();
     if (!d) return;
+    const attention = currentAttention(d);
     const st = g.stage;
     const name = currentPetName();
     const resting = d.resting;
@@ -5166,10 +5174,16 @@
     }
 
     // live pill + status text
+    // R70: one understandable next action at a time; lower notes stay suppressed.
     let live = "HAPPY", liveCls = "game-live";
     let status, statusCls = "game-status";
-    const callNote = calling && g.callReason !== "mess" ? " Tap the pet to answer." : "";
-    const messNote = showMess && !sick ? " Clean the mess!" : "";
+    const primaryReason = attention && attention.selected
+      ? attention.selected
+      : (d.hungry ? "hungry" : d.bored ? "bored" : "");
+    const callNote = calling && g.callReason !== "mess" && primaryReason === g.callReason
+      ? " Tap the pet to answer." : "";
+    const messNote = showMess && !sick && primaryReason !== "hungry" && primaryReason !== "bored"
+      ? " Clean the mess!" : "";
     const stuffyNote = stuffyShown ? " " + STUFFY.statusNote : "";
     if (resting) {
       live = "IN DAYCARE"; liveCls += " daycare";
@@ -5193,6 +5207,10 @@
     } else if (gentleActive) {
       status = name + " is rolling the ball. Pat the pet, or tap Stop to go back." + messNote;
       statusCls += " good";
+    } else if (primaryReason === "mess") {
+      live = "MESSY"; liveCls += " warn";
+      status = name + " made a mess." + messNote + stuffyNote;
+      statusCls += " warn";
     } else if (d.hungry) {
       // R46: the HUNGRY and BORED warnings come before the adult status, so adults warn too.
       live = ADULT_STATUS.warnPills.hungry; liveCls += " warn";
@@ -5353,15 +5371,8 @@
   function clearCallIfSatisfied() {
     const d = currentDerived();
     if (!g || !g.callReason || !d) return;
-    if (g.callReason === "hungry" && !d.hungry) {
-      g.callReason = "";
-      g.callTime = 0;
-    }
-    if (g.callReason === "bored" && !d.bored) {
-      g.callReason = "";
-      g.callTime = 0;
-    }
-    if (g.callReason === "mess" && !d.observed.dirty) {
+    const attention = currentAttention(d);
+    if (attention && !attention.activeValid) {
       g.callReason = "";
       g.callTime = 0;
     }
