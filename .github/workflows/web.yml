@@ -77,6 +77,9 @@ jobs:
       - name: Test pet-initiated optional activities
         run: node files/tamaphony/test_pet_initiative.js
 
+      - name: Test shared derived facts
+        run: node files/tamaphony/test_pet_derived.js
+
       - name: Audit rules, web sources and site/public
         run: python3 files/tamaphony/audit_rules.py
 
