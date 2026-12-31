@@ -43,6 +43,7 @@ const TEST_HOOK = `
     setTrace: function (next) { trace = next; },
     installSnapshot: function (session) {
       if (rhythm) cancelRhythm();
+      resetInitiative();
       g = session.pet;
       care = session.care;
       joy = session.joy;

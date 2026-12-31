@@ -534,10 +534,23 @@
     0%, 100% { transform: translateY(0) scale(1, 1); }
     50% { transform: translateY(-2%) scale(1.015, .985); }
   }
+  /* R68: a short calm pose when a child joins a pet invitation (visual only). */
+  .game-pet.initiative-rest img { animation: g-invite-rest 1.6s ease; }
+  @keyframes g-invite-rest { 50% { transform: translateY(2%) scale(.97); } }
+  .game-pet.initiative-explore img { animation: g-invite-explore 1.2s ease; }
+  @keyframes g-invite-explore { 30% { transform: rotate(-4deg); } 65% { transform: rotate(4deg); } }
+  .game-pet.initiative-play img { animation: g-invite-play 1s ease; }
+  @keyframes g-invite-play { 35% { transform: translateY(-5%); } 70% { transform: translateY(0); } }
   @media (prefers-reduced-motion: reduce) {
     .game-pet.emotion-excited img,
     .game-pet.emotion-curious img,
     .game-pet.emotion-content img { animation: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .game-pet.initiative-rest img,
+    .game-pet.initiative-explore img,
+    .game-pet.initiative-play img,
+    .g-invite { animation: none; }
   }
   .game-pet.happy img { animation: g-happy .75s ease; }
   @keyframes g-happy {
@@ -710,6 +723,25 @@
     box-shadow: 0 2px 0 rgba(43, 47, 58, .2); pointer-events: none;
   }
   .g-emotion[hidden] { display: none !important; }
+  /* R68: a small optional invitation from the pet (visual only, not saved). */
+  .g-invite {
+    position: absolute; top: clamp(54px, 6.2vw, 76px); left: 50%; z-index: 5; max-width: 82%;
+    min-height: 32px; padding: 4px 10px; border-radius: 12px; border: 2px solid var(--ink);
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    background: #eef8ef; color: #2f5b3a; font: inherit; font-weight: 700;
+    font-size: clamp(10px, 1.25vw, 13px); line-height: 1.2;
+    box-shadow: 0 2px 0 rgba(43, 47, 58, .25); transform: translateX(-50%);
+    cursor: pointer; pointer-events: auto; animation: g-invite-in .25s ease;
+  }
+  .g-invite::after { content: ""; position: absolute; inset: -6px; border-radius: 16px; }
+  .g-invite:hover { background: #e2f3e6; }
+  .g-invite:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .g-invite[hidden] { display: none !important; }
+  .g-invite[data-intention="rest"] { background: #eef0ff; color: #3a3f6b; }
+  .g-invite[data-intention="explore"] { background: #eef8ef; color: #2f5b3a; }
+  .g-invite[data-intention="invite-play"] { background: #fff6d8; color: #6b4e12; }
+  .g-invite-icon { font-size: 1.05em; line-height: 1; }
+  @keyframes g-invite-in { from { opacity: 0; } to { opacity: 1; } }
   .g-rhythm {
     position: absolute; top: clamp(34px, 4.4vw, 52px); left: 50%; z-index: 4; max-width: 82%;
     padding: 5px 10px 6px; border-radius: 12px; text-align: center;
@@ -1307,6 +1339,7 @@
             <div class="g-dream" id="gameDream" aria-hidden="true" hidden></div>
             <div class="g-recall" id="gameRecall" role="note" aria-live="polite" hidden><span class="g-recall-star" aria-hidden="true">✦</span><span id="gameRecallText"></span></div>
             <div class="g-emotion" id="gameEmotion" aria-hidden="true" hidden><span id="gameEmotionWord"></span></div>
+            <button type="button" class="g-invite" id="gameInvite" aria-label="Pet invitation" hidden><span class="g-invite-icon" id="gameInviteIcon" aria-hidden="true"></span><span id="gameInviteText"></span></button>
             <div class="g-rhythm" id="gameRhythm" aria-hidden="true" hidden>
               <span id="gameRhythmPrompt">Tap when the pet hops!</span>
               <span class="g-rhythm-dots" id="gameRhythmDots"></span>
@@ -1517,7 +1550,7 @@
 <details class="guide-card" open><summary>How to play</summary><div class="guide-body"><section class="guide-section"><h3 class="guide-heading">Growth</h3><p class="guide-lead">New pets start as an egg. A full egg-to-adult run takes 3 min 10 s.</p><div class="guide-stages" aria-label="Growth stages"><span class="guide-stage"><b>Egg</b><small>10 s</small></span><span class="guide-stage"><b>Baby</b><small>30 s</small></span><span class="guide-stage"><b>Child</b><small>1 min</small></span><span class="guide-stage"><b>Teen</b><small>1 min 30 s</small></span><span class="guide-stage"><b>Adult</b></span></div></section><section class="guide-section"><h3 class="guide-heading">Getting around</h3><ul class="guide-points"><li>Use the Play, Pet and Guide tabs at the bottom; Sprite demo and the Android download are in the top menu.</li><li>Save files are in the Grown-up area in the top menu. A save file keeps your pet, memories and unlocked forms; loading shows what will change before anything is replaced.</li><li>Forms you raise in Play add pictures to the Discovery album on the Pet screen. It is optional and keeps new friends as silhouettes until you meet them.</li><li>Open the cards below for Feed, Play, growth, sleep, offline time and the room.</li></ul></section></div></details>
 <details class="guide-card" data-kind="feed"><summary>Feed</summary><div class="guide-body"><p class="guide-sub">+ care over time, + a little joy</p><ul class="guide-points"><li>Feed fills the stomach; digestion adds Care over time.</li><li>Three quick Feeds make a 12 s tummy ache: Feed gives +1 Joy instead of +3 until it passes.</li><li>Feed 3 times → mess; tap the mess to clean it.</li></ul></div></details>
 <details class="guide-card" data-kind="play"><summary>Play</summary><div class="guide-body"><p class="guide-sub">+ joy, costs a little care</p><ul class="guide-points"><li>Play starts a 3-hop rhythm toy: tap the pet or Play when it hops.</li><li>A good hit gives +10 Joy; a miss gives +4 Joy.</li><li>Play has an 8 s cooldown from the start of each round: Play is refused with "Catch your breath!" until it ends.</li><li>Ball is a calm Play choice: tap Ball, pat the pet while the ball rolls, and tap Stop any time to go back.</li><li>A pat gives +2 Joy, with 2.5 s between Joy pats and up to 6 Joy per session. Ball costs no Care and adds no sleepiness.</li><li>Ball is the calm Play choice: no timer, no hurry. Tap Ball, pat the pet while the ball rolls, and tap Stop any time to go back. Stopping takes no Joy away.</li></ul></div></details>
-<details class="guide-card"><summary>Growth, traits and memories</summary><div class="guide-body"><ul class="guide-points"><li>Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ 65, mixed ≥ 45, poor &lt; 45.</li><li>All three good → secret Monarch.</li><li>Each trait also changes one small number.</li><li>While a stage grows, the Care card shows its live stage average and grade: good ≥ 65, mixed ≥ 45, poor &lt; 45.</li><li>Each lineage has a favorite: Dawn loves the sunrise snack (Feed), Moss loves leaf chase (Play), Star loves star tag (Play).</li><li>A favorite gives +4 Joy and a happy bounce.</li><li>First Feed, first Play, first clean and first full Care each flash a one-time celebration.</li><li>Each pet that becomes an angel goes into a short memory list, and the next new egg starts with +5 Joy and an "In memory of..." flash.</li><li>Each pet has a saved name. A new egg gets a friendly default name, and you can choose Name at hatch or on the Pet screen.</li><li>Each pet is kept in its own safe slot. Pick a portrait to preview a switch; nothing changes until you choose Switch pet.</li><li>Each pet keeps a short, private history of small firsts and happy moments. Now and then a calm, happy pet shows a little memory bubble, like remembering the plant rustling. Angel memories stay separate.</li><li>Each pet starts with its family favorite and learns new favorites from repeated happy moments. Likes show in how the pet behaves, like extra bounces and kind messages, never in numbers. Every toy and activity stays welcoming.</li><li>Each pet shows a small feeling in how it moves: excited when a favorite active game meets high Joy, curious when it loves the plant, and content when calm. A tiny optional word may appear. Hungry, sick, messy, bored, asleep, daycare, egg and angel cues always come first, and no mood is saved or changes care.</li><li>When the pet grows up, Start painting on the Pet screen starts a calm hobby: the pet paints 3 strokes on its own and finishes for +5 Joy. Every 3 finished paintings adds a keepsake. You can pause any time with no penalty.</li></ul></div></details>
+<details class="guide-card"><summary>Growth, traits and memories</summary><div class="guide-body"><ul class="guide-points"><li>Each growing stage teaches 1 named trait from its time-weighted average care: good ≥ 65, mixed ≥ 45, poor &lt; 45.</li><li>All three good → secret Monarch.</li><li>Each trait also changes one small number.</li><li>While a stage grows, the Care card shows its live stage average and grade: good ≥ 65, mixed ≥ 45, poor &lt; 45.</li><li>Each lineage has a favorite: Dawn loves the sunrise snack (Feed), Moss loves leaf chase (Play), Star loves star tag (Play).</li><li>A favorite gives +4 Joy and a happy bounce.</li><li>First Feed, first Play, first clean and first full Care each flash a one-time celebration.</li><li>Each pet that becomes an angel goes into a short memory list, and the next new egg starts with +5 Joy and an "In memory of..." flash.</li><li>Each pet has a saved name. A new egg gets a friendly default name, and you can choose Name at hatch or on the Pet screen.</li><li>Each pet is kept in its own safe slot. Pick a portrait to preview a switch; nothing changes until you choose Switch pet.</li><li>Each pet keeps a short, private history of small firsts and happy moments. Now and then a calm, happy pet shows a little memory bubble, like remembering the plant rustling. Angel memories stay separate.</li><li>Each pet starts with its family favorite and learns new favorites from repeated happy moments. Likes show in how the pet behaves, like extra bounces and kind messages, never in numbers. Every toy and activity stays welcoming.</li><li>Each pet shows a small feeling in how it moves: excited when a favorite active game meets high Joy, curious when it loves the plant, and content when calm. A tiny optional word may appear. Hungry, sick, messy, bored, asleep, daycare, egg and angel cues always come first, and no mood is saved or changes care.</li><li>Now and then a calm pet makes a small invitation, like Rest, Explore or Play. Tap the bubble to join, or ignore it and keep playing. Nothing is taken away if you join, ignore or stop.</li><li>When the pet grows up, Start painting on the Pet screen starts a calm hobby: the pet paints 3 strokes on its own and finishes for +5 Joy. Every 3 finished paintings adds a keepsake. You can pause any time with no penalty.</li></ul></div></details>
 <details class="guide-card"><summary>Calls, sleep and offline time</summary><div class="guide-body"><ul class="guide-points"><li>Care or Joy under 30 → the pet calls; tap the pet to answer.</li><li>After 100 s awake with a mess, the pet calls until you clean it. A hungry call comes first, and a mess call outranks a bored call.</li><li>After 100 s awake, a 20 s nap: Care drains slower, Joy refills; tap to wake.</li><li>When the pet sleeps, the screen dims like a night light: the grid and room go soft, the Zzz mark stays visible, and the screen comes back when the pet wakes.</li><li>If the page is closed, the pet stays in its stage and its growth timers pause (up to 8 hours), but it still loses Care at 0.1 per second (10 times slower) and can become an angel while you are away.</li><li>Start daycare for a break. Your pet rests safely: needs, age, growth, timers and rewards pause until you tap Resume.</li></ul></div></details>
 <details class="guide-card"><summary>The room</summary><div class="guide-body"><ul class="guide-points"><li>Props grow with the pet: a rattle as a baby, a potted plant as a child and a window as a teen; an adult keeps all three.</li><li>When the pet is a child or older, tap the potted plant in the room: it rustles and sways for a moment. The little sparkle is your hint. A tap is harmless: Care, Joy and the pet stay the same.</li><li>When the pet is awake and healthy, it hops between a few spots near the middle and takes a short wander when happy. Movement stops during sleep and the sick blink, pauses during a rhythm round, and turns off with reduced motion.</li><li>The mess now sits on the floor of the room: tap the pile to clean it.</li><li>Each pet line has its own room: Dawn a sunrise hill, Moss a meadow with a plant, and Star a night sky with a moon and stars.</li><li>The room has a floor along the bottom: a food bowl shows during Feed, a pillow at nap time and a ball during Play.</li><li>The screen grid now matches the pet's pixels: each grid cell is one pet pixel, and the floor and props sit on the same grid.</li></ul></div></details>
 <!-- GUIDE_END -->
@@ -2330,6 +2363,9 @@
   const recallTextEl = $("gameRecallText");
   const emotionEl = $("gameEmotion");
   const emotionWordEl = $("gameEmotionWord");
+  const inviteEl = $("gameInvite");
+  const inviteTextEl = $("gameInviteText");
+  const inviteIconEl = $("gameInviteIcon");
   const rhythmEl = $("gameRhythm");
   const rhythmPrompt = $("gameRhythmPrompt");
   const rhythmDots = $("gameRhythmDots");
@@ -2596,6 +2632,31 @@
     words: { excited: "Yay!", curious: "Ooh?", content: "Nice." },
     tip: "Each pet shows a small feeling in how it moves: excited when a favorite active game meets high Joy, curious when it loves the plant, and content when calm. A tiny optional word may appear. Hungry, sick, messy, bored, asleep, daycare, egg and angel cues always come first, and no mood is saved or changes care.",
   };
+  // R68: pet-initiated optional activities. Keep the page usable with an older cached rules.js.
+  const INITIATIVE = F.petInitiative || {
+    issue: 56,
+    version: 1,
+    intentions: ["rest", "explore", "invite-play"],
+    labels: { rest: "Rest", explore: "Explore", "invite-play": "Play" },
+    prompts: { rest: "Rest?", explore: "Explore?", "invite-play": "Play?" },
+    messages: { rest: "Cozy rest!", explore: "Look around!", "invite-play": "Let's play!" },
+    icons: { rest: "☾", explore: "✦", "invite-play": "●" },
+    exploreStages: ["child", "teen", "adult"],
+    favoriteActivities: { explore: ["toy"], "invite-play": ["play", "ball"] },
+    baseScores: { rest: 2, explore: 1, "invite-play": 1 },
+    favoriteBonus: 2,
+    lowJoyBonus: 1,
+    lowJoyBelow: 50,
+    restSleepyRatio: 0.6,
+    verySleepyRatio: 0.85,
+    restExtraScore: 1,
+    tieBreak: ["rest", "explore", "invite-play"],
+    firstAfterSeconds: 10,
+    everySeconds: 30,
+    showSeconds: 5,
+    retrySeconds: 2,
+    tip: "Now and then a calm pet makes a small invitation, like Rest, Explore or Play. Tap the bubble to join, or ignore it and keep playing. Nothing is taken away if you join, ignore or stop.",
+  };
   // R62: one room prop is a gentle contextual toy. Keep the page usable with an older cached rules.js.
   const ROOM_TOY = F.roomToy || {
     issue: 49,
@@ -2665,6 +2726,7 @@
   let recallLeft = 0;                  // R65 recall bubble seconds left (not saved)
   let recallNext = (HISTORY.recall && HISTORY.recall.firstAfterSeconds) || 12; // R65 live Play seconds until the next recall check (not saved)
   let recallKind = "";                 // R65 kind shown in the recall bubble (not saved)
+  let invite = { current: "", left: 0, cooldown: (INITIATIVE.firstAfterSeconds || 10), pose: "", poseLeft: 0 }; // R68 pet invitation (transient, not saved)
   let move = { timer: 0, spot: 0, wander: null, wanderIndex: -1, step: 0 }; // R49 pet movement (visual only, not saved)
   const reducedMotionQuery = window.matchMedia
     ? window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -2852,6 +2914,100 @@
     if (!g || offline || !F.petEmotions || !Sim || typeof Sim.inferEmotion !== "function") return off;
     return Sim.inferEmotion({ pet: g, care: care, joy: joy }, F);
   }
+  // R68: pet-initiated optional activities. The invitation is transient and visual only:
+  // it gives no reward, never saves, and clears on any player action or urgent cue.
+  function initiativeBusy() {
+    return !!(rhythm || (gentle && gentle.active) || (g && g.hobby && g.hobby.active));
+  }
+  function hideInvite() {
+    if (invite.current) invite.current = "";
+    invite.left = 0;
+    if (inviteEl) {
+      if (inviteEl.hidden !== true) inviteEl.hidden = true;
+      if (inviteEl.dataset.intention !== "") inviteEl.dataset.intention = "";
+    }
+    if (inviteTextEl && inviteTextEl.textContent !== "") inviteTextEl.textContent = "";
+    if (inviteIconEl && inviteIconEl.textContent !== "") inviteIconEl.textContent = "";
+  }
+  function resetInitiative() {
+    invite.current = "";
+    invite.left = 0;
+    invite.pose = "";
+    invite.poseLeft = 0;
+    invite.cooldown = INITIATIVE.firstAfterSeconds || 10;
+    hideInvite();
+  }
+  function endInvite(nextCooldown) {
+    hideInvite();
+    invite.cooldown = typeof nextCooldown === "number" && Number.isFinite(nextCooldown)
+      ? Math.max(0, nextCooldown) : (INITIATIVE.everySeconds || 30);
+  }
+  function interruptInitiative() {
+    if (invite.pose) {
+      invite.pose = "";
+      invite.poseLeft = 0;
+    }
+    if (g && invite.current) endInvite(INITIATIVE.everySeconds || 30);
+  }
+  function showInvite(result) {
+    if (!inviteEl || !result || !result.ok || !result.intention) return false;
+    invite.current = result.intention;
+    invite.left = INITIATIVE.showSeconds || 5;
+    if (inviteEl.dataset.intention !== result.intention) inviteEl.dataset.intention = result.intention;
+    const text = result.prompt || (INITIATIVE.prompts && INITIATIVE.prompts[result.intention]) || "";
+    if (inviteTextEl && inviteTextEl.textContent !== text) inviteTextEl.textContent = text;
+    const icon = INITIATIVE.icons && INITIATIVE.icons[result.intention] ? INITIATIVE.icons[result.intention] : "";
+    if (inviteIconEl && inviteIconEl.textContent !== icon) inviteIconEl.textContent = icon;
+    const label = (text ? text.replace(/\?$/, "") : (INITIATIVE.labels && INITIATIVE.labels[result.intention]) || "Pet") + ", tap to join";
+    if (inviteEl.getAttribute("aria-label") !== label) inviteEl.setAttribute("aria-label", label);
+    if (inviteEl.hidden !== false) inviteEl.hidden = false;
+    return true;
+  }
+  function joinInvite() {
+    if (!g || offline || !invite.current || (inviteEl && inviteEl.hidden)) return false;
+    const kind = invite.current;
+    endInvite(INITIATIVE.everySeconds || 30);
+    if (!reducedMotionQuery.matches) {
+      invite.pose = kind;
+      invite.poseLeft = 1.2;
+    }
+    const message = INITIATIVE.messages && INITIATIVE.messages[kind] ? INITIATIVE.messages[kind] : "";
+    if (message) flashGame(message);
+    popPet();
+    renderGame();
+    return true;
+  }
+  function initiativeStep(dt) {
+    if (!g || offline || !Sim || typeof Sim.chooseIntention !== "function") return;
+    if (invite.poseLeft > 0) {
+      invite.poseLeft = Math.max(0, invite.poseLeft - dt);
+      if (invite.poseLeft <= 0) invite.pose = "";
+    }
+    if (currentView !== "play") {
+      if (invite.current) hideInvite();
+      return;
+    }
+    const busy = initiativeBusy();
+    if (invite.current) {
+      invite.left = Math.max(0, invite.left - dt);
+      const check = Sim.chooseIntention({ pet: g, care: care, joy: joy }, F, { cooldown: 0, busy: busy });
+      if (invite.left <= 0 || check.suppressed || busy) endInvite(INITIATIVE.everySeconds || 30);
+      return;
+    }
+    invite.cooldown = Math.max(0, invite.cooldown - dt);
+    if (invite.cooldown > 0) return;
+    // R65/R68: the memory bubble keeps its own timing; the invitation waits its turn.
+    if (recallLeft > 0) {
+      invite.cooldown = Math.max(0.5, INITIATIVE.retrySeconds || 2);
+      return;
+    }
+    const result = Sim.chooseIntention({ pet: g, care: care, joy: joy }, F, { cooldown: invite.cooldown, busy: busy, trace: trace });
+    if (result.ok) {
+      showInvite(result);
+      return;
+    }
+    invite.cooldown = Math.max(0.5, INITIATIVE.retrySeconds || 2);
+  }
   function resetRecall() {
     recallCursor = 0;
     recallKind = "";
@@ -2909,6 +3065,8 @@
       recallNext = Math.max(1, (recall.everySeconds || 45) / 3);
       return;
     }
+    // R68: a happy memory takes the bubble spot kindly; the invitation waits its turn.
+    if (invite.current) endInvite(INITIATIVE.everySeconds || 30);
     recallCursor = res.nextCursor;
     recallNext = recall.everySeconds || 45;
     recallLeft = recall.showSeconds || 3;
@@ -3525,6 +3683,7 @@
     if (!built || !built.pet) return;
     cancelRhythm();
     resetGentle();
+    resetInitiative();
     petVisits = new Set(); // R59: a loaded, imported or restored pet does not count its current form again.
     g = built.pet;
     g.history = normalizePetHistory(g.history, g.stage);
@@ -4263,6 +4422,7 @@
       perfect: false,
     };
     resetRecall();
+    resetInitiative();
     care = CARE.playStart;
     joy = Math.min(JOY.max, JOY.playStart + (memory ? MEMORIES.headStartJoy : 0));
     sickWarned = false;
@@ -4360,6 +4520,7 @@
       sickWarned = false;
       cancelRhythm(); // R37: the angel state ends any rhythm round.
       cancelGentlePlay({ silent: true }); // R63: the angel state ends a gentle ball session.
+      interruptInitiative(); // R68: an angel keeps its urgent cue and shows no invitation.
       if (g.hobby) { g.hobby.active = false; g.hobby.progress = 0; } // R61: an angel stops painting.
       closeNameEditor(); // R57: the name editor closes when the pet becomes an angel.
       clearHistory(); // R65: the living pet history is cleared; the angel memorial list stays separate.
@@ -4374,6 +4535,7 @@
     if (event.type === "sleep") {
       cancelRhythm(); // R37: falling asleep ends any rhythm round.
       cancelGentlePlay({ silent: true }); // R63: falling asleep ends a gentle ball session.
+      interruptInitiative(); // R68: sleep takes priority over any invitation.
       flashGame("Zzz...");
       saveGame();
       return;
@@ -4699,6 +4861,7 @@
   }
   function toggleHobby() {
     if (!g || g.stage !== "adult" || daycareActive()) return false;
+    interruptInitiative();
     const h = ensureHobby();
     if (h.active) {
       h.active = false;
@@ -4752,6 +4915,7 @@
     if (!g) return false;
     const want = on === true;
     if (want === daycareActive()) return false;
+    interruptInitiative();
     if (want) {
       if (g.stage === "angel") return false;
       cancelRhythm();
@@ -4855,6 +5019,14 @@
       if (emotionEl.hidden === mood.active) emotionEl.hidden = !mood.active;
       const moodWord = mood.active ? (mood.word || "") : "";
       if (emotionWordEl && emotionWordEl.textContent !== moodWord) emotionWordEl.textContent = moodWord;
+    }
+    // R68: show the small pet invitation and its joined pose; never a demand, never saved.
+    for (const key of INITIATIVE.intentions) petWrap.classList.toggle("initiative-" + key, invite.pose === key);
+    if (inviteEl) {
+      const inviteOn = !!invite.current;
+      if (inviteEl.hidden === inviteOn) inviteEl.hidden = !inviteOn;
+      const inviteTag = inviteOn ? invite.current : "";
+      if (inviteEl.dataset.intention !== inviteTag) inviteEl.dataset.intention = inviteTag;
     }
     petWrap.setAttribute("aria-label", resting
       ? "Pet " + name + " is resting at daycare"
@@ -5204,6 +5376,7 @@
   function tapPlant(e) {
     if (e && e.stopPropagation) e.stopPropagation();
     if (!g || offline) return false;
+    interruptInitiative();
     const result = Sim.roomToy({ pet: g, care: care, joy: joy }, F, ROOM_TOY.prop || "plant", { trace: trace });
     if (!result.ok) return false;
     plantReaction(result.reaction);
@@ -5219,6 +5392,7 @@
 
   function cleanMess() {
     if (!g || g.daycare === true || !g.dirty || g.stage === "egg" || g.stage === "angel") return;
+    interruptInitiative();
     const firstClean = markCheckpoint("clean");
     g.dirty = false;
     g.feedCount = 0;
@@ -5233,6 +5407,7 @@
 
   function feed() {
     if (!g || g.daycare === true || !F.stages[g.stage].feedAllowed || g.asleep) return;
+    interruptInitiative();
     if (g.fullness + STOMACH.mealSize > STOMACH.capacity) {
       flashGame("Too full...");
       showSleepyFace();
@@ -5290,6 +5465,7 @@
   }
   function startGentlePlay() {
     if (!g || daycareActive() || rhythm) return false;
+    interruptInitiative();
     const res = Sim.gentlePlay({ pet: g, care: care, joy: joy }, F, "start", { session: gentleSession(), busy: !!rhythm, trace: trace });
     if (!res.ok) {
       if (res.reason === "sick") {
@@ -5309,6 +5485,7 @@
   }
   function gentleTap() {
     if (!g || !gentle || !gentle.active) return false;
+    interruptInitiative();
     const res = Sim.gentlePlay({ pet: g, care: care, joy: joy }, F, "pat", { session: gentleSession(), trace: trace });
     if (!res.ok) {
       if (!res.active) cancelGentlePlay({ silent: true });
@@ -5339,6 +5516,7 @@
   }
   function stopGentlePlay() {
     if (!g || !gentle || !gentle.active) return false;
+    interruptInitiative();
     const res = Sim.gentlePlay({ pet: g, care: care, joy: joy }, F, "stop", { session: gentleSession(), trace: trace });
     if (!res.ok) return false;
     gentle.active = false;
@@ -5464,6 +5642,7 @@
   }
 
   function startRhythm() {
+    interruptInitiative();
     const favorite = isFavorite("play"); // R35
     const firstPlay = !g.stagePlayed;
     const firstPlayCheckpoint = markCheckpoint("play"); // R38: first accepted Play celebration.
@@ -5496,6 +5675,7 @@
 
   function playWithPet() {
     if (!g || g.daycare === true || !F.stages[g.stage].playAllowed || g.asleep) return;
+    interruptInitiative();
     if (gentle && gentle.active) return; // R63: the Ball activity waits until Stop returns to normal Play.
     if (rhythm) { rhythmTap(); return; } // R37: tapping Play during a round is a beat tap.
     if (care <= 0) {
@@ -5521,6 +5701,7 @@
 
   function petTap() {
     if (!g || g.daycare === true) return;
+    interruptInitiative();
     if (gentle && gentle.active) { gentleTap(); return; } // R63: tapping the pet during ball play is a gentle pat only.
     if (rhythm) { rhythmTap(); return; } // R37: tapping the pet during a round is a beat tap only.
     popPet();
@@ -5589,6 +5770,8 @@
     if (!offline) gentleStep(dt);
     // R61: the painting hobby runs on the live Play clock only; offline catch-up never advances it.
     if (!offline) hobbyStep(dt);
+    // R68: optional pet invitations run on the live Play clock only; offline catch-up never starts one.
+    if (!offline) initiativeStep(dt);
     // R65: occasional visual recall of a happy shared moment on live Play only.
     if (!offline) recallStep(dt);
     // R49: pet movement runs on the Play clock; it pauses offline and during a rhythm round.
@@ -5676,6 +5859,10 @@
       cancelGentlePlay({ silent: true });
       hideRecall(); // R65: leaving Play hides the memory bubble and restarts its calm wait.
       recallNext = (HISTORY.recall && HISTORY.recall.firstAfterSeconds) || 12;
+      hideInvite(); // R68: leaving Play hides the pet invitation and rests its calm wait.
+      invite.pose = "";
+      invite.poseLeft = 0;
+      invite.cooldown = INITIATIVE.firstAfterSeconds || 10;
     }
     if (name === "demo") saveGame();
     if (name === "grownup") {
@@ -5689,6 +5876,12 @@
     if (name === "play") {
       gLast = performance.now();
       layoutGrid(); // R53: the screen grid follows the display size.
+      if (prev !== "play") {
+        hideInvite(); // R68: returning to Play starts a fresh calm wait.
+        invite.pose = "";
+        invite.poseLeft = 0;
+        invite.cooldown = INITIATIVE.firstAfterSeconds || 10;
+      }
       renderGame();
     } else if (name !== "demo") {
       renderGame();
@@ -5774,6 +5967,10 @@
   $("gamePlay").addEventListener("click", playWithPet);
   $("gameBall").addEventListener("click", startGentlePlay);
   $("gameBallStop").addEventListener("click", stopGentlePlay);
+  $("gameInvite").addEventListener("click", (e) => {
+    if (e && e.stopPropagation) e.stopPropagation();
+    joinInvite();
+  });
   $("gameMess").addEventListener("click", (e) => {
     e.stopPropagation();
     cleanMess();
@@ -5950,6 +6147,7 @@
           "A favorite gives +" + FAVORITES.joyBonus + " Joy and a happy bounce.",
           PREFERENCES.tip,
           EMOTIONS.tip,
+          INITIATIVE.tip,
           CHECKPOINTS.tip,
           MEMORIES.tip,
           PET_IDENTITY.tip,

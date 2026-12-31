@@ -1082,6 +1082,7 @@ def build_demo_options():
     pet_history = FACTS["petHistory"]
     pet_preferences = FACTS["petPreferences"]
     pet_emotions = FACTS["petEmotions"]
+    pet_initiative = FACTS["petInitiative"]
     mess_call = FACTS["messCall"]
     play_feed_joy = FACTS["play"]["feed"]["joyGain"]
 
@@ -1220,6 +1221,7 @@ def build_demo_options():
                 pet_history["tip"],
                 pet_preferences["tip"],
                 pet_emotions["tip"],
+                pet_initiative["tip"],
                 FACTS["hobby"]["tip"],
             ],
         ),

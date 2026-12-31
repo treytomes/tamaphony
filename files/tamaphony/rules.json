@@ -2181,6 +2181,111 @@
       ],
       "tip": "Each pet shows a small feeling in how it moves: excited when a favorite active game meets high Joy, curious when it loves the plant, and content when calm. A tiny optional word may appear. Hungry, sick, messy, bored, asleep, daycare, egg and angel cues always come first, and no mood is saved or changes care.",
       "note": "Issue #55: expressive emotions are inferred from existing needs, context and experience (R67-PET-EMOTIONS). inferEmotion() in pure plain JavaScript derives one kind emotion (excited, curious or content) or no expressive emotion when an urgent or quiet cue takes priority. No new care meter, save field, timer, clock, network or player information is used: the emotion is recomputed from the current pet state and never saved, so older saves and existing pets stay compatible, replay agrees and fallback is clean. Precedence is egg, angel, daycare, sick, asleep, hungry, mess and bored, then excited, curious and content. Sick, hungry, messy and bored keep their existing cues and show no expressive pose or word; egg, angel, daycare and sleep stay quiet. A calm awake healthy clean pet is excited when its learned favorite is an active game (play or ball) and Joy is at least excitedMinJoy (60), curious when its learned favorite is the plant (toy) and Joy is at least curiousMinJoy (30), and content otherwise. Joy and Care thresholds reuse gauges.joy.warnBelow (30) and gauges.care.warnBelow (30); no grades, care, Joy, timers, sounds or sprites change (126 sprites). Expressive poses pair with short optional words (Yay!, Ooh?, Nice.) that are visual only, add no sound and are optional to read; the words and poses turn off with reduced motion while the calm word stays readable. Core play stays offline-first in plain JavaScript, Sprite demo is unchanged, and the service worker cache is tamaphony-v59. test_pet_emotions.js covers the facts, rule, wiring and cache, simultaneous triggers and precedence, stable and deterministic derivation, fallback and bad input, no cue masking and no grade changes, replay, muted and reduced-motion play, old saves and the optional word display."
+    },
+    "petInitiative": {
+      "issue": 56,
+      "version": 1,
+      "rule": "R68-PET-INITIATIVE",
+      "intentions": [
+        "rest",
+        "explore",
+        "invite-play"
+      ],
+      "labels": {
+        "rest": "Rest",
+        "explore": "Explore",
+        "invite-play": "Play"
+      },
+      "prompts": {
+        "rest": "Rest?",
+        "explore": "Explore?",
+        "invite-play": "Play?"
+      },
+      "messages": {
+        "rest": "Cozy rest!",
+        "explore": "Look around!",
+        "invite-play": "Let's play!"
+      },
+      "icons": {
+        "rest": "☾",
+        "explore": "✦",
+        "invite-play": "●"
+      },
+      "exploreStages": [
+        "child",
+        "teen",
+        "adult"
+      ],
+      "favoriteActivities": {
+        "explore": [
+          "toy"
+        ],
+        "invite-play": [
+          "play",
+          "ball"
+        ]
+      },
+      "baseScores": {
+        "rest": 2,
+        "explore": 1,
+        "invite-play": 1
+      },
+      "favoriteBonus": 2,
+      "lowJoyBonus": 1,
+      "lowJoyBelow": 50,
+      "restSleepyRatio": 0.6,
+      "verySleepyRatio": 0.85,
+      "restExtraScore": 1,
+      "tieBreak": [
+        "rest",
+        "explore",
+        "invite-play"
+      ],
+      "urgentReasons": [
+        "sick",
+        "hungry",
+        "mess",
+        "bored"
+      ],
+      "suppressedReasons": [
+        "egg",
+        "angel",
+        "daycare",
+        "sick",
+        "asleep",
+        "hungry",
+        "mess",
+        "bored",
+        "busy"
+      ],
+      "precedence": [
+        "egg",
+        "angel",
+        "daycare",
+        "sick",
+        "asleep",
+        "hungry",
+        "mess",
+        "bored",
+        "busy",
+        "rest",
+        "explore",
+        "invite-play"
+      ],
+      "firstAfterSeconds": 10,
+      "everySeconds": 30,
+      "showSeconds": 5,
+      "retrySeconds": 2,
+      "rewardsOnJoin": false,
+      "showsScores": false,
+      "changesGrades": false,
+      "changesGauges": false,
+      "derivedOnly": true,
+      "saved": false,
+      "offlineFirst": true,
+      "plainJavaScript": true,
+      "tip": "Now and then a calm pet makes a small invitation, like Rest, Explore or Play. Tap the bubble to join, or ignore it and keep playing. Nothing is taken away if you join, ignore or stop.",
+      "note": "Issue #56: pets initiate optional activities from needs and learned preferences (R68-PET-INITIATIVE). chooseIntention() in pure plain JavaScript scores three intentions, rest, explore and invite-play, from existing needs (sleepiness, Care, Joy) and the learned favorite, then picks the highest score with the deterministic tie-break order rest, explore, invite-play. rest is eligible in any feedAllowed stage when sleepiness reaches restSleepyRatio (0.6) of sleep.sleepyAfterAwakeSeconds and scores baseScores.rest (2), or 3 at verySleepyRatio (0.85); explore needs the plant (child, teen or adult) and scores baseScores.explore (1) plus favoriteBonus (2) when toy is the favorite; invite-play needs Play ready (no Play cooldown) and scores baseScores.invite-play (1) plus favoriteBonus (2) for play or ball plus lowJoyBonus (1) when Joy is under lowJoyBelow (50). Precedence is egg, angel, daycare, sick, asleep, hungry, mess, bored and busy, then rest, explore and invite-play; urgent cues (sick, hungry, mess, bored), sleep and quiet states keep priority and show no invitation. A transient invitation bubble (firstAfterSeconds 10, everySeconds 30 cooldown, showSeconds 5, retrySeconds 2) asks with a short kind word (Rest?, Explore?, Play?) and no demand: a child can join by tapping the bubble, ignore it or interrupt it with any action without penalty. Joining gives no reward: no Care, Joy, timer, grade, preference, history or sound change and no double reward. The invitation is never saved, so older saves and existing pets stay compatible, fallback is clean, no scores show, core play stays offline-first in plain JavaScript, the 126 sprites stay unchanged and Sprite demo is unchanged. The service worker cache is tamaphony-v60. test_pet_initiative.js covers the facts, rule, wiring and cache, eligibility, scoring, preference differences, tie-break, exact boundaries, cooldown, sleep and urgent care overrides, determinism and trace, join, ignore, interrupt, no double rewards, no interference with player actions, muted and reduced-motion play, old saves and offline-first play."
     }
   },
   "rules": [
@@ -3403,6 +3508,23 @@
         55,
         41,
         52
+      ]
+    },
+    {
+      "id": "R68-PET-INITIATIVE",
+      "scope": "play",
+      "title": "Let pets initiate optional activities based on needs and preferences",
+      "when": [
+        "The pet is shown in Play and live Play time passes, including calm awake play, high sleepiness, a learned plant favorite, a learned active favorite, a low Joy need, a cooldown, or an urgent or quiet state such as egg, angel, daycare, sickness, sleep, hunger, a mess, boredom or a player activity"
+      ],
+      "then": [
+        "rules.json adds petInitiative with Issue #56 (R68-PET-INITIATIVE). chooseIntention() in pure plain JavaScript pilots 3 intentions: rest, explore and invite-play. It chooses from available actions using needs (sleepiness, Care, Joy) and learned preferences, with a deterministic tie-break (rest, explore, invite-play) and a cooldown. rest is eligible in any feedAllowed stage (baby, child, teen, adult) when sleepiness >= restSleepyRatio (0.6) of sleep.sleepyAfterAwakeSeconds and scores baseScores.rest (2) plus restExtraScore (1) at verySleepyRatio (0.85); explore needs the plant (child, teen or adult) and scores baseScores.explore (1) plus favoriteBonus (2) when toy is the favorite; invite-play needs Play ready (no Play cooldown) and scores baseScores.invite-play (1) plus favoriteBonus (2) for play or ball plus lowJoyBonus (1) when Joy < lowJoyBelow (50). Precedence: egg, angel, daycare, sick, asleep, hungry, mess, bored, busy, then rest, explore, invite-play. Urgent cues (sick, hungry, mess, bored), sleep and quiet states keep priority and show no invitation. The invitation is a short kind bubble (Rest?, Explore?, Play?) with firstAfterSeconds (10), everySeconds (30) cooldown, showSeconds (5) and retrySeconds (2). It is an invitation, not a demand: a child can join by tapping the bubble, ignore it or interrupt it with any action without penalty. Joining gives no reward and no double reward: no Care, Joy, timer, grade, preference, history, sound or save change. The invitation is transient and never saved, so older saves and existing pets stay compatible, fallback is clean, replay agrees, no scores show and player actions stay free. Core play stays offline-first in plain JavaScript; 126 sprites; Sprite demo unchanged; cache tamaphony-v60; tested by test_pet_initiative.js."
+      ],
+      "source": "simulation.js chooseIntention(); lcd-demo.html initiativeStep(), joinInvite(), renderGame(); test_pet_initiative.js",
+      "refs": [
+        56,
+        52,
+        41
       ]
     }
   ]

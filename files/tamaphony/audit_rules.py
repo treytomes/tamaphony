@@ -180,10 +180,10 @@ def main():
         "R53-ALIGN-GRID", "R54-SLEEP-DIM", "R55-APP-SHELL", "R56-MESS-CALL",
         "R57-PET-IDENTITY", "R58-SAVE-FILES", "R59-DISCOVERY-ALBUM", "R60-DAYCARE",
         "R61-HOBBY", "R62-ROOM-TOY", "R63-GENTLE-PLAY", "R64-PET-PROFILES",
-        "R65-PET-HISTORY", "R66-PET-PREFERENCES", "R67-PET-EMOTIONS",
+        "R65-PET-HISTORY", "R66-PET-PREFERENCES", "R67-PET-EMOTIONS", "R68-PET-INITIATIVE",
     ]
     check(rule_ids[-len(added_rules):] == added_rules,
-          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement, mess room, line home, floor room, align grid sleep dim, app shell, mess call, pet identity, save file, discovery album, daycare, hobby, room toy, gentle play, pet profiles, pet history, pet preferences and pet emotions rules R19-R67")
+          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement, mess room, line home, floor room, align grid sleep dim, app shell, mess call, pet identity, save file, discovery album, daycare, hobby, room toy, gentle play, pet profiles, pet history, pet preferences, pet emotions and pet initiative rules R19-R68")
     for rule in rules["rules"]:
         if rule["id"] in added_rules:
             want_scope = "both" if rule["id"] in ("R40-PATH-CHECK", "R41-PLAYTEST-PASS", "R43-ANDROID-APP", "R44-GRADE-LINE", "R55-APP-SHELL") else "play"
@@ -1310,8 +1310,8 @@ def main():
         f"then a {call['cooldownSeconds']}-second cooldown.",
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
-        "`R01` to `R67`", "BACKLOG.md",
-        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, roomToy, gentlePlay, petMovement, messRoom, messCall, lineHome, floor, grid, sleepDim, appShell, petIdentity, petProfiles, petHistory, petPreferences, petEmotions, saveFiles, discoveryAlbum, daycare, hobby, rulePilot, grades",
+        "`R01` to `R68`", "BACKLOG.md",
+        "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, roomToy, gentlePlay, petMovement, messRoom, messCall, lineHome, floor, grid, sleepDim, appShell, petIdentity, petProfiles, petHistory, petPreferences, petEmotions, petInitiative, saveFiles, discoveryAlbum, daycare, hobby, rulePilot, grades",
         "The `saveFiles` fact block records the save file format, preview, recovery copies and Android/browser handoff (Issue #44).",
         "The `discoveryAlbum` fact block records the optional discovery album (Issue #45).",
         "The `daycare` fact block records voluntary daycare (Issue #46).",
@@ -1409,7 +1409,7 @@ def main():
     for token in ("R39-MEMORY-ANGEL", "tamaphony-angels-v1", "memories.headStartJoy", "memories.maxEntries",
                   "In memory of", "gameMemory", "lifespan", "traits", "Sprite demo"):
         check(token in rules_md, f"RULES.md must describe the memories details: {token}")
-    check("`R01` to `R67`" in rules_md, "RULES.md must number the rules R01 to R67")
+    check("`R01` to `R68`" in rules_md, "RULES.md must number the rules R01 to R68")
     check("growth path check" in rules_md, "RULES.md must list growth path check in the facts")
     check("### Added in this pass (growth path check)" in rules_md,
           "RULES.md must record the growth path check pass")
@@ -1601,7 +1601,7 @@ def main():
             check(old_token not in site_android, f"site/public/android.html must not show the old download: {old_token}")
     site_sw_path = os.path.join(site_public, "sw.js")
     if os.path.isfile(site_sw_path):
-        check("tamaphony-v59" in read(site_sw_path), "site/public/sw.js must use tamaphony-v59")
+        check("tamaphony-v60" in read(site_sw_path), "site/public/sw.js must use tamaphony-v60")
     site_version_path = os.path.join(site_public, "version.json")
     if os.path.isfile(site_version_path):
         check(json.loads(read(site_version_path)).get("version") == "2.1.0",
@@ -1792,11 +1792,11 @@ def main():
           "BACKLOG.md must not keep the Android app in the open ideas")
     for token in ("files/android/", "files/tamaphony/android.html", "independent Android app", "WebView shell",
                   "no INTERNET permission", "Google Play", "Play App Signing", "PRIVACY.md",
-                  "outside the repository", "androidApp", "`R01` to `R67`", "tamaphony-2.0.0.apk", "v2.0.0",
+                  "outside the repository", "androidApp", "`R01` to `R68`", "tamaphony-2.0.0.apk", "v2.0.0",
                   "tamaphony-2.1.0.apk", "v2.1.0", "build_web.py", "test_web_build.py", "web.yml", "--sync-site"):
         check(token in readme, f"README is missing the Android app fact: {token!r}")
-    check('"./android.html"' in sw and "tamaphony-v59" in sw,
-          "sw.js must cache ./android.html under tamaphony-v59")
+    check('"./android.html"' in sw and "tamaphony-v60" in sw,
+          "sw.js must cache ./android.html under tamaphony-v60")
     for token in ('id="gameAndroidLink"', 'href="android.html"', ".in-android-app .game-android"):
         check(token in html, f"lcd-demo.html must contain: {token}")
 
@@ -2821,7 +2821,7 @@ def main():
     for token in ("R56-MESS-CALL", "messCall", "Issue #30", "messAwakeTime", "hungry > mess > bored",
                   "tamaphony-v48"):
         check(token in readme, f"README must describe the mess call: {token}")
-    check("tamaphony-v59" in sw, "sw.js must use the current cache tamaphony-v59")
+    check("tamaphony-v60" in sw, "sw.js must use the current cache tamaphony-v60")
 
     # ---- Optional pet naming (R57, Issue #43) -----------------------------
     pet_identity = facts.get("petIdentity", {})
@@ -3257,7 +3257,7 @@ def main():
                   "existing pets stay compatible and core play stays offline-first",
                   "the sparkle invitation and generous hit area guide a child with kind copy",
                   "The plant rustles!", "quiet sway", "R62-ROOM-TOY", "roomToy", "44 px",
-                  "sparkle", "test_room_toy.js", "tamaphony-v59", "126"):
+                  "sparkle", "test_room_toy.js", "tamaphony-v60", "126"):
         check(token in test_room_toy_src, f"test_room_toy.js must test: {token}")
     check("test_room_toy.js" in web_workflow, "the web workflow must run test_room_toy.js")
     check("### Started in this pass (room toy, Issue #49)" in rules_md,
@@ -3276,7 +3276,7 @@ def main():
                   "sick", "daycare", "existing pets", "offline-first", "126", "Sprite demo",
                   "test_room_toy.js", "tamaphony-v54"):
         check(token in readme, f"README must describe the room toy: {token}")
-    check("tamaphony-v59" in sw, "sw.js must use the current cache tamaphony-v59")
+    check("tamaphony-v60" in sw, "sw.js must use the current cache tamaphony-v60")
 
     # ---- Gentle Ball play (R63, Issue #50) ----------------------------------
     for key in ("issue", "id", "label", "startLabel", "stopLabel", "prompt", "stages",
@@ -3427,7 +3427,7 @@ def main():
     for token in ("factsRuleCacheAndKindWiring", "migratesExistingSingleSaveWithoutDataLoss",
                   "newEggAddsProfileAndPreviewKeepsBothPets", "inactiveTimeIsFrozenAndIndependentProgress",
                   "profilesKeepMemoriesSeparateAndAlbumShared", "backupAndRecoveryKeepOtherProfilesSafe",
-                  "R64-PET-PROFILES", "tamaphony-v59", "126", "Switch to Ada?", "Switch pet",
+                  "R64-PET-PROFILES", "tamaphony-v60", "126", "Switch to Ada?", "Switch pet",
                   "Cancel", "stays safe in My pets", "will be replaced by a new egg",
                   "other profile", "shared Discovery album", "legacy save"):
         check(token in test_profiles_src, f"test_pet_profiles.js must test: {token}")
@@ -3782,6 +3782,156 @@ def main():
         check(token in backlog, f"BACKLOG.md must describe the pet emotions: {token}")
     for token in emote_doc_tokens:
         check(token in readme, f"README must describe the pet emotions: {token}")
+
+    # ---- Pet-initiated optional activities (R68, Issue #56) ----------------
+    pet_initiative = facts.get("petInitiative", {})
+    for key in ("issue", "version", "rule", "offlineFirst", "plainJavaScript", "derivedOnly", "saved",
+                "showsScores", "changesGrades", "changesGauges", "rewardsOnJoin", "intentions", "labels",
+                "prompts", "messages", "exploreStages", "favoriteActivities", "baseScores", "favoriteBonus",
+                "lowJoyBonus", "lowJoyBelow", "restSleepyRatio", "verySleepyRatio", "restExtraScore",
+                "tieBreak", "urgentReasons", "suppressedReasons", "precedence", "firstAfterSeconds",
+                "everySeconds", "showSeconds", "retrySeconds", "tip", "note"):
+        check(key in pet_initiative, f"petInitiative fact is missing {key}")
+    check(pet_initiative.get("issue") == 56, "petInitiative must record Issue #56")
+    check(pet_initiative.get("rule") == "R68-PET-INITIATIVE", "petInitiative must name R68-PET-INITIATIVE")
+    check(pet_initiative.get("derivedOnly") is True and pet_initiative.get("saved") is False,
+          "petInitiative must be derived only and never saved")
+    check(pet_initiative.get("offlineFirst") is True and pet_initiative.get("plainJavaScript") is True,
+          "petInitiative must stay offline-first in plain JavaScript")
+    check(pet_initiative.get("rewardsOnJoin") is False and pet_initiative.get("changesGauges") is False and
+          pet_initiative.get("changesGrades") is False and pet_initiative.get("showsScores") is False,
+          "petInitiative must give no reward, change no gauge or grade and show no scores")
+    check(pet_initiative.get("intentions") == ["rest", "explore", "invite-play"],
+          "petInitiative intentions must be rest, explore and invite-play")
+    check(pet_initiative.get("exploreStages") == ["child", "teen", "adult"],
+          "petInitiative explore stages must be child, teen and adult")
+    check(pet_initiative.get("favoriteActivities") == {"explore": ["toy"], "invite-play": ["play", "ball"]},
+          "petInitiative favorite activities must be toy for explore and play or ball for invite-play")
+    check(pet_initiative.get("baseScores") == {"rest": 2, "explore": 1, "invite-play": 1},
+          "petInitiative base scores must be 2, 1 and 1")
+    check(pet_initiative.get("favoriteBonus") == 2 and pet_initiative.get("lowJoyBonus") == 1 and
+          pet_initiative.get("lowJoyBelow") == 50, "petInitiative bonuses must be 2, 1 and below 50")
+    check(pet_initiative.get("restSleepyRatio") == 0.6 and pet_initiative.get("verySleepyRatio") == 0.85 and
+          pet_initiative.get("restExtraScore") == 1, "petInitiative rest thresholds must be 0.6, 0.85 and +1")
+    check(pet_initiative.get("tieBreak") == ["rest", "explore", "invite-play"],
+          "petInitiative tie-break must be rest, explore, invite-play")
+    check(pet_initiative.get("urgentReasons") == ["sick", "hungry", "mess", "bored"],
+          "petInitiative urgent reasons must be sick, hungry, mess and bored")
+    check(pet_initiative.get("precedence") == ["egg", "angel", "daycare", "sick", "asleep", "hungry", "mess",
+                                               "bored", "busy", "rest", "explore", "invite-play"],
+          "petInitiative precedence must list cues before intentions")
+    check(pet_initiative.get("firstAfterSeconds") == 10 and pet_initiative.get("everySeconds") == 30 and
+          pet_initiative.get("showSeconds") == 5 and pet_initiative.get("retrySeconds") == 2,
+          "petInitiative timings must be 10, 30, 5 and 2 seconds")
+    for key in ("rest", "explore", "invite-play"):
+        prompt = pet_initiative.get("prompts", {}).get(key, "")
+        check(isinstance(prompt, str) and prompt.endswith("?") and not re.search(r"\d", prompt) and len(prompt) <= 10,
+              f"petInitiative prompt for {key} must be a short optional question with no numbers")
+        message = pet_initiative.get("messages", {}).get(key, "")
+        check(isinstance(message, str) and message and not re.search(r"\d", message) and len(message) <= 20,
+              f"petInitiative join message for {key} must be short, kind and number-free")
+        check(isinstance(pet_initiative.get("labels", {}).get(key, ""), str) and
+              pet_initiative.get("labels", {}).get(key), f"petInitiative label for {key} must exist")
+    initiative_copy = " ".join(list(pet_initiative.get("prompts", {}).values()) +
+                              list(pet_initiative.get("messages", {}).values()) +
+                              [pet_initiative.get("tip", ""), pet_initiative.get("note", "")]).lower()
+    for bad in ("sad", "angry", "upset", "cry", "naughty", "bad pet", "shame", "guilt", "lazy", "hate",
+                "must ", "you should", "neglect", "distress"):
+        check(bad not in initiative_copy, f"petInitiative copy must avoid blame or demand wording: {bad}")
+    check("Tap the bubble to join" in pet_initiative.get("tip", "") and
+          "Nothing is taken away" in pet_initiative.get("tip", ""),
+          "petInitiative.tip must explain joining and that ignoring is safe")
+    for token in ("issue #56", "r68-pet-initiative", "chooseintention()", "rest, explore and invite-play",
+                  "tie-break order rest, explore, invite-play", "restsleepyratio (0.6)",
+                  "verysleepyratio (0.85)", "basescores.rest (2)", "basescores.explore (1)",
+                  "favoritebonus (2)", "lowjoybonus (1)", "lowjoybelow (50)",
+                  "precedence is egg, angel, daycare, sick, asleep, hungry, mess, bored and busy",
+                  "urgent cues (sick, hungry, mess, bored), sleep and quiet states keep priority",
+                  "firstafterseconds 10", "everyseconds 30", "showseconds 5", "retryseconds 2",
+                  "rest?, explore?, play?", "no demand", "join by tapping the bubble",
+                  "ignore it or interrupt it", "without penalty", "joining gives no reward",
+                  "no double reward", "never saved", "older saves", "existing pets", "fallback is clean",
+                  "no scores show", "offline-first", "plain javascript", "126 sprites",
+                  "sprite demo is unchanged", "tamaphony-v60", "test_pet_initiative.js"):
+        check(token in pet_initiative.get("note", "").lower(), f"petInitiative.note must state: {token}")
+    r68 = next((r for r in rules["rules"] if r["id"] == "R68-PET-INITIATIVE"), {})
+    r68_text = json.dumps(r68, ensure_ascii=False).lower()
+    check(r68.get("scope") == "play", "R68-PET-INITIATIVE must have scope play")
+    for token in ("issue #56", "r68-pet-initiative", "chooseintention()", "pure plain javascript",
+                  "3 intentions: rest, explore and invite-play",
+                  "deterministic tie-break (rest, explore, invite-play)", "cooldown", "restsleepyratio (0.6)",
+                  "verysleepyratio (0.85)", "basescores.rest (2)", "restextrascore (1)", "basescores.explore (1)",
+                  "favoritebonus (2)", "basescores.invite-play (1)", "lowjoybonus (1)", "lowjoybelow (50)",
+                  "precedence: egg, angel, daycare, sick, asleep, hungry, mess, bored, busy, then rest, explore, invite-play",
+                  "urgent cues (sick, hungry, mess, bored), sleep and quiet states keep priority",
+                  "firstafterseconds (10)", "everyseconds (30)", "showseconds (5)", "retryseconds (2)",
+                  "rest?, explore?, play?", "invitation, not a demand",
+                  "join by tapping the bubble, ignore it or interrupt it with any action without penalty",
+                  "no reward and no double reward",
+                  "no care, joy, timer, grade, preference, history, sound or save change",
+                  "transient and never saved", "older saves", "existing pets", "fallback is clean",
+                  "replay agrees", "no scores show", "offline-first", "plain javascript", "126 sprites",
+                  "sprite demo unchanged", "tamaphony-v60", "test_pet_initiative.js"):
+        check(token in r68_text, f"R68-PET-INITIATIVE must state: {token}")
+    sim_initiative_src = read(os.path.join(HERE, "simulation.js"))
+    for token in ("function initiativeFacts(facts)", "function chooseIntention(state, facts, context)",
+                  'rule: "R68-PET-INITIATIVE"', "chooseIntention: chooseIntention", "saved: false",
+                  "rewardsOnJoin: false", "gaugesChanged: false", "gradesChanged: false"):
+        check(token in sim_initiative_src, f"simulation.js must implement R68 with: {token}")
+    for token in ("const INITIATIVE = F.petInitiative || {", "function initiativeStep(dt)",
+                  "function joinInvite()", "function interruptInitiative()", "function resetInitiative()",
+                  "function hideInvite()", "function showInvite(result)",
+                  "Sim.chooseIntention({ pet: g, care: care, joy: joy }, F", "INITIATIVE.tip",
+                  "INITIATIVE.intentions", "INITIATIVE.messages", "INITIATIVE.prompts",
+                  "INITIATIVE.everySeconds", "INITIATIVE.firstAfterSeconds", "INITIATIVE.showSeconds",
+                  'type="button" class="g-invite" id="gameInvite"', 'id="gameInviteText"',
+                  'id="gameInviteIcon"', "g-invite", "initiative-", "initiativeStep(dt)",
+                  "resetInitiative()", "interruptInitiative()", "pointer-events: auto",
+                  ".g-invite { animation: none; }", ".game-pet.initiative-rest img"):
+        check(token in html, f"lcd-demo.html must implement the pet initiative wiring: {token}")
+    check('id="gameInitiative"' not in html and 'id="initiativeScore"' not in html,
+          "lcd-demo.html must not add an initiative score panel")
+    test_initiative_src = read(os.path.join(HERE, "test_pet_initiative.js"))
+    for token in ("factsRuleCacheAndWiring", "pureChoicePreferencesTieBreakAndBoundaries",
+                  "urgentQuietAndSleepOverrides", "pageInvitationJoinIgnoreInterruptAndNoRewards",
+                  "mutedReducedMotionAndOldSavesStayCompatible", "R68-PET-INITIATIVE", "petInitiative",
+                  "tamaphony-v60", "126", "rest", "explore", "invite-play", "Rest?", "Explore?", "Play?",
+                  "no double reward", "without penalty", "deterministic", "never saved", "replay",
+                  "older saves", "reducedMotion", "add no sound", "cooldown", "urgent"):
+        check(token in test_initiative_src, f"test_pet_initiative.js must test: {token}")
+    check("test_pet_initiative.js" in web_workflow, "the web workflow must run test_pet_initiative.js")
+    check("### Started in this pass (pet initiative, Issue #56)" in rules_md,
+          "RULES.md must record the pet initiative pass")
+    initiative_doc_tokens = ("R68-PET-INITIATIVE", "petInitiative", "Issue #56", "chooseIntention()", "rest",
+                             "explore", "invite-play", "tie-break", "cooldown", "restSleepyRatio (0.6)",
+                             "verySleepyRatio (0.85)", "baseScores.rest (2)", "favoriteBonus (2)",
+                             "lowJoyBonus (1)", "lowJoyBelow (50)",
+                             "egg, angel, daycare, sick, asleep, hungry, mess, bored and busy", "urgent cues",
+                             "sleep", "firstAfterSeconds (10)", "everySeconds (30)", "showSeconds (5)",
+                             "retrySeconds (2)", "Rest?", "Explore?", "Play?", "invitation, not a demand",
+                             "join", "ignore", "interrupt", "without penalty", "no reward",
+                             "no double reward", "never saved", "older saves", "existing pets", "replay",
+                             "fallback", "offline-first", "plain JavaScript", "126", "Sprite demo",
+                             "test_pet_initiative.js", "tamaphony-v60")
+    for token in initiative_doc_tokens:
+        check(token in rules_md, f"RULES.md must describe the pet initiative details: {token}")
+    check("Let pets initiate optional activities based on needs and preferences" in backlog and
+          "[#56](https://github.com/treytomes/tamaphony/issues/56)" in backlog,
+          "BACKLOG.md must record the pet initiative task with Issue #56")
+    for token in ("R68-PET-INITIATIVE", "petInitiative", "#56", "chooseIntention()", "rest", "explore",
+                  "invite-play", "tie-break", "cooldown", "restSleepyRatio (0.6)", "verySleepyRatio (0.85)",
+                  "baseScores.rest (2)", "favoriteBonus (2)", "lowJoyBonus (1)", "lowJoyBelow (50)",
+                  "egg, angel, daycare, sick, asleep, hungry, mess, bored and busy", "urgent cues", "sleep",
+                  "firstAfterSeconds (10)", "everySeconds (30)", "showSeconds (5)", "retrySeconds (2)",
+                  "Rest?", "Explore?", "Play?", "invitation, not a demand", "join", "ignore", "interrupt",
+                  "without penalty", "no reward", "no double reward", "never saved", "older saves",
+                  "existing pets", "replay", "fallback", "offline-first", "plain JavaScript", "126",
+                  "Sprite demo", "test_pet_initiative.js", "tamaphony-v60"):
+        check(token in backlog, f"BACKLOG.md must describe the pet initiative: {token}")
+    for token in initiative_doc_tokens:
+        check(token in readme, f"README must describe the pet initiative: {token}")
+    check("The `petInitiative` fact block records pet-initiated optional activities (Issue #56)." in readme,
+          "README must mention the petInitiative fact block")
 
     return report()
 

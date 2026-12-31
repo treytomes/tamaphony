@@ -866,6 +866,228 @@
     };
   }
 
+  // R68 (Issue #56): optional activities the pet starts itself. chooseIntention()
+  // is pure and deterministic: it scores the eligible intentions rest, explore
+  // and invite-play from needs (sleepiness, Care, Joy) and the learned favorite,
+  // then picks the highest score with a fixed tie-break order. It honours a
+  // cooldown, never hides an urgent cue, never changes care, Joy, grades, timers
+  // or preferences, and joining an invitation gives no reward.
+  function initiativeFacts(facts) {
+    if (!facts || !facts.petInitiative) throw new TypeError("pet initiative needs rule facts");
+    return facts.petInitiative;
+  }
+
+  function initiativeBase(cfg, intention, fallback) {
+    const raw = cfg.baseScores && typeof cfg.baseScores === "object" ? cfg.baseScores[intention] : undefined;
+    const value = emotionNumber(raw, fallback);
+    return Math.max(0, value);
+  }
+
+  function initiativeFavoriteBonus(cfg, intention, favorite) {
+    const map = cfg.favoriteActivities;
+    const acts = map && typeof map === "object" && Array.isArray(map[intention]) ? map[intention] : [];
+    return acts.indexOf(favorite) >= 0 ? Math.max(0, emotionNumber(cfg.favoriteBonus, 0)) : 0;
+  }
+
+  function chooseIntention(state, facts, context) {
+    if (!state || !state.pet) throw new TypeError("pet initiative needs a pet");
+    const cfg = initiativeFacts(facts);
+    const pet = state.pet;
+    const ctx = context || {};
+    const care = emotionNumber(state.care, 0);
+    const joy = emotionNumber(state.joy, 0);
+    const stage = pet.stage;
+    const stageFacts = facts.stages && facts.stages[stage];
+    const careWarn = facts.gauges && facts.gauges.care && Number.isFinite(facts.gauges.care.warnBelow)
+      ? facts.gauges.care.warnBelow : 30;
+    const joyWarn = facts.gauges && facts.gauges.joy && Number.isFinite(facts.gauges.joy.warnBelow)
+      ? facts.gauges.joy.warnBelow : 30;
+    const intentions = emotionList(cfg.intentions);
+    const orderBase = Array.isArray(cfg.tieBreak) && cfg.tieBreak.length ? emotionList(cfg.tieBreak) : intentions;
+    const order = orderBase.filter(function (name) { return intentions.indexOf(name) >= 0; });
+    for (let i = 0; i < intentions.length; i += 1) {
+      if (order.indexOf(intentions[i]) < 0) order.push(intentions[i]);
+    }
+    const lineage = petLineageForEmotion(pet, facts);
+    const favorite = preferredActivity(pet.preferences, facts, lineage);
+    const asleep = pet.asleep === true;
+    const resting = pet.daycare === true;
+    const sick = !!(stageFacts && stageFacts.canBeSick) && care <= 0;
+    const dirty = pet.dirty === true;
+    const cooldown = Math.max(0, emotionNumber(ctx.cooldown, 0));
+    const busy = ctx.busy === true;
+    const sleep = facts.sleep || {};
+    const sleepyAfter = emotionNumber(sleep.sleepyAfterAwakeSeconds, 0);
+    const sleepiness = emotionNumber(pet.sleepiness, 0);
+    const restMin = sleepyAfter * emotionNumber(cfg.restSleepyRatio, 0.6);
+    const veryMin = sleepyAfter * emotionNumber(cfg.verySleepyRatio, 0.85);
+    const restExtra = Math.max(0, emotionNumber(cfg.restExtraScore, 0));
+    const exploreStages = emotionList(cfg.exploreStages);
+    const lowJoyBelow = emotionNumber(cfg.lowJoyBelow, 50);
+    const lowJoyBonus = Math.max(0, emotionNumber(cfg.lowJoyBonus, 0));
+    const playCooldown = emotionNumber(pet.playCooldown, 0);
+    const playReady = !!(stageFacts && stageFacts.playAllowed) && playCooldown <= 0;
+    let suppressed = "";
+    let reason = "";
+    if (stage === "egg") {
+      suppressed = "egg";
+      reason = "egg shows no invitation";
+    } else if (stage === "angel") {
+      suppressed = "angel";
+      reason = "angel shows no invitation";
+    } else if (resting) {
+      suppressed = "daycare";
+      reason = "daycare rest shows no invitation";
+    } else if (sick) {
+      suppressed = "sick";
+      reason = "sick cue stays first";
+    } else if (asleep) {
+      suppressed = "asleep";
+      reason = "sleep takes priority";
+    } else if (care < careWarn) {
+      suppressed = "hungry";
+      reason = "hungry cue stays first";
+    } else if (dirty) {
+      suppressed = "mess";
+      reason = "mess cue stays first";
+    } else if (joy < joyWarn) {
+      suppressed = "bored";
+      reason = "bored cue stays first";
+    } else if (busy) {
+      suppressed = "busy";
+      reason = "player activity is in progress";
+    }
+    const eligible = {};
+    const scores = {};
+    const why = {};
+    eligible.rest = sleepyAfter > 0 && !!(stageFacts && stageFacts.feedAllowed) && sleepiness >= restMin;
+    scores.rest = eligible.rest ? initiativeBase(cfg, "rest", 2) + (sleepiness >= veryMin ? restExtra : 0) : 0;
+    why.rest = eligible.rest
+      ? "sleepiness " + sleepiness + " >= " + restMin + (sleepiness >= veryMin ? " (very sleepy)" : "")
+      : "not sleepy enough";
+    eligible.explore = exploreStages.indexOf(stage) >= 0;
+    scores.explore = eligible.explore
+      ? initiativeBase(cfg, "explore", 1) + initiativeFavoriteBonus(cfg, "explore", favorite) : 0;
+    why.explore = eligible.explore
+      ? "plant is available and the favorite is " + favorite
+      : "plant is not available at this stage";
+    eligible["invite-play"] = playReady;
+    scores["invite-play"] = eligible["invite-play"]
+      ? initiativeBase(cfg, "invite-play", 1) + initiativeFavoriteBonus(cfg, "invite-play", favorite) +
+        (joy < lowJoyBelow ? lowJoyBonus : 0)
+      : 0;
+    why["invite-play"] = eligible["invite-play"]
+      ? "Play is ready, Joy is " + joy + " and the favorite is " + favorite
+      : "Play is not ready at this stage or on cooldown";
+    const candidates = order.map(function (name) {
+      return { intention: name, eligible: !!eligible[name], score: scores[name] || 0, reason: why[name] || "" };
+    });
+    const ready = cooldown <= 0;
+    let intention = "";
+    let active = false;
+    let pickReason = "";
+    if (suppressed) {
+      pickReason = suppressed + " takes priority (" + reason + ")";
+    } else if (!ready) {
+      pickReason = "cooldown " + cooldown + " s left";
+    } else {
+      let bestScore = -1;
+      for (let i = 0; i < order.length; i += 1) {
+        const name = order[i];
+        if (!eligible[name]) continue;
+        if (scores[name] > bestScore) {
+          bestScore = scores[name];
+          intention = name;
+        }
+      }
+      if (intention) {
+        active = true;
+        pickReason = "choose " + intention + " (score " + bestScore + ") with tie-break " + order.join(", ");
+      } else {
+        pickReason = "no eligible intention";
+      }
+    }
+    const prompts = cfg.prompts && typeof cfg.prompts === "object" ? cfg.prompts : {};
+    const messages = cfg.messages && typeof cfg.messages === "object" ? cfg.messages : {};
+    const prompt = active && typeof prompts[intention] === "string" ? prompts[intention] : "";
+    const message = active && typeof messages[intention] === "string" ? messages[intention] : "";
+    const urgent = suppressed === "sick" || suppressed === "hungry" ||
+      suppressed === "mess" || suppressed === "bored";
+    if (ctx.trace) {
+      const traceTime = ctx.trace && typeof ctx.trace.now === "function" ? ctx.trace.now()
+        : Number.isFinite(ctx.time) ? ctx.time : 0;
+      addTrace(ctx.trace, {
+        time: traceTime,
+        mode: "initiative",
+        ruleRef: "descriptive",
+        rule: "R68-PET-INITIATIVE",
+        phase: "pet-initiative",
+        inputs: {
+          stage: stage,
+          care: care,
+          joy: joy,
+          sleepiness: sleepiness,
+          asleep: asleep,
+          dirty: dirty,
+          daycare: resting,
+          busy: busy,
+          cooldown: cooldown,
+          playCooldown: playCooldown,
+          lineage: lineage,
+          favorite: favorite,
+        },
+        evaluated: [
+          { path: "facts.gauges.care.warnBelow", value: careWarn },
+          { path: "facts.gauges.joy.warnBelow", value: joyWarn },
+          { path: "facts.sleep.sleepyAfterAwakeSeconds", value: sleepyAfter },
+          { path: "facts.petInitiative.restSleepyRatio", value: emotionNumber(cfg.restSleepyRatio, 0.6) },
+          { path: "facts.petInitiative.verySleepyRatio", value: emotionNumber(cfg.verySleepyRatio, 0.85) },
+          { path: "facts.petInitiative.lowJoyBelow", value: lowJoyBelow },
+          { path: "facts.petInitiative.favoriteActivities", value: Object.assign({}, cfg.favoriteActivities || {}) },
+          { path: "facts.petInitiative.tieBreak", value: order },
+        ],
+        decision: active
+          ? "invite " + intention + ": " + pickReason
+          : "no invitation: " + pickReason,
+        changes: {
+          intention: intention,
+          active: active,
+          ready: ready,
+          suppressed: suppressed,
+          urgent: urgent,
+          favorite: favorite,
+          scores: Object.assign({}, scores),
+          prompt: prompt,
+          saved: false,
+          rewardsOnJoin: false,
+          gaugesChanged: false,
+          gradesChanged: false,
+        },
+      });
+    }
+    return {
+      ok: active,
+      intention: intention,
+      active: active,
+      ready: ready,
+      suppressed: suppressed,
+      urgent: urgent,
+      reason: pickReason,
+      favorite: favorite,
+      eligible: eligible,
+      scores: scores,
+      candidates: candidates,
+      cooldown: cooldown,
+      tieBreak: order,
+      prompt: prompt,
+      message: message,
+      saved: false,
+      rewardsOnJoin: false,
+      gaugesChanged: false,
+      gradesChanged: false,
+    };
+  }
+
   function lineageKey(pet, facts) {
     if (pet.lineage && facts.lineages[pet.lineage]) return pet.lineage;
     for (const key of Object.keys(facts.lineages)) {
@@ -1766,6 +1988,7 @@
     preferredActivity: preferredActivity,
     recordPreference: recordPreference,
     inferEmotion: inferEmotion,
+    chooseIntention: chooseIntention,
     gradeFor: gradeFor,
     stageAverage: stageAverage,
     traitBonus: traitBonus,

@@ -283,7 +283,7 @@ function factsRuleCacheAndKindWiring() {
     "build_sprites.py includes the petPreferences tip in the Guide");
 
   const sw = fs.readFileSync(SW_PATH, "utf8");
-  assertTrue(sw.includes("tamaphony-v59"), "service worker cache is v59");
+  assertTrue(sw.includes("tamaphony-v60"), "service worker cache is v60");
   assertTrue(!sw.includes("tamaphony-v58"), "service worker cache moved past v58");
   const workflow = fs.readFileSync(WORKFLOW, "utf8");
   assertTrue(workflow.includes("node files/tamaphony/test_pet_preferences.js"), "CI runs the pet preferences test");
