@@ -74,6 +74,9 @@ jobs:
       - name: Test expressive pet emotions
         run: node files/tamaphony/test_pet_emotions.js
 
+      - name: Test pet-initiated optional activities
+        run: node files/tamaphony/test_pet_initiative.js
+
       - name: Audit rules, web sources and site/public
         run: python3 files/tamaphony/audit_rules.py
 
