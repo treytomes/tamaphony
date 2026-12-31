@@ -68,6 +68,9 @@ jobs:
       - name: Test the bounded per-pet history of meaningful experiences
         run: node files/tamaphony/test_pet_history.js
 
+      - name: Test learned pet preferences
+        run: node files/tamaphony/test_pet_preferences.js
+
       - name: Audit rules, web sources and site/public
         run: python3 files/tamaphony/audit_rules.py
 
