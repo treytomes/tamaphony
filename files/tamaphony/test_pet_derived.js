@@ -272,7 +272,7 @@ function factsRuleCacheAndWiring() {
   }
 
   const sw = fs.readFileSync(SW_PATH, "utf8");
-  assertTrue(sw.includes("tamaphony-v62"), "service worker cache is v62 (moved from tamaphony-v61)");
+  assertTrue(sw.includes("tamaphony-v63"), "service worker cache is v62 (moved from tamaphony-v61)");
   assertTrue(!sw.includes('const CACHE = "tamaphony-v61"'), "service worker cache moved past v61");
   const workflow = fs.readFileSync(WORKFLOW, "utf8");
   assertTrue(workflow.includes("node files/tamaphony/test_pet_derived.js"),

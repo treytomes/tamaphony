@@ -703,6 +703,32 @@
     10%, 85% { opacity: 1; transform: translate(-50%, 0) scale(1); }
     100% { opacity: 0; transform: translate(-50%, -3px); }
   }
+  /* R71: optional friendly thought bubble (visual only, never saved or blocks play). */
+  .g-thought {
+    position: absolute; top: clamp(54px, 6.2vw, 76px); left: 50%; z-index: 6; max-width: 88%;
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 6px 5px 8px;
+    border: 2px solid var(--ink); border-radius: 14px;
+    background: #fffdf2; color: #4a4660; box-shadow: 0 2px 0 rgba(43, 47, 58, .25);
+    transform: translateX(-50%); pointer-events: none;
+    font-size: clamp(10px, 1.25vw, 13px); font-weight: 700; line-height: 1.25;
+  }
+  .g-thought[data-kind="refusal"] { background: #eef3ff; color: #2f3f6a; }
+  .g-thought[data-kind="evolution"] { background: #fff5dd; color: #6b4e12; }
+  .g-thought[hidden] { display: none !important; }
+  .g-thought-pic { flex: none; width: clamp(18px, 2.2vw, 24px); height: clamp(18px, 2.2vw, 24px); display: block; }
+  .g-thought-pic svg { display: block; width: 100%; height: 100%; }
+  .g-thought-text { min-width: 0; text-align: left; }
+  .g-thought-close {
+    position: relative; flex: none; width: 28px; height: 28px; padding: 0;
+    display: grid; place-items: center; pointer-events: auto; cursor: pointer;
+    border: 0; border-radius: 50%; background: rgba(255, 255, 255, .65); color: inherit;
+    font: inherit; font-size: 18px; line-height: 1; font-weight: 800;
+  }
+  .g-thought-close::after { content: ""; position: absolute; inset: -8px; border-radius: 50%; }
+  .g-thought-close:hover { background: #fff; }
+  .g-thought-close:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+  .game-lcd[data-thought="1"] .g-recall,
+  .game-lcd[data-thought="1"] .g-invite { display: none !important; }
   /* R65: a small, occasional memory bubble with a happy shared moment (visual only, not saved). */
   .g-recall {
     position: absolute; top: clamp(54px, 6.2vw, 76px); left: 50%; z-index: 4; max-width: 78%;
@@ -1324,6 +1350,11 @@
             <div class="game-pet" id="gamePetWrap" role="button" tabindex="0" aria-label="Pet Dawn Egg: tap to hear its sound" title="Tap to hear Dawn Egg"><img id="gamePet" src="sprites/egg-dawn.svg" alt="Dawn Egg" width="16" height="16"></div>
             <div class="gmsg" id="gameMsg" aria-hidden="true"></div>
             <div class="g-call" id="gameCall" aria-hidden="true" hidden>!</div>
+            <div class="g-thought" id="gameThought" role="note" aria-live="polite" data-kind="" hidden>
+              <span class="g-thought-pic" id="gameThoughtPic" aria-hidden="true"></span>
+              <span class="g-thought-text" id="gameThoughtText"></span>
+              <button type="button" class="g-thought-close" id="gameThoughtClose" aria-label="Dismiss thought" title="Dismiss thought">×</button>
+            </div>
             <div class="g-zzz" id="gameZzz" aria-hidden="true" hidden>Zzz</div>
             <div class="g-daycare" id="gameDaycare" aria-hidden="true" hidden>
               <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2 2 7h1.8v6h8.4V7H14L8 2z" fill="#e6f1ff" stroke="#2b2f3a" stroke-width="1.4" stroke-linejoin="round"/><rect x="6.4" y="9" width="3.2" height="4" fill="#8466d6" stroke="#2b2f3a" stroke-width="1.2"/></svg>
@@ -2366,6 +2397,10 @@
   const inviteEl = $("gameInvite");
   const inviteTextEl = $("gameInviteText");
   const inviteIconEl = $("gameInviteIcon");
+  const thoughtEl = $("gameThought");
+  const thoughtPicEl = $("gameThoughtPic");
+  const thoughtTextEl = $("gameThoughtText");
+  const thoughtCloseEl = $("gameThoughtClose");
   const rhythmEl = $("gameRhythm");
   const rhythmPrompt = $("gameRhythmPrompt");
   const rhythmDots = $("gameRhythmDots");
@@ -2657,6 +2692,40 @@
     retrySeconds: 2,
     tip: "Now and then a calm pet makes a small invitation, like Rest, Explore or Play. Tap the bubble to join, or ignore it and keep playing. Nothing is taken away if you join, ignore or stop.",
   };
+  // R71: optional friendly explanations. Keep the page usable with an older cached rules.js.
+  const EXPLANATIONS = F.friendlyExplanations || {
+    issue: 60,
+    version: 1,
+    rule: "R71-FRIENDLY-EXPLANATIONS",
+    optional: true,
+    dismissible: true,
+    dismissLabel: "Dismiss thought",
+    maxSentences: 1,
+    showSeconds: { need: 8, refusal: 5, evolution: 9 },
+    tip: "A small optional thought bubble may explain a need, a refusal or a new trait in one short, kind sentence. Tap × to close it and keep playing; it never blocks a tap or changes a number.",
+    templates: {
+      need: {
+        hungry: { icon: "apple", suggestion: "Tap Feed", text: "Tummy rumbles — tap Feed for a snack!" },
+        mess: { icon: "sparkle", suggestion: "Tap the mess", text: "A little mess — tap it to tidy up!" },
+        bored: { icon: "ball", suggestion: "Tap Play", text: "Feeling bored — tap Play for some fun!" },
+      },
+      refusal: {
+        "feed-full": { icon: "bowl", suggestion: "Take a little break", text: "Tummy is full — let's take a little break!" },
+        "play-hungry": { icon: "apple", suggestion: "Tap Feed", text: "Too hungry to play — tap Feed first!" },
+        "play-cooldown": { icon: "cloud", suggestion: "Try Play in a moment", text: "Catching my breath — try Play again in a moment!" },
+        "play-sick": { icon: "heart", suggestion: "Tap Feed", text: "Too weak to play — tap Feed to feel better!" },
+      },
+      evolution: {
+        firstPlayJoyBonus: { icon: "star", suggestion: "Tap Play", text: "{stage} — Sunny Start gives extra Joy on the first Play, so tap Play!" },
+        careCushion: {
+          applied: { icon: "star", suggestion: "Tap Feed or Play", text: "{stage} — Shy Start gave a cozy Care top-up, so tap Feed or Play!" },
+          capped: { icon: "star", suggestion: "Tap Play or Feed", text: "{stage} — Shy Start topped up Care as far as it goes, so tap Play or Feed!" },
+          full: { icon: "star", suggestion: "Tap Play", text: "{stage} — Shy Start found Care already full, so tap Play!" },
+        },
+        default: { icon: "star", suggestion: "Tap Feed or Play", text: "{stage} — tap Feed or Play to keep going!" },
+      },
+    },
+  };
   // R62: one room prop is a gentle contextual toy. Keep the page usable with an older cached rules.js.
   const ROOM_TOY = F.roomToy || {
     issue: 49,
@@ -2727,6 +2796,7 @@
   let recallNext = (HISTORY.recall && HISTORY.recall.firstAfterSeconds) || 12; // R65 live Play seconds until the next recall check (not saved)
   let recallKind = "";                 // R65 kind shown in the recall bubble (not saved)
   let invite = { current: "", left: 0, cooldown: (INITIATIVE.firstAfterSeconds || 10), pose: "", poseLeft: 0 }; // R68 pet invitation (transient, not saved)
+  let thought = { current: "", kind: "", code: "", need: "", action: "", refusal: "", left: 0, lastNeed: "" }; // R71 thought bubble (transient, not saved)
   let move = { timer: 0, spot: 0, wander: null, wanderIndex: -1, step: 0 }; // R49 pet movement (visual only, not saved)
   const reducedMotionQuery = window.matchMedia
     ? window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -3001,6 +3071,10 @@
       return;
     }
     const busy = initiativeBusy();
+    if (thought.current) {
+      if (invite.current) hideInvite();
+      return;
+    }
     if (invite.current) {
       invite.left = Math.max(0, invite.left - dt);
       const check = Sim.chooseIntention({ pet: g, care: care, joy: joy }, F, { cooldown: 0, busy: busy });
@@ -3059,6 +3133,10 @@
     if (recallLeft > 0) {
       recallLeft = Math.max(0, recallLeft - dt);
       if (recallLeft <= 0) hideRecall();
+    }
+    if (thought.current) {
+      if (recallLeft > 0) hideRecall();
+      return;
     }
     const minStage = recall.minStage || "baby";
     const minFacts = F.stages[minStage];
@@ -3697,6 +3775,7 @@
     cancelRhythm();
     resetGentle();
     resetInitiative();
+    resetThought();
     petVisits = new Set(); // R59: a loaded, imported or restored pet does not count its current form again.
     g = built.pet;
     g.history = normalizePetHistory(g.history, g.stage);
@@ -4436,6 +4515,7 @@
     };
     resetRecall();
     resetInitiative();
+    resetThought();
     care = CARE.playStart;
     joy = Math.min(JOY.max, JOY.playStart + (memory ? MEMORIES.headStartJoy : 0));
     sickWarned = false;
@@ -4513,11 +4593,13 @@
       milestoneRecovery("evolve");
       setLesson(event.from, event.grade, true);
       flashGame("Learned: " + event.trait);
+      if (!offline) showEvolutionThought(event);
       popPet();
       sfx("evolve", false, g.sprite);
       return;
     }
     if (event.type === "sick") {
+      hideThought(); // R71: sickness clears a stale friendly thought.
       if (!sickWarned) {
         sickWarned = true;
         sfx("sick", false, SICK_SPRITE);
@@ -4531,6 +4613,8 @@
     }
     if (event.type === "angel") {
       sickWarned = false;
+      hideThought(); // R71: the angel clears any friendly thought.
+
       cancelRhythm(); // R37: the angel state ends any rhythm round.
       cancelGentlePlay({ silent: true }); // R63: the angel state ends a gentle ball session.
       interruptInitiative(); // R68: an angel keeps its urgent cue and shows no invitation.
@@ -4546,6 +4630,7 @@
       return;
     }
     if (event.type === "sleep") {
+      hideThought(); // R71: sleep clears a stale friendly thought.
       cancelRhythm(); // R37: falling asleep ends any rhythm round.
       cancelGentlePlay({ silent: true }); // R63: falling asleep ends a gentle ball session.
       interruptInitiative(); // R68: sleep takes priority over any invitation.
@@ -4933,6 +5018,7 @@
       if (g.stage === "angel") return false;
       cancelRhythm();
       cancelGentlePlay({ silent: true });
+      hideThought(); // R71: daycare pauses play and clears a stale thought.
       closeNameEditor();
       clearTimeout(faceTimer);
       clearTimeout(happyTimer);
@@ -4963,6 +5049,103 @@
     return true;
   }
 
+  // R71: optional friendly thought bubbles. One bubble at a time, never saved,
+  // never blocking play; stale messages clear when the state or event changes.
+  const THOUGHT_PICS = {
+    apple: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7c-3.2-2.6-7 .2-7 4.6 0 4 2.8 8 5.1 8 .8 0 1.3-.4 1.9-.4s1.1.4 1.9.4c2.3 0 5.1-4 5.1-8 0-4.4-3.8-7.2-7-4.6z" fill="#ef8b7d" stroke="#2b2f3a" stroke-width="1.6"/><path d="M12 7c.1-2.3 1.5-3.7 3.5-4" fill="none" stroke="#2b2f3a" stroke-width="1.6" stroke-linecap="round"/><path d="M12 7c-1.7-.3-2.8-1.2-3.4-2.6" fill="none" stroke="#3f8f4f" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    sparkle: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" fill="#ffd34d" stroke="#2b2f3a" stroke-width="1.5" stroke-linejoin="round"/><circle cx="19" cy="5" r="1.4" fill="#ef8b7d"/><circle cx="5" cy="19" r="1.3" fill="#7fbf8a"/></svg>',
+    ball: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#8fc7f0" stroke="#2b2f3a" stroke-width="1.6"/><path d="M5 8.5c4 2.3 10 2.3 14 0M5 15.5c4-2.3 10-2.3 14 0M12 3v18" fill="none" stroke="#2b2f3a" stroke-width="1.3"/></svg>',
+    bowl: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16c0 5-3.4 8-8 8s-8-3-8-8z" fill="#ffe3a3" stroke="#2b2f3a" stroke-width="1.6"/><path d="M8 7c-.6-1.3.5-2 0-3.4M12 7c-.6-1.3.5-2 0-3.4M16 7c-.6-1.3.5-2 0-3.4" fill="none" stroke="#2b2f3a" stroke-width="1.4" stroke-linecap="round"/></svg>',
+    moon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 3.5c-4.8.8-7.5 4-7.5 8.5s2.7 7.7 7.5 8.5c-1.5.7-3.1 1-4.8 1C6.7 21.5 3 17.7 3 13S6.7 4.5 11.7 4.5c1.7 0 3.3.4 4.8 1z" fill="#dbe7ff" stroke="#2b2f3a" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+    heart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-9.4A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.6C19 15.6 12 20 12 20z" fill="#f3b7c6" stroke="#2b2f3a" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+    cloud: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 16.5h10a3.5 3.5 0 0 0 .4-7 5.5 5.5 0 0 0-10.5 1.6A2.7 2.7 0 0 0 7 16.5z" fill="#e6eefc" stroke="#2b2f3a" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+    egg: '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="13" rx="7" ry="9" fill="#fff5dd" stroke="#2b2f3a" stroke-width="1.6"/><circle cx="9" cy="12" r="1.2" fill="#2b2f3a"/><circle cx="15" cy="12" r="1.2" fill="#2b2f3a"/></svg>',
+    star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z" fill="#ffd34d" stroke="#2b2f3a" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+  };
+  function thoughtAllowed() {
+    return !!g && !offline && currentView === "play" && g.daycare !== true && g.stage !== "angel" &&
+      typeof Sim.explainFriendly === "function";
+  }
+  function needThoughtAllowed() {
+    return thoughtAllowed() && !rhythm && !(gentle && gentle.active);
+  }
+  function hideThought() {
+    thought.current = "";
+    thought.kind = "";
+    thought.code = "";
+    thought.need = "";
+    thought.action = "";
+    thought.refusal = "";
+    thought.left = 0;
+    if (lcd && lcd.dataset.thought !== "0") lcd.dataset.thought = "0";
+    if (thoughtEl) {
+      if (thoughtEl.hidden !== true) thoughtEl.hidden = true;
+      if (thoughtEl.dataset.kind !== "") thoughtEl.dataset.kind = "";
+    }
+    if (thoughtTextEl && thoughtTextEl.textContent !== "") thoughtTextEl.textContent = "";
+    if (thoughtPicEl) {
+      if (thoughtPicEl.innerHTML !== "") thoughtPicEl.innerHTML = "";
+      if (thoughtPicEl.dataset.icon !== "") thoughtPicEl.dataset.icon = "";
+    }
+  }
+  function resetThought() {
+    hideThought();
+    thought.lastNeed = "";
+  }
+  function showThought(res) {
+    if (!thoughtEl || !res || !res.active || !res.text || !thoughtAllowed()) return false;
+    const secs = EXPLANATIONS.showSeconds && Number.isFinite(EXPLANATIONS.showSeconds[res.kind])
+      ? EXPLANATIONS.showSeconds[res.kind] : 6;
+    thought.current = res.code || res.kind;
+    thought.kind = res.kind || "";
+    thought.code = res.code || "";
+    thought.need = res.kind === "need" && res.outcome ? (res.outcome.need || "") : "";
+    thought.action = res.kind === "refusal" && res.outcome ? (res.outcome.action || "") : "";
+    thought.refusal = res.kind === "refusal" && res.outcome ? (res.outcome.refusal || "") : "";
+    thought.left = Math.max(1, secs);
+    if (res.kind === "need" && thought.need) thought.lastNeed = thought.need;
+    if (thoughtEl.dataset.kind !== (res.kind || "")) thoughtEl.dataset.kind = res.kind || "";
+    const picKey = res.icon && THOUGHT_PICS[res.icon] ? res.icon : "star";
+    const svg = THOUGHT_PICS[picKey];
+    if (thoughtPicEl) {
+      if (thoughtPicEl.dataset.icon !== picKey) thoughtPicEl.dataset.icon = picKey;
+      if (thoughtPicEl.innerHTML !== svg) thoughtPicEl.innerHTML = svg;
+    }
+    if (thoughtTextEl && thoughtTextEl.textContent !== res.text) thoughtTextEl.textContent = res.text;
+    if (thoughtCloseEl) {
+      const label = EXPLANATIONS.dismissLabel || "Dismiss thought";
+      if (thoughtCloseEl.getAttribute("aria-label") !== label) thoughtCloseEl.setAttribute("aria-label", label);
+      if (thoughtCloseEl.title !== label) thoughtCloseEl.title = label;
+    }
+    if (lcd && lcd.dataset.thought !== "1") lcd.dataset.thought = "1";
+    if (thoughtEl.hidden !== false) thoughtEl.hidden = false;
+    if (invite.current) hideInvite();
+    if (recallLeft > 0) hideRecall();
+    return true;
+  }
+  function thoughtStep(dt) {
+    if (!thought.current) return;
+    thought.left = Math.max(0, thought.left - dt);
+    if (thought.left <= 0) hideThought();
+  }
+  function showRefusalThought(action, refusal) {
+    if (!g || typeof Sim.explainFriendly !== "function") return false;
+    const d = currentDerived();
+    if (!d) return false;
+    const res = Sim.explainFriendly({ pet: g, care: care, joy: joy }, F, {
+      kind: "refusal", action: action, refusal: refusal, derived: d,
+      name: currentPetName(), trace: trace,
+    });
+    return showThought(res);
+  }
+  function showEvolutionThought(event) {
+    if (!g || !event || typeof Sim.explainFriendly !== "function") return false;
+    const res = Sim.explainFriendly({ pet: g, care: care, joy: joy }, F, {
+      kind: "evolution", event: event, name: currentPetName(), trace: trace,
+    });
+    return showThought(res);
+  }
+
   function renderGame() {
     if (!g) return;
     const d = currentDerived();
@@ -4970,6 +5153,28 @@
     const attention = currentAttention(d);
     const st = g.stage;
     const name = currentPetName();
+    // R71: keep the thought bubble truthful; clear stale text as soon as its need,
+    // refusal, view or pet changes.
+    if (thought.current) {
+      let stale = !thoughtAllowed();
+      if (!stale && thought.kind === "need") {
+        stale = !needThoughtAllowed() || !attention || !attention.selected || attention.selected !== thought.need;
+      } else if (!stale && thought.kind === "refusal") {
+        const nowRefusal = thought.action === "feed" ? d.feedRefusal : d.playRefusal;
+        stale = !nowRefusal || nowRefusal !== thought.refusal;
+      }
+      if (stale) hideThought();
+    }
+    if (!attention || !attention.selected) thought.lastNeed = "";
+    // R71: one gentle need thought per need episode; dismiss or timeout clears it
+    // and it does not repeat until the need changes or clears and returns.
+    if (!thought.current && needThoughtAllowed() && attention && attention.selected &&
+        thought.lastNeed !== attention.selected && typeof Sim.explainFriendly === "function") {
+      const needRes = Sim.explainFriendly({ pet: g, care: care, joy: joy }, F, {
+        kind: "need", derived: d, attention: attention, name: name, trace: trace,
+      });
+      if (needRes && needRes.active) showThought(needRes);
+    }
     const resting = d.resting;
     const gentleActive = !!(gentle && gentle.active);
     if (st === "adult") ensureHobby();
@@ -4990,6 +5195,8 @@
     if (lcd.dataset.asleep !== asleepNow) lcd.dataset.asleep = asleepNow;
     const daycareNow = resting ? "1" : "0";
     if (lcd.dataset.daycare !== daycareNow) lcd.dataset.daycare = daycareNow;
+    const thoughtNow = thought.current ? "1" : "0";
+    if (lcd.dataset.thought !== thoughtNow) lcd.dataset.thought = thoughtNow;
     const propLevel = ROOM_PROPS.levelByStage[st] || 0;
     if (lcd.dataset.props !== String(propLevel)) lcd.dataset.props = String(propLevel);
     // R62: the potted plant is a gentle toy from child onward; mark its calm state for the page.
@@ -5431,6 +5638,7 @@
     interruptInitiative();
     if (d.tooFull) {
       flashGame("Too full...");
+      showRefusalThought("feed", d.feedRefusal || "full");
       showSleepyFace();
       return;
     }
@@ -5491,6 +5699,7 @@
     if (!res.ok) {
       if (res.reason === "sick") {
         flashGame("Too weak...");
+        showRefusalThought("play", "sick");
         popPet();
         sfx("pet", true, SICK_SPRITE);
       }
@@ -5702,18 +5911,21 @@
     if (rhythm) { rhythmTap(); return; } // R37: tapping Play during a round is a beat tap.
     if (d.playRefusal === "sick") {
       flashGame("Too weak...");
+      showRefusalThought("play", "sick");
       popPet();
       sfx("pet", true, SICK_SPRITE);
       return;
     }
     if (d.playRefusal === "hungry") { // R34: Stubborn Streak raises the refusal line by 3.
       flashGame(REACTIONS.refusePlay.message);
+      showRefusalThought("play", "hungry");
       popPet();
       sfx("pet", true, displaySpriteId());
       return;
     }
     if (d.playRefusal === "cooldown") { // R42: the Play cooldown refuses a new round and changes nothing.
       flashGame(PLAY_LIMIT.message);
+      showRefusalThought("play", "cooldown");
       popPet();
       sfx("pet", true, displaySpriteId());
       return;
@@ -5792,6 +6004,8 @@
     if (!offline) gentleStep(dt);
     // R61: the painting hobby runs on the live Play clock only; offline catch-up never advances it.
     if (!offline) hobbyStep(dt);
+    // R71: the friendly thought bubble runs on the live Play clock only; never saved.
+    if (!offline) thoughtStep(dt);
     // R68: optional pet invitations run on the live Play clock only; offline catch-up never starts one.
     if (!offline) initiativeStep(dt);
     // R65: occasional visual recall of a happy shared moment on live Play only.
@@ -5882,6 +6096,7 @@
       hideRecall(); // R65: leaving Play hides the memory bubble and restarts its calm wait.
       recallNext = (HISTORY.recall && HISTORY.recall.firstAfterSeconds) || 12;
       hideInvite(); // R68: leaving Play hides the pet invitation and rests its calm wait.
+      hideThought(); // R71: leaving Play hides the thought bubble and clears stale text.
       invite.pose = "";
       invite.poseLeft = 0;
       invite.cooldown = INITIATIVE.firstAfterSeconds || 10;
@@ -5993,6 +6208,12 @@
     if (e && e.stopPropagation) e.stopPropagation();
     joinInvite();
   });
+  if (thoughtCloseEl) {
+    thoughtCloseEl.addEventListener("click", (e) => {
+      if (e && e.stopPropagation) e.stopPropagation();
+      hideThought();
+    });
+  }
   $("gameMess").addEventListener("click", (e) => {
     e.stopPropagation();
     cleanMess();
@@ -6170,6 +6391,7 @@
           PREFERENCES.tip,
           EMOTIONS.tip,
           INITIATIVE.tip,
+          EXPLANATIONS.tip,
           CHECKPOINTS.tip,
           MEMORIES.tip,
           PET_IDENTITY.tip,

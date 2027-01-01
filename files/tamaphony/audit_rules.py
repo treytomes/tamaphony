@@ -181,10 +181,10 @@ def main():
         "R57-PET-IDENTITY", "R58-SAVE-FILES", "R59-DISCOVERY-ALBUM", "R60-DAYCARE",
         "R61-HOBBY", "R62-ROOM-TOY", "R63-GENTLE-PLAY", "R64-PET-PROFILES",
         "R65-PET-HISTORY", "R66-PET-PREFERENCES", "R67-PET-EMOTIONS", "R68-PET-INITIATIVE", "R69-DERIVED-FACTS",
-        "R70-ATTENTION-PRIORITY",
+        "R70-ATTENTION-PRIORITY", "R71-FRIENDLY-EXPLANATIONS",
     ]
     check(rule_ids[-len(added_rules):] == added_rules,
-          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement, mess room, line home, floor room, align grid sleep dim, app shell, mess call, pet identity, save file, discovery album, daycare, hobby, room toy, gentle play, pet profiles, pet history, pet preferences, pet emotions, pet initiative and attention priority rules R19-R70")
+          "rules must end with the mess, call, stomach, sleep, offline, reaction, dream, trait, favorite, stuffy, rhythm, checkpoint, memory, path check, playtest, play cooldown, Android app, grade line, live average, adult warning, offline growth, room props, pet movement, mess room, line home, floor room, align grid sleep dim, app shell, mess call, pet identity, save file, discovery album, daycare, hobby, room toy, gentle play, pet profiles, pet history, pet preferences, pet emotions, pet initiative, attention priority and friendly explanations rules R19-R71")
     for rule in rules["rules"]:
         if rule["id"] in added_rules:
             want_scope = "both" if rule["id"] in ("R40-PATH-CHECK", "R41-PLAYTEST-PASS", "R43-ANDROID-APP", "R44-GRADE-LINE", "R55-APP-SHELL") else "play"
@@ -1314,7 +1314,7 @@ def main():
         f"then a {call['cooldownSeconds']}-second cooldown.",
         f"If ignored for {call['giveUpSeconds']} seconds, the pet sulks: -{call['sulkJoyLoss']} Joy, "
         f"then the same cooldown.",
-        "`R01` to `R70`", "BACKLOG.md",
+        "`R01` to `R71`", "BACKLOG.md",
         "gradeLine, liveAverage, adultStatus, offlineGrowth, roomProps, roomToy, gentlePlay, petMovement, messRoom, messCall, lineHome, floor, grid, sleepDim, appShell, petIdentity, petProfiles, petHistory, petPreferences, petEmotions, petInitiative, derivedFacts, saveFiles, discoveryAlbum, daycare, hobby, rulePilot, grades",
         "The `saveFiles` fact block records the save file format, preview, recovery copies and Android/browser handoff (Issue #44).",
         "The `discoveryAlbum` fact block records the optional discovery album (Issue #45).",
@@ -1413,7 +1413,7 @@ def main():
     for token in ("R39-MEMORY-ANGEL", "tamaphony-angels-v1", "memories.headStartJoy", "memories.maxEntries",
                   "In memory of", "gameMemory", "lifespan", "traits", "Sprite demo"):
         check(token in rules_md, f"RULES.md must describe the memories details: {token}")
-    check("`R01` to `R70`" in rules_md, "RULES.md must number the rules R01 to R70")
+    check("`R01` to `R71`" in rules_md, "RULES.md must number the rules R01 to R70")
     check("growth path check" in rules_md, "RULES.md must list growth path check in the facts")
     check("### Added in this pass (growth path check)" in rules_md,
           "RULES.md must record the growth path check pass")
@@ -1605,7 +1605,7 @@ def main():
             check(old_token not in site_android, f"site/public/android.html must not show the old download: {old_token}")
     site_sw_path = os.path.join(site_public, "sw.js")
     if os.path.isfile(site_sw_path):
-        check("tamaphony-v62" in read(site_sw_path), "site/public/sw.js must use tamaphony-v62")
+        check("tamaphony-v63" in read(site_sw_path), "site/public/sw.js must use tamaphony-v63")
     site_version_path = os.path.join(site_public, "version.json")
     if os.path.isfile(site_version_path):
         check(json.loads(read(site_version_path)).get("version") == "2.1.0",
@@ -1796,11 +1796,11 @@ def main():
           "BACKLOG.md must not keep the Android app in the open ideas")
     for token in ("files/android/", "files/tamaphony/android.html", "independent Android app", "WebView shell",
                   "no INTERNET permission", "Google Play", "Play App Signing", "PRIVACY.md",
-                  "outside the repository", "androidApp", "`R01` to `R70`", "tamaphony-2.0.0.apk", "v2.0.0",
+                  "outside the repository", "androidApp", "`R01` to `R71`", "tamaphony-2.0.0.apk", "v2.0.0",
                   "tamaphony-2.1.0.apk", "v2.1.0", "build_web.py", "test_web_build.py", "web.yml", "--sync-site"):
         check(token in readme, f"README is missing the Android app fact: {token!r}")
-    check('"./android.html"' in sw and "tamaphony-v62" in sw,
-          "sw.js must cache ./android.html under tamaphony-v62")
+    check('"./android.html"' in sw and "tamaphony-v63" in sw,
+          "sw.js must cache ./android.html under tamaphony-v63")
     for token in ('id="gameAndroidLink"', 'href="android.html"', ".in-android-app .game-android"):
         check(token in html, f"lcd-demo.html must contain: {token}")
 
@@ -2825,7 +2825,7 @@ def main():
     for token in ("R56-MESS-CALL", "messCall", "Issue #30", "messAwakeTime", "hungry > mess > bored",
                   "tamaphony-v48"):
         check(token in readme, f"README must describe the mess call: {token}")
-    check("tamaphony-v62" in sw, "sw.js must use the current cache tamaphony-v62")
+    check("tamaphony-v63" in sw, "sw.js must use the current cache tamaphony-v63")
 
     # ---- Optional pet naming (R57, Issue #43) -----------------------------
     pet_identity = facts.get("petIdentity", {})
@@ -3261,7 +3261,7 @@ def main():
                   "existing pets stay compatible and core play stays offline-first",
                   "the sparkle invitation and generous hit area guide a child with kind copy",
                   "The plant rustles!", "quiet sway", "R62-ROOM-TOY", "roomToy", "44 px",
-                  "sparkle", "test_room_toy.js", "tamaphony-v62", "126"):
+                  "sparkle", "test_room_toy.js", "tamaphony-v63", "126"):
         check(token in test_room_toy_src, f"test_room_toy.js must test: {token}")
     check("test_room_toy.js" in web_workflow, "the web workflow must run test_room_toy.js")
     check("### Started in this pass (room toy, Issue #49)" in rules_md,
@@ -3280,7 +3280,7 @@ def main():
                   "sick", "daycare", "existing pets", "offline-first", "126", "Sprite demo",
                   "test_room_toy.js", "tamaphony-v54"):
         check(token in readme, f"README must describe the room toy: {token}")
-    check("tamaphony-v62" in sw, "sw.js must use the current cache tamaphony-v62")
+    check("tamaphony-v63" in sw, "sw.js must use the current cache tamaphony-v63")
 
     # ---- Gentle Ball play (R63, Issue #50) ----------------------------------
     for key in ("issue", "id", "label", "startLabel", "stopLabel", "prompt", "stages",
@@ -3431,7 +3431,7 @@ def main():
     for token in ("factsRuleCacheAndKindWiring", "migratesExistingSingleSaveWithoutDataLoss",
                   "newEggAddsProfileAndPreviewKeepsBothPets", "inactiveTimeIsFrozenAndIndependentProgress",
                   "profilesKeepMemoriesSeparateAndAlbumShared", "backupAndRecoveryKeepOtherProfilesSafe",
-                  "R64-PET-PROFILES", "tamaphony-v62", "126", "Switch to Ada?", "Switch pet",
+                  "R64-PET-PROFILES", "tamaphony-v63", "126", "Switch to Ada?", "Switch pet",
                   "Cancel", "stays safe in My pets", "will be replaced by a new egg",
                   "other profile", "shared Discovery album", "legacy save"):
         check(token in test_profiles_src, f"test_pet_profiles.js must test: {token}")
@@ -4127,7 +4127,7 @@ def main():
     for token in ("factsRuleCacheAndWiring", "pureEligibilityPriorityTieBreakCooldownAndSuppression",
                   "parityWithMessCallAndAwakeTime", "cleaningSleepSicknessRecoveryAndOfflineReplay",
                   "displayOneActionAtATimeAndNoFlicker", "R70-ATTENTION-PRIORITY",
-                  "attentionPriority", "resolveAttention", "tamaphony-v62", "126", "hungry > mess > bored",
+                  "attentionPriority", "resolveAttention", "tamaphony-v63", "126", "hungry > mess > bored",
                   "tie-break", "cooldown", "suppressed", "concurrent needs", "cleaning", "sleep",
                   "sickness", "recovery", "offline replay", "why alternatives lost", "one next action",
                   "HUNGRY", "MESSY", "BORED", "no flicker", "repeated alerts", "never saved",
@@ -4162,6 +4162,171 @@ def main():
         check(token in backlog, f"BACKLOG.md must describe the attention priority: {token}")
     for token in attention_doc_tokens:
         check(token in readme, f"README must describe the attention priority: {token}")
+
+    # ---- Friendly explanations (R71, Issue #60) ------------------------------
+    friendly = rules["facts"].get("friendlyExplanations", {})
+    check(friendly.get("issue") == 60, "friendlyExplanations must record Issue #60")
+    check(friendly.get("version") == 1, "friendlyExplanations version must be 1")
+    check(friendly.get("rule") == "R71-FRIENDLY-EXPLANATIONS",
+          "friendlyExplanations must name R71-FRIENDLY-EXPLANATIONS")
+    check(friendly.get("kinds") == ["need", "refusal", "evolution"],
+          "friendlyExplanations kinds must be need, refusal, evolution")
+    check(friendly.get("optional") is True and friendly.get("dismissible") is True and
+          friendly.get("dismissLabel") == "Dismiss thought",
+          "friendlyExplanations must be optional and dismissible with a friendly label")
+    check(friendly.get("maxSentences") == 1 and
+          isinstance(friendly.get("maxTextLength"), int) and friendly.get("maxTextLength") <= 120,
+          "friendlyExplanations must limit each bubble to one short sentence")
+    check(friendly.get("showSeconds") == {"need": 8, "refusal": 5, "evolution": 9},
+          "friendlyExplanations showSeconds must be need 8, refusal 5, evolution 9")
+    check(friendly.get("staleClearing") is True and friendly.get("usesActualOutcome") is True and
+          friendly.get("cappedEffectsReported") is True and friendly.get("gradesExposed") is False,
+          "friendlyExplanations must clear stale text, report actual and capped outcomes and hide grades")
+    check(friendly.get("network") is False and friendly.get("languageModel") is False and
+          friendly.get("saved") is False,
+          "friendlyExplanations must use no network or language model and never save")
+    check(friendly.get("offlineFirst") is True and friendly.get("plainJavaScript") is True,
+          "friendlyExplanations must stay offline-first in plain JavaScript")
+    templates = friendly.get("templates", {})
+    for key in ("need", "refusal", "evolution"):
+        check(key in templates, f"friendlyExplanations templates must include {key}")
+    for key in ("hungry", "mess", "bored"):
+        check(key in templates.get("need", {}), f"friendlyExplanations need template missing {key}")
+    for key in ("feed-full", "feed-sleeping", "feed-resting", "feed-locked-egg", "feed-locked-angel",
+                "play-hungry", "play-cooldown", "play-sick", "play-sleeping", "play-resting",
+                "play-locked-egg", "play-locked-angel"):
+        check(key in templates.get("refusal", {}), f"friendlyExplanations refusal template missing {key}")
+    for key in ("firstPlayJoyBonus", "playJoyDelta", "playCareCostDelta", "sleepSecondsDelta",
+                "playRefuseDelta", "gift", "callGiveUpDelta", "joyDecayDelta", "adultMonarch", "default"):
+        check(key in templates.get("evolution", {}), f"friendlyExplanations evolution template missing {key}")
+    for key in ("applied", "capped", "full"):
+        check(key in templates.get("evolution", {}).get("careCushion", {}),
+              f"friendlyExplanations careCushion template missing {key}")
+    for group in templates.values():
+        for entry in group.values():
+            if isinstance(entry, dict) and "text" in entry:
+                check(entry.get("text", "").endswith("!") and entry.get("text", "").count("!") == 1,
+                      "friendly explanations must be one short, kind sentence")
+                check(bool(entry.get("suggestion")) and bool(entry.get("icon")),
+                      "friendly explanations must include a picture and an actionable suggestion")
+    for token in ("issue #60", "r71-friendly-explanations", "local templates", "actual decision facts",
+                  "need", "refusal", "evolution", "one short, kind sentence", "picture",
+                  "actionable suggestion", "explainfriendly()", "derivefacts()", "resolveattention()",
+                  "selected rule", "actual outcome", "capped effects", "#40", "shy start care cushion",
+                  "without a network", "language model", "extra simulation change", "optional",
+                  "non-blocking", "dismissible", "ignore it and still play", "stale messages clear",
+                  "never exposes internal grades", "no sound", "new gauge", "save field",
+                  "126 sprites", "older saves", "existing pets", "offline-first", "plain javascript",
+                  "replay and ui agree", "sprite demo", "tamaphony-v63", "test_friendly_explanations.js"):
+        check(token in friendly.get("note", "").lower(),
+              f"friendlyExplanations.note must state: {token}")
+    r71 = next((r for r in rules["rules"] if r["id"] == "R71-FRIENDLY-EXPLANATIONS"), {})
+    r71_text = json.dumps(r71, ensure_ascii=False).lower()
+    check(r71.get("scope") == "play", "R71-FRIENDLY-EXPLANATIONS must have scope play")
+    check(r71.get("refs") == [60, 57, 41], "R71-FRIENDLY-EXPLANATIONS must reference #60, #57 and #41")
+    for token in ("issue #60", "r71-friendly-explanations", "optional", "local", "offline-first",
+                  "plain javascript", "no network", "language model", "no extra simulation change",
+                  "explainfriendly()", "one short, kind sentence", "picture", "actionable suggestion",
+                  "derivefacts()", "resolveattention()", "feedrefusal", "playrefusal", "evolve event",
+                  "need explanations", "r70-attention-priority", "hungry asks to tap feed",
+                  "mess asks to tap the mess", "bored asks to tap play", "refusal explanations",
+                  "r09-feed", "r31-refuse-play", "r34-trait-effects", "stubborn streak",
+                  "r42-play-cooldown", "r10-play-action", "r27-sleep-effects", "r60-daycare",
+                  "actual outcome", "changes no care", "evolution explanations", "r05-grow-stage",
+                  "capped effects", "issue #40", "shy start care cushion", "actual trait outcome",
+                  "cap at 100", "no internal grade", "gamethought", "non-blocking",
+                  "close/dismiss button", "ignore it and still play", "no sound", "reward", "gauge",
+                  "save field", "leaving play", "daycare", "sickness", "loading", "restoring",
+                  "new egg", "no alert repeats", "never saved", "older saves", "existing pets",
+                  "replay", "126 sprites", "sprite demo", "tamaphony-v63",
+                  "test_friendly_explanations.js", "child play check"):
+        check(token in r71_text, f"R71-FRIENDLY-EXPLANATIONS must state: {token}")
+    for token in ("explainFriendly()", "deriveFacts()", "resolveAttention()", "evolve()", "step()",
+                  "showThought()", "hideThought()", "thoughtStep()", "renderGame()",
+                  "showRefusalThought()", "showEvolutionThought()", "feed()", "playWithPet()",
+                  "test_friendly_explanations.js"):
+        check(token in r71.get("source", ""), f"R71 source must name {token}")
+    for token in ("function friendlyExplanationsConfig(facts)",
+                  "function explainFriendly(state, facts, context)",
+                  'rule: cfg.rule || "R71-FRIENDLY-EXPLANATIONS"',
+                  "explainFriendly: explainFriendly",
+                  'sourceRule = attention.rule || "R70-ATTENTION-PRIORITY"',
+                  '"feed-full": ["R09-FEED", ["R09-FEED"]]',
+                  '"play-hungry": ["R31-REFUSE-PLAY", ["R31-REFUSE-PLAY", "R10-PLAY-ACTION"]]',
+                  '"play-cooldown": ["R42-PLAY-COOLDOWN", ["R42-PLAY-COOLDOWN", "R10-PLAY-ACTION"]]',
+                  '"play-sick": ["R10-PLAY-ACTION", ["R10-PLAY-ACTION", "R31-REFUSE-PLAY"]]',
+                  'rules.push("R34-TRAIT-EFFECTS")', 'sourceRule = "R05-GROW-STAGE"',
+                  "careCapped: capped", "careApplied: applied", "gradesExposed: false",
+                  "saved: false", "network: false", "languageModel: false",
+                  "careBefore: careBeforeCushion", "careAfter: state.care",
+                  "careNominal: learned.type === \"careCushion\" ? learned.amount : 0",
+                  "careApplied: careApplied",
+                  "careCapped: learned.type === \"careCushion\" && careApplied < learned.amount"):
+        check(token in sim_src, f"simulation.js must implement R71 with: {token}")
+    check("fetch(" not in sim_src and "localStorage" not in sim_src,
+          "friendly explanations must use no network or browser storage")
+    for token in ('id="gameThought"', 'id="gameThoughtPic"', 'id="gameThoughtText"',
+                  'id="gameThoughtClose"', 'role="note" aria-live="polite"',
+                  'aria-label="Dismiss thought"', "const EXPLANATIONS = F.friendlyExplanations ||",
+                  'const thoughtEl = $("gameThought")', "let thought = { current:",
+                  "function thoughtAllowed()", "function needThoughtAllowed()",
+                  "function hideThought()", "function resetThought()", "function showThought(res)",
+                  "function thoughtStep(dt)", "function showRefusalThought(action, refusal)",
+                  "function showEvolutionThought(event)", "THOUGHT_PICS", "Sim.explainFriendly(",
+                  ".g-thought {", ".g-thought[hidden]", ".g-thought-close::after", "inset: -8px",
+                  "pointer-events: none", 'data-kind="refusal"', 'data-kind="evolution"',
+                  'showRefusalThought("feed", d.feedRefusal || "full")',
+                  'showRefusalThought("play", "hungry")',
+                  'showRefusalThought("play", "cooldown")',
+                  'showRefusalThought("play", "sick")', "showEvolutionThought(event)",
+                  "if (!offline) thoughtStep(dt);", "if (thought.current) {",
+                  "hideThought(); // R71: leaving Play hides the thought bubble and clears stale text.",
+                  "hideThought(); // R71: daycare pauses play and clears a stale thought.",
+                  "hideThought(); // R71: sickness clears a stale friendly thought.",
+                  "hideThought(); // R71: sleep clears a stale friendly thought.",
+                  "hideThought(); // R71: the angel clears any friendly thought.",
+                  'thoughtCloseEl.addEventListener("click"', "EXPLANATIONS.tip",
+                  'const thoughtNow = thought.current ? "1" : "0";',
+                  '.game-lcd[data-thought="1"] .g-recall'):
+        check(token in html, f"lcd-demo.html must implement R71 with: {token}")
+    check('id="thoughtPanel"' not in html and 'id="thoughtGauge"' not in html,
+          "lcd-demo.html must not add a thought panel or gauge")
+    test_friendly_src = read(os.path.join(HERE, "test_friendly_explanations.js"))
+    for token in ("factsRuleCacheAndWiring", "pureNeedExplanationsMatchSelectedAttention",
+                  "refusalExplanationsMatchSelectedRuleAndOutcome",
+                  "evolutionExplanationsUseActualOutcomeIncludingCap",
+                  "pageBubbleIsOptionalDismissibleAndClearsStaleMessages",
+                  "R71-FRIENDLY-EXPLANATIONS", "friendlyExplanations", "explainFriendly",
+                  "tamaphony-v63", "126", "need", "refusal", "evolution", "capped", "#40",
+                  "Shy Start", "dismiss", "stale", "older saves", "replay", "offline-first",
+                  "plain JavaScript", "Sprite demo"):
+        check(token in test_friendly_src, f"test_friendly_explanations.js must test: {token}")
+    check("test_friendly_explanations.js" in web_workflow,
+          "the web workflow must run test_friendly_explanations.js")
+    check("### Started in this pass (friendly explanations, Issue #60)" in rules_md,
+          "RULES.md must record the friendly explanations pass")
+    check("The `friendlyExplanations` fact block records optional friendly explanations (Issue #60)." in readme,
+          "README must mention the friendlyExplanations fact block")
+    friendly_doc_tokens = ("R71-FRIENDLY-EXPLANATIONS", "friendlyExplanations", "Issue #60",
+                           "explainFriendly()", "need", "refusal", "evolution", "selected rule",
+                           "actual outcome", "capped effects", "#40", "Shy Start", "optional",
+                           "dismissible", "stale", "one short, kind sentence", "picture",
+                           "actionable suggestion", "grades", "126 sprites", "offline-first",
+                           "plain JavaScript", "Sprite demo", "test_friendly_explanations.js",
+                           "tamaphony-v63")
+    for token in friendly_doc_tokens:
+        check(token in rules_md, f"RULES.md must describe the friendly explanations details: {token}")
+        check(token in readme, f"README must describe the friendly explanations: {token}")
+    check("Show friendly explanations for needs, refusals and evolution" in backlog and
+          "[#60](https://github.com/treytomes/tamaphony/issues/60)" in backlog,
+          "BACKLOG.md must record the friendly explanations task with Issue #60")
+    for token in ("R71-FRIENDLY-EXPLANATIONS", "friendlyExplanations", "#60", "explainFriendly()",
+                  "need", "refusal", "evolution", "selected rule", "actual outcome",
+                  "capped effects", "#40", "Shy Start", "optional", "dismissible", "stale",
+                  "one short, kind sentence", "picture", "actionable suggestion", "grades",
+                  "126 sprites", "offline-first", "plain JavaScript", "Sprite demo",
+                  "test_friendly_explanations.js", "tamaphony-v63"):
+        check(token in backlog, f"BACKLOG.md must describe the friendly explanations: {token}")
 
     return report()
 

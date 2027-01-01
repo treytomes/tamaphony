@@ -1038,6 +1038,259 @@
     };
   }
 
+  // R71 (Issue #60): optional friendly explanations built from local templates
+  // and the actual decision facts. It never mutates state, changes no gauge and
+  // never saves; callers recompute or pass the actual outcome event.
+  function friendlyExplanationsConfig(facts) {
+    if (!facts || !facts.friendlyExplanations) throw new TypeError("friendly explanations need rule facts");
+    return facts.friendlyExplanations;
+  }
+
+  function friendlyFill(template, values) {
+    const map = values || {};
+    return String(template == null ? "" : template).replace(/\{(\w+)\}/g, function (match, key) {
+      return Object.prototype.hasOwnProperty.call(map, key) ? String(map[key]) : match;
+    });
+  }
+
+  function explainFriendly(state, facts, context) {
+    if (!state || !state.pet) throw new TypeError("friendly explanation needs a pet");
+    const cfg = friendlyExplanationsConfig(facts);
+    const ctx = context || {};
+    const pet = state.pet;
+    const templates = cfg.templates || {};
+    const explicitKind = typeof ctx.kind === "string" && ctx.kind
+      ? ctx.kind
+      : ctx.event ? "evolution" : ctx.action ? "refusal" : "need";
+    const kind = explicitKind;
+    if (["need", "refusal", "evolution"].indexOf(kind) < 0) {
+      throw new TypeError("friendly explanation kind must be need, refusal or evolution");
+    }
+    let code = "";
+    let sourceRule = "";
+    let rules = [];
+    let icon = "";
+    let suggestion = "";
+    let text = "";
+    let decision = "";
+    let outcome = {};
+    let active = false;
+    const common = {
+      rule: cfg.rule || "R71-FRIENDLY-EXPLANATIONS",
+      kind: kind,
+      optional: cfg.optional !== false,
+      dismissible: cfg.dismissible !== false,
+      saved: false,
+      gradesExposed: false,
+      network: false,
+      languageModel: false,
+      offlineFirst: true,
+      plainJavaScript: true,
+      gaugesChanged: false,
+      gradesChanged: false,
+    };
+
+    if (kind === "need") {
+      const derived = ctx.derived || deriveFacts(state, facts);
+      const attention = ctx.attention || resolveAttention(state, facts, { derived: derived });
+      const selected = attention && attention.selected ? attention.selected : "";
+      const tpl = selected && templates.need ? templates.need[selected] : null;
+      if (selected && derived.awake === true && tpl && tpl.text) {
+        active = true;
+        code = "need-" + selected;
+        sourceRule = attention.rule || "R70-ATTENTION-PRIORITY";
+        rules = [sourceRule];
+        icon = tpl.icon || "";
+        suggestion = tpl.suggestion || "";
+        text = friendlyFill(tpl.text, { name: ctx.name || pet.name || "" });
+        decision = "need " + selected + " from " + sourceRule + "; suggestion: " + suggestion;
+        outcome = {
+          need: selected,
+          action: selected === "hungry" ? "feed" : selected === "mess" ? "clean" : "play",
+          callReason: typeof pet.callReason === "string" ? pet.callReason : "",
+          awake: true,
+          gaugesChanged: false,
+        };
+      } else {
+        decision = "no need explanation: selected none";
+      }
+    } else if (kind === "refusal") {
+      const action = ctx.action === "feed" ? "feed" : ctx.action === "play" ? "play" : "";
+      if (!action) throw new TypeError("refusal explanation action must be feed or play");
+      const derived = ctx.derived || deriveFacts(state, facts);
+      let refusal = typeof ctx.refusal === "string" ? ctx.refusal
+        : action === "feed" ? derived.feedRefusal : derived.playRefusal;
+      let key = refusal || "";
+      if (key === "locked") key = derived.angel ? "locked-angel" : "locked-egg";
+      const tableKey = action + "-" + key;
+      const tpl = templates.refusal ? templates.refusal[tableKey] : null;
+      if (refusal && tpl && tpl.text) {
+        const mapping = {
+          "feed-full": ["R09-FEED", ["R09-FEED"]],
+          "feed-sleeping": ["R27-SLEEP-EFFECTS", ["R27-SLEEP-EFFECTS"]],
+          "feed-resting": ["R60-DAYCARE", ["R60-DAYCARE"]],
+          "feed-locked-egg": ["R09-FEED", ["R09-FEED", "R02-PAUSE-CLOCK"]],
+          "feed-locked-angel": ["R09-FEED", ["R09-FEED", "R12-ANGEL"]],
+          "play-hungry": ["R31-REFUSE-PLAY", ["R31-REFUSE-PLAY", "R10-PLAY-ACTION"]],
+          "play-cooldown": ["R42-PLAY-COOLDOWN", ["R42-PLAY-COOLDOWN", "R10-PLAY-ACTION"]],
+          "play-sick": ["R10-PLAY-ACTION", ["R10-PLAY-ACTION", "R31-REFUSE-PLAY"]],
+          "play-sleeping": ["R27-SLEEP-EFFECTS", ["R27-SLEEP-EFFECTS"]],
+          "play-resting": ["R60-DAYCARE", ["R60-DAYCARE"]],
+          "play-locked-egg": ["R10-PLAY-ACTION", ["R10-PLAY-ACTION", "R02-PAUSE-CLOCK"]],
+          "play-locked-angel": ["R10-PLAY-ACTION", ["R10-PLAY-ACTION", "R12-ANGEL"]],
+        };
+        const found = mapping[tableKey] || [cfg.rule || "R71-FRIENDLY-EXPLANATIONS", [cfg.rule || "R71-FRIENDLY-EXPLANATIONS"]];
+        sourceRule = found[0];
+        rules = found[1].slice();
+        if (action === "play" && refusal === "hungry" && traitBonus(pet, facts, "playRefuseDelta") !== 0) {
+          rules.push("R34-TRAIT-EFFECTS");
+        }
+        active = true;
+        code = "refusal-" + tableKey;
+        icon = tpl.icon || "";
+        suggestion = tpl.suggestion || "";
+        text = friendlyFill(tpl.text, { name: ctx.name || pet.name || "" });
+        decision = "refused " + action + " under " + sourceRule + " with " + refusal +
+          "; actual outcome: nothing changed";
+        outcome = {
+          accepted: false,
+          changed: false,
+          action: action,
+          refusal: refusal,
+          careDelta: 0,
+          joyDelta: 0,
+          fullnessDelta: 0,
+          timerDelta: 0,
+          gaugesChanged: false,
+        };
+      } else {
+        decision = "no refusal explanation: " + action + " is not refused";
+      }
+    } else {
+      const event = ctx.event;
+      if (!event || event.type !== "evolve") {
+        throw new TypeError("evolution explanation needs an evolve event");
+      }
+      const fromStage = event.from || "";
+      const toStage = event.stage || "";
+      const traitFacts = facts.traits && facts.traits[fromStage] && event.grade
+        ? facts.traits[fromStage][event.grade] : null;
+      const effect = ctx.effect && typeof ctx.effect === "object"
+        ? ctx.effect
+        : traitFacts && traitFacts.effect ? traitFacts.effect : {};
+      const effectType = effect.type || "default";
+      const evo = templates.evolution || {};
+      let tpl = null;
+      let branch = "";
+      if (effectType === "careCushion") {
+        const nominal = Number.isFinite(effect.amount) ? effect.amount : 0;
+        const careBefore = Number.isFinite(event.careBefore) ? event.careBefore : null;
+        const careAfter = Number.isFinite(event.careAfter) ? event.careAfter : null;
+        let applied = Number.isFinite(event.careApplied) ? event.careApplied
+          : careBefore !== null && careAfter !== null ? Math.max(0, careAfter - careBefore) : 0;
+        if (!Number.isFinite(applied) || applied < 0) applied = 0;
+        const capped = applied < nominal - 1e-9;
+        if (applied <= 1e-9) branch = "full";
+        else if (capped) branch = "capped";
+        else branch = "applied";
+        const group = evo.careCushion || {};
+        tpl = group[branch] || group.applied || null;
+        outcome = {
+          stage: toStage,
+          from: fromStage,
+          trait: event.trait || (traitFacts ? traitFacts.name : ""),
+          effectType: effectType,
+          careBefore: careBefore,
+          careAfter: careAfter,
+          careNominal: nominal,
+          careApplied: applied,
+          careCapped: capped,
+          applied: applied,
+          capped: capped,
+          gaugeChanged: applied > 1e-9,
+          gradesChanged: false,
+        };
+      } else {
+        const monarch = toStage === "adult" && event.perfect === true;
+        tpl = monarch && evo.adultMonarch ? evo.adultMonarch : evo[effectType] || evo.default || null;
+        outcome = {
+          stage: toStage,
+          from: fromStage,
+          trait: event.trait || (traitFacts ? traitFacts.name : ""),
+          effectType: effectType,
+          effectAmount: Number.isFinite(effect.amount) ? effect.amount : null,
+          effectIntervalSeconds: Number.isFinite(effect.intervalSeconds) ? effect.intervalSeconds : null,
+          effectJoyGain: Number.isFinite(effect.joyGain) ? effect.joyGain : null,
+          perfect: !!event.perfect,
+          applied: null,
+          capped: false,
+          gradesChanged: false,
+        };
+      }
+      if (tpl && tpl.text) {
+        active = true;
+        code = "evolution-" + effectType + (branch ? "-" + branch : "");
+        sourceRule = "R05-GROW-STAGE";
+        rules = ["R05-GROW-STAGE", "R34-TRAIT-EFFECTS"];
+        icon = tpl.icon || "";
+        suggestion = tpl.suggestion || "";
+        text = friendlyFill(tpl.text, {
+          name: ctx.name || pet.name || "",
+          stage: toStage === "adult" ? "All grown up" : "New stage",
+        });
+        decision = "evolution to " + toStage + " under R05-GROW-STAGE and R34-TRAIT-EFFECTS; trait " +
+          (event.trait || outcome.trait || "") + "; actual " +
+          (effectType === "careCushion"
+            ? "care applied " + outcome.careApplied + " of nominal " + outcome.careNominal +
+              (outcome.careCapped ? " (capped)" : "")
+            : "effect " + effectType);
+      } else {
+        decision = "no evolution explanation: missing template";
+      }
+    }
+
+    const result = Object.assign({}, common, {
+      code: active ? code : "",
+      active: active,
+      sourceRule: active ? sourceRule : "",
+      rules: active ? rules.slice() : [],
+      icon: active ? icon : "",
+      text: active ? text : "",
+      suggestion: active ? suggestion : "",
+      decision: active ? decision : (decision || "no friendly explanation"),
+      outcome: active ? outcome : {},
+    });
+    if (ctx.trace) {
+      const traceTime = ctx.trace && typeof ctx.trace.now === "function" ? ctx.trace.now()
+        : Number.isFinite(ctx.time) ? ctx.time : 0;
+      addTrace(ctx.trace, {
+        time: traceTime,
+        mode: ctx.mode || "explanation",
+        ruleRef: "descriptive",
+        rule: result.rule,
+        phase: "friendly-explanation",
+        inputs: {
+          kind: kind,
+          code: result.code,
+          sourceRule: result.sourceRule,
+          active: active,
+        },
+        evaluated: result.rules.map(function (id) { return { path: "rule", value: id }; }),
+        decision: result.decision,
+        changes: {
+          active: active,
+          kind: kind,
+          code: result.code,
+          sourceRule: result.sourceRule,
+          saved: false,
+          gaugesChanged: false,
+          gradesChanged: false,
+        },
+      });
+    }
+    return result;
+  }
+
   // R67 (Issue #55): expressive emotions derived from existing needs, context
   // and experience. These helpers are pure and deterministic, never save a
   // mood, never change care, Joy or grades, and never hide an urgent cue. A
@@ -1626,8 +1879,10 @@
     pet.path.push(grade);
 
     // R34: Shy Start adds its one-time Care cushion when the trait is learned.
+    let careApplied = 0;
     if (learned.type === "careCushion") {
       state.care = Math.min(facts.gauges.care.max, state.care + learned.amount);
+      careApplied = state.care - careBeforeCushion;
       pet.shyBonus = true;
     }
 
@@ -1655,6 +1910,12 @@
       trait: trait.name,
       sprite: pet.sprite,
       perfect: !!pet.perfect,
+      // R71: actual outcome metadata for friendly explanations; no rule or gauge changes.
+      careBefore: careBeforeCushion,
+      careAfter: state.care,
+      careNominal: learned.type === "careCushion" ? learned.amount : 0,
+      careApplied: careApplied,
+      careCapped: learned.type === "careCushion" && careApplied < learned.amount,
     });
     if (trace) {
       trace({
@@ -2303,6 +2564,7 @@
     chooseIntention: chooseIntention,
     deriveFacts: deriveFacts,
     resolveAttention: resolveAttention,
+    explainFriendly: explainFriendly,
     gradeFor: gradeFor,
     stageAverage: stageAverage,
     traitBonus: traitBonus,

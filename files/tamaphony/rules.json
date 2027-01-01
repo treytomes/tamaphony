@@ -1,6 +1,6 @@
 {
   "schema": "tamaphony-rules/1",
-  "updated": "2026-12-31",
+  "updated": "2027-01-01",
   "description": "Declarative facts and IF-THEN rules for Tamaphony. This is a knowledge base, not an inference engine: the page reads facts from the generated rules.js and applies the rules directly.",
   "facts": {
     "stages": {
@@ -285,6 +285,187 @@
       "offlineFirst": true,
       "plainJavaScript": true,
       "note": "Issue #59: one small pure resolver (R70-ATTENTION-PRIORITY), resolveAttention(), picks one attention reason that comes from derivedFacts with explicit priority hungry > mess > bored. Eligibility: the pet must be awake (hatched, not resting, not sick and not asleep); hungry needs Care under 30 (gauges.care.warnBelow), mess needs dirty and messAwakeTime at 100 (mess.callAfterAwakeSeconds), and bored needs Joy under 30 (gauges.joy.warnBelow). One winner is selected by fixed priority and deterministic tie-break hungry, mess, bored; lower eligible conclusions are suppressed. Cooldowns: hungry and bored need callCooldown 0 to start, mess ignores callCooldown, a cooling-down hungry need still outranks lower needs, and an active lower call is replaced by hungry even during cooldown; a mess call replaces bored without a sulk. A mess call persists with callTime 0, ignores giveUpSeconds and never sulks or sets cooldown; hungry and bored calls answer and sulk as before. Cleaning resets messAwakeTime and ends a mess call; sleep, sickness, daycare, egg, angel, wake and recovery recompute eligibility and suppress competing conclusions. The Play display uses the selected reason to show one understandable next action at a time: HUNGRY asks to Feed, MESSY asks to Clean the mess, BORED asks to Play, and lower notes are suppressed; one active call stays selected until it clears or a higher need replaces it, so prompts do not flicker and alerts do not repeat. The resolver is pure plain JavaScript, never mutates inputs, never saves a field and only reads existing pet fields; offline replay and UI agree, older saves and existing pets stay compatible, core play stays offline-first, no feed, Play, Care, Joy, timer, grade, sound or sprite changes (126 sprites), Sprite demo is unchanged, service worker cache is tamaphony-v62, tested by test_attention_priority.js."
+    },
+    "friendlyExplanations": {
+      "issue": 60,
+      "version": 1,
+      "rule": "R71-FRIENDLY-EXPLANATIONS",
+      "kinds": [
+        "need",
+        "refusal",
+        "evolution"
+      ],
+      "optional": true,
+      "dismissible": true,
+      "dismissLabel": "Dismiss thought",
+      "maxSentences": 1,
+      "maxTextLength": 120,
+      "showSeconds": {
+        "need": 8,
+        "refusal": 5,
+        "evolution": 9
+      },
+      "staleClearing": true,
+      "gradesExposed": false,
+      "usesActualOutcome": true,
+      "cappedEffectsReported": true,
+      "network": false,
+      "languageModel": false,
+      "saved": false,
+      "offlineFirst": true,
+      "plainJavaScript": true,
+      "tip": "A small optional thought bubble may explain a need, a refusal or a new trait in one short, kind sentence. Tap × to close it and keep playing; it never blocks a tap or changes a number.",
+      "templates": {
+        "need": {
+          "hungry": {
+            "icon": "apple",
+            "suggestion": "Tap Feed",
+            "text": "Tummy rumbles — tap Feed for a snack!"
+          },
+          "mess": {
+            "icon": "sparkle",
+            "suggestion": "Tap the mess",
+            "text": "A little mess — tap it to tidy up!"
+          },
+          "bored": {
+            "icon": "ball",
+            "suggestion": "Tap Play",
+            "text": "Feeling bored — tap Play for some fun!"
+          }
+        },
+        "refusal": {
+          "feed-full": {
+            "icon": "bowl",
+            "suggestion": "Take a little break",
+            "text": "Tummy is full — let's take a little break!"
+          },
+          "feed-sleeping": {
+            "icon": "moon",
+            "suggestion": "Tap the pet",
+            "text": "Sleeping softly — tap the pet to wake up!"
+          },
+          "feed-resting": {
+            "icon": "moon",
+            "suggestion": "Tap Resume",
+            "text": "Resting at daycare — tap Resume when ready!"
+          },
+          "feed-locked-egg": {
+            "icon": "egg",
+            "suggestion": "Wait for the egg",
+            "text": "Still hatching — wait for the egg to open!"
+          },
+          "feed-locked-angel": {
+            "icon": "star",
+            "suggestion": "Try a new egg when ready",
+            "text": "Your friend is an angel — try a new egg when ready!"
+          },
+          "play-hungry": {
+            "icon": "apple",
+            "suggestion": "Tap Feed",
+            "text": "Too hungry to play — tap Feed first!"
+          },
+          "play-cooldown": {
+            "icon": "cloud",
+            "suggestion": "Try Play in a moment",
+            "text": "Catching my breath — try Play again in a moment!"
+          },
+          "play-sick": {
+            "icon": "heart",
+            "suggestion": "Tap Feed",
+            "text": "Too weak to play — tap Feed to feel better!"
+          },
+          "play-sleeping": {
+            "icon": "moon",
+            "suggestion": "Tap the pet",
+            "text": "Sleeping softly — tap the pet to wake up!"
+          },
+          "play-resting": {
+            "icon": "moon",
+            "suggestion": "Tap Resume",
+            "text": "Resting at daycare — tap Resume when ready!"
+          },
+          "play-locked-egg": {
+            "icon": "egg",
+            "suggestion": "Wait for the egg",
+            "text": "Still hatching — wait for the egg to open!"
+          },
+          "play-locked-angel": {
+            "icon": "star",
+            "suggestion": "Try a new egg when ready",
+            "text": "Your friend is an angel — try a new egg when ready!"
+          }
+        },
+        "evolution": {
+          "firstPlayJoyBonus": {
+            "icon": "star",
+            "suggestion": "Tap Play",
+            "text": "{stage} — Sunny Start gives extra Joy on the first Play, so tap Play!"
+          },
+          "careCushion": {
+            "applied": {
+              "icon": "star",
+              "suggestion": "Tap Feed or Play",
+              "text": "{stage} — Shy Start gave a cozy Care top-up, so tap Feed or Play!"
+            },
+            "capped": {
+              "icon": "star",
+              "suggestion": "Tap Play or Feed",
+              "text": "{stage} — Shy Start topped up Care as far as it goes, so tap Play or Feed!"
+            },
+            "full": {
+              "icon": "star",
+              "suggestion": "Tap Play",
+              "text": "{stage} — Shy Start found Care already full, so tap Play!"
+            }
+          },
+          "playJoyDelta": {
+            "icon": "star",
+            "suggestion": "Tap Play",
+            "text": "{stage} — Tough Start takes Play gently, so share a calm Play!"
+          },
+          "playCareCostDelta": {
+            "icon": "star",
+            "suggestion": "Tap Play",
+            "text": "{stage} — Bright Spark makes Play cost less Care, so tap Play!"
+          },
+          "sleepSecondsDelta": {
+            "icon": "star",
+            "suggestion": "Tap Play",
+            "text": "{stage} — Daydreamer takes cozy longer naps, so tap Play!"
+          },
+          "playRefuseDelta": {
+            "icon": "star",
+            "suggestion": "Tap Feed",
+            "text": "{stage} — Stubborn Streak wants Care first, so tap Feed before Play!"
+          },
+          "gift": {
+            "icon": "star",
+            "suggestion": "Tap Play",
+            "text": "{stage} — Kind Heart finds little gifts, so tap Play and enjoy!"
+          },
+          "callGiveUpDelta": {
+            "icon": "star",
+            "suggestion": "Tap the pet",
+            "text": "{stage} — Quiet Step gives you extra time to answer, so tap the pet when called!"
+          },
+          "joyDecayDelta": {
+            "icon": "star",
+            "suggestion": "Tap Play",
+            "text": "{stage} — Wild Streak is full of energy, so tap Play often!"
+          },
+          "adultMonarch": {
+            "icon": "star",
+            "suggestion": "Tap Play",
+            "text": "{stage} — your pet became the secret Monarch, so tap Play to celebrate!"
+          },
+          "default": {
+            "icon": "star",
+            "suggestion": "Tap Feed or Play",
+            "text": "{stage} — tap Feed or Play to keep going!"
+          }
+        }
+      },
+      "note": "Issue #60: optional friendly thought bubbles (R71-FRIENDLY-EXPLANATIONS) use local templates and actual decision facts to explain a need, a refused action and an evolution outcome in one short, kind sentence with a picture and an actionable suggestion. explainFriendly() in pure plain JavaScript reads deriveFacts(), resolveAttention(), the derived feedRefusal and playRefusal, and the evolve event. It matches the selected rule (R70, R31, R42, R09, R05, R34, R10, R27, R60) and reports the actual outcome, including capped effects such as the Shy Start Care cushion cap at 100 (#40), without a network, language model or extra simulation change. The thought bubble is optional, non-blocking and dismissible: a player can ignore it and still play, and stale messages clear when the need, refusal, pet, view or event changes. It shows one short kind sentence with a picture and suggestion, never exposes internal grades as judgments of the child, adds no sound, new gauge, reward, save field or sprite (126 sprites), keeps older saves and existing pets compatible, core play offline-first in plain JavaScript, replay and UI agree, Sprite demo is unchanged, service worker cache is tamaphony-v63, tested by test_friendly_explanations.js."
     },
     "reactions": {
       "happyBounce": {
@@ -3679,6 +3860,31 @@
       "source": "simulation.js resolveAttention(), step(), deriveFacts(); lcd-demo.html currentAttention(), renderGame(), clearCallIfSatisfied(); test_attention_priority.js",
       "refs": [
         59,
+        57,
+        41
+      ]
+    },
+    {
+      "id": "R71-FRIENDLY-EXPLANATIONS",
+      "scope": "play",
+      "title": "Show friendly explanations for needs, refusals and evolution",
+      "when": [
+        "a selected attention need (hungry, mess or bored) is shown in Play",
+        "the player taps Feed, Play or Ball and the action is refused (too full, hungry, Play cooldown, sick, sleeping, resting, egg or angel)",
+        "the pet grows to a new stage and learns a trait in Play"
+      ],
+      "then": [
+        "rules.json adds friendlyExplanations with Issue #60 (R71-FRIENDLY-EXPLANATIONS). The thought bubble is optional, local, offline-first and uses pure plain JavaScript with no network or language model and no extra simulation change.",
+        "explainFriendly() builds one short, kind sentence with a picture and an actionable suggestion from local templates and the actual decision facts: deriveFacts(), resolveAttention(), the derived feedRefusal and playRefusal, and the evolve event.",
+        "need explanations match the selected attention rule R70-ATTENTION-PRIORITY and give one next action: hungry asks to tap Feed, mess asks to tap the mess and bored asks to tap Play; calm, egg, angel, sick, asleep, resting or supplied needs show no bubble.",
+        "refusal explanations match the selected rule and actual outcome: too full Feed is R09-FEED, Play refused hungry is R31-REFUSE-PLAY (with R34-TRAIT-EFFECTS when Stubborn Streak raises the line to 33), Play cooldown is R42-PLAY-COOLDOWN, sick Play is R10-PLAY-ACTION, sleep is R27-SLEEP-EFFECTS, daycare is R60-DAYCARE; a refused action changes no Care, Joy, fullness, timer, grade or save.",
+        "evolution explanations match R05-GROW-STAGE and R34-TRAIT-EFFECTS and report the actual trait outcome, including capped effects from Issue #40: the Shy Start Care cushion reports the applied Care change and marks capped or full when Care hits the cap at 100 instead of the nominal +2; no internal grade is shown as a judgment of the child.",
+        "the Play screen shows one optional, non-blocking thought bubble (#gameThought) with a picture, one short kind sentence and a close/dismiss button; the player can ignore it and still play; it adds no sound, reward, gauge or save field; leaving Play, starting daycare, sickness, changing pet, loading or restoring a save, starting a new egg, a new need, refusal or evolution, or the short show time clears stale messages and no alert repeats.",
+        "the bubble is never saved, so older saves and existing pets stay compatible; replay and UI agree, core play stays offline-first in plain JavaScript, no feed, Play, Care, Joy, timer, grade, sound or sprite changes are made (126 sprites), Sprite demo is unchanged, service worker cache is tamaphony-v63; test_friendly_explanations.js covers needs, refusals, capped evolution outcomes, #40, dismissal, stale clearing, old saves, replay parity and the child play check."
+      ],
+      "source": "simulation.js explainFriendly(), deriveFacts(), resolveAttention(), evolve(), step(); lcd-demo.html showThought(), hideThought(), thoughtStep(), renderGame(), showRefusalThought(), showEvolutionThought(), feed(), playWithPet(); test_friendly_explanations.js",
+      "refs": [
+        60,
         57,
         41
       ]
