@@ -84,6 +84,9 @@ jobs:
       - name: Test explicit attention priorities
         run: node files/tamaphony/test_attention_priority.js
 
+      - name: Test friendly explanations
+        run: node files/tamaphony/test_friendly_explanations.js
+
       - name: Audit rules, web sources and site/public
         run: python3 files/tamaphony/audit_rules.py
 
